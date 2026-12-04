@@ -26,13 +26,6 @@ auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
 const $=id=>document.getElementById(id);
 let mode="login",stopMessages=null,currentName="";
 function show(id){["welcome","authView","chatView"].forEach(x=>$(x).classList.toggle("hidden",x!==id))}
-  const result=await response.json().catch(()=>({}));
-  if(!response.ok)throw new Error(result.error||"Não foi possível salvar a configuração.");
-  $("adminError").textContent="Configuração salva para todos. Recarregue o site para aplicar a nova chave.";
-  $("adminError").style.color="#8de0ae";
- }catch(err){$("adminError").style.color="#ff9eaa";$("adminError").textContent=err.message}
- finally{$("saveAdmin").disabled=false}
-});
 function setMode(next){mode=next;$("authTitle").textContent=next==="register"?"Criar conta":"Entrar";$("authSubmit").textContent=next==="register"?"Criar conta":"Entrar";$("password").autocomplete=next==="register"?"new-password":"current-password";$("authError").textContent="";show("authView")}
 $("goLogin").onclick=()=>setMode("login");$("goRegister").onclick=()=>setMode("register");$("back").onclick=()=>show("welcome");
 function normalizeName(v){return v.trim().toLowerCase()}
