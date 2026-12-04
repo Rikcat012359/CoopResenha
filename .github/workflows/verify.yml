@@ -1,0 +1,56 @@
+name: Verificar CoopResenha
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validar site estático
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+
+      - name: Verificar arquivos necessários
+        run: |
+          test -f index.html
+          test -f firestore.rules
+          test -f README.md
+
+      - name: Verificar configuração Firebase e estrutura do site
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const html = fs.readFileSync('index.html', 'utf8');
+          const rules = fs.readFileSync('firestore.rules', 'utf8');
+          const required = [
+            'coopresenha-1aee8.firebaseapp.com',
+            '1:745350586091:web:d2b3e60bfecfe5ffa5a8ae',
+            'firebase-auth-compat.js',
+            'firebase-firestore-compat.js',
+            'id="goLogin"',
+            'id="goRegister"',
+            'id="chatView"'
+          ];
+          const missing = required.filter(value => !html.includes(value));
+          if (missing.length) {
+            console.error('Itens ausentes em index.html:', missing.join(', '));
+            process.exit(1);
+          }
+          if (!rules.includes('service cloud.firestore')) {
+            console.error('As regras do Firestore não foram encontradas.');
+            process.exit(1);
+          }
+          if (html.includes('cloudfunctions.net')) {
+            console.error('O site ainda contém uma dependência de Cloud Functions.');
+            process.exit(1);
+          }
+          console.log('CoopResenha validado: arquivos, Firebase e estrutura encontrados.');
+          NODE
