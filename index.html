@@ -30,8 +30,10 @@ input:focus{border-color:#9488ff;box-shadow:0 0 0 3px #8172f522}
 .hidden{display:none!important}
 .error{color:#ff9eaa;min-height:22px;font-size:14px}
 .hint{font-size:12px;color:#9ca9c0;margin-top:12px}
-.chat{height:min(800px,92vh);min-height:480px;display:flex;flex-direction:column;padding:0;overflow:hidden}
+.chat{height:100%;max-height:800px;min-height:0;display:flex;flex-direction:column;padding:0;overflow:hidden}
+#chatView.center{height:calc(100dvh - 48px);min-height:0}
 .chat-layout{display:flex;min-height:0;flex:1}
+.chat-main{min-height:0}
 .sidebar{width:238px;flex:none;border-right:1px solid #303b50;padding:20px 14px;overflow:auto;background:#151c2a}
 .side-section{margin-bottom:22px}
 .side-title{font-size:11px;color:#8391aa;font-weight:800;text-transform:uppercase;letter-spacing:.1em;padding:4px 10px 9px}
@@ -60,7 +62,8 @@ input:focus{border-color:#9488ff;box-shadow:0 0 0 3px #8172f522}
 .message-menu button:hover{background:#343e57}
 @media(max-width:640px){
  .wrap{width:100%;padding:8px}
- .chat{height:calc(100dvh - 16px);min-height:420px;border-radius:17px}
+ #chatView.center{height:calc(100dvh - 16px);min-height:0}
+ .chat{height:100%;max-height:none;min-height:0;border-radius:17px}
  .chat-layout{flex-direction:column}
  .sidebar{width:100%;flex:none;max-height:126px;padding:9px 11px 10px;border-right:0;border-bottom:1px solid #303b50;overflow-x:hidden;overflow-y:auto}
  .side-section{margin:0 0 7px}
