@@ -41,7 +41,7 @@ exports.updatePublicConfig = onRequest({ cors: ["https://rikcat012359.github.io"
   if (typeof code !== "string" || code !== ADMIN_CODE.value()) {
     return res.status(403).json({ error: "Código administrativo incorreto." });
   }
-  if (typeof apiKey !== "string" || !/^AIza[\\w-]{30,}$/.test(apiKey)) {
+  if (typeof apiKey !== "string" || !/^AIza[\w-]{30,}$/.test(apiKey)) {
     return res.status(400).json({ error: "A chave Firebase informada não tem o formato esperado." });
   }
 
