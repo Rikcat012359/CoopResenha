@@ -4,14 +4,96 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#10131c"><title>CoopResenha</title>
 <style>
-:root{color-scheme:dark;font-family:Inter,system-ui,Arial,sans-serif;background:#10131c;color:#f4f5fa}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at top,#202a40,#10131c 55%)}button,input{font:inherit}button{cursor:pointer;border:0;border-radius:12px;padding:13px 18px;font-weight:700;background:#7c6cff;color:white}button.secondary{background:#293246;color:#e8eaff}button:disabled{opacity:.5;cursor:not-allowed}.wrap{width:min(960px,100%);margin:auto;padding:24px}.brand{font-size:28px;font-weight:900;letter-spacing:-1px}.brand span{color:#9a8cff}.muted{color:#9ba5bb}.panel{background:#191f2d;border:1px solid #2c3549;border-radius:20px;padding:24px;box-shadow:0 20px 60px #0004}.center{min-height:90vh;display:grid;place-items:center}.welcome{width:min(440px,100%);text-align:center}.welcome p{line-height:1.6}.actions{display:grid;gap:12px;margin-top:26px}.field{display:grid;gap:7px;text-align:left;margin:16px 0}label{font-size:13px;color:#b9c1d2}input{width:100%;padding:14px;border-radius:11px;border:1px solid #39445c;background:#101522;color:white;outline:none}input:focus{border-color:#9184ff}.hidden{display:none!important}.error{color:#ff9eaa;min-height:22px;font-size:14px}.chat{height:min(760px,92vh);display:flex;flex-direction:column;padding:0;overflow:hidden}.chat-layout{display:flex;min-height:0;flex:1}.sidebar{width:210px;flex:none;border-right:1px solid #30394d;padding:14px 10px;overflow:auto;background:#151b28}.side-title{font-size:11px;color:#8f9bb3;font-weight:800;text-transform:uppercase;letter-spacing:.08em;padding:7px 9px}.nav-item{display:block;width:100%;text-align:left;background:transparent;color:#cbd2e2;padding:10px;border-radius:9px;margin:2px 0;font-weight:600}.nav-item.active,.nav-item:hover{background:#2a3145;color:white}.chat-main{min-width:0;flex:1;display:flex;flex-direction:column}.chat-main .chathead{flex:none}.chat-main .messages{min-height:0}.chat-main .composer{flex:none}.message-menu{position:fixed;z-index:20;background:#20283a;border:1px solid #46516b;border-radius:12px;padding:6px;box-shadow:0 12px 36px #0009;min-width:190px}.message-menu button{display:block;width:100%;text-align:left;background:transparent;padding:10px;border-radius:8px}.message-menu button:hover{background:#343e57}.chathead{padding:18px 20px;border-bottom:1px solid #30394d;display:flex;justify-content:space-between;align-items:center;gap:10px}.room{font-weight:800}.messages{flex:1;overflow:auto;padding:18px;display:flex;flex-direction:column;gap:13px}.msg{max-width:85%;align-self:flex-start;background:#252e40;padding:11px 14px;border-radius:4px 15px 15px 15px;overflow-wrap:anywhere}.msg.mine{align-self:flex-end;background:#403b70;border-radius:15px 4px 15px 15px}.who{font-size:12px;color:#b7adff;font-weight:800;margin-bottom:4px}.when{font-size:10px;color:#a4abc0;margin-top:5px}.composer{display:flex;gap:10px;padding:14px;border-top:1px solid #30394d}.composer input{flex:1;min-width:0}.hint{font-size:12px;color:#9ba5bb;margin-top:12px}.role-badge{display:inline-block;margin-left:6px;padding:3px 7px;border-radius:7px;background:#594b9c;color:#fff;font-size:10px;font-weight:800;vertical-align:middle}@media(max-width:520px){.wrap{padding:12px}.panel{padding:18px}.chat{height:96vh}.chathead{padding:14px}.composer{padding:10px}.brand{font-size:25px}.sidebar{width:125px;padding:10px 6px}.nav-item{font-size:12px;padding:9px 7px}.side-title{font-size:9px;padding:7px 6px}.chathead{align-items:flex-start}.chathead>div:last-child{display:flex;flex-direction:column;align-items:flex-end;gap:5px}.msg{max-width:95%}}
+:root{color-scheme:dark;font-family:Inter,system-ui,Arial,sans-serif;background:#0d111b;color:#eef1fa}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -20%,#273451 0,#141b2a 42%,#0d111b 78%)}
+button,input{font:inherit}
+button{cursor:pointer;border:0;border-radius:11px;padding:12px 17px;font-weight:700;background:#8172f5;color:#fff;transition:background .16s,transform .16s}
+button:hover{background:#9589ff}
+button:active{transform:translateY(1px)}
+button.secondary{background:#252f43;color:#e3e8f5;border:1px solid #36435c}
+button.secondary:hover{background:#303c54}
+button:disabled{opacity:.5;cursor:not-allowed}
+.wrap{width:min(1120px,100%);margin:auto;padding:24px}
+.brand{font-size:28px;font-weight:900;letter-spacing:-1px}
+.brand span{color:#a397ff}
+.muted{color:#9ca9c0}
+.panel{background:rgba(24,31,46,.96);border:1px solid #303c53;border-radius:22px;padding:24px;box-shadow:0 22px 70px #0005}
+.center{min-height:90vh;display:grid;place-items:center}
+.welcome{width:min(440px,100%);text-align:center}
+.welcome p{line-height:1.6}
+.actions{display:grid;gap:12px;margin-top:26px}
+.field{display:grid;gap:8px;text-align:left;margin:16px 0}
+label{font-size:13px;color:#bdc6d8}
+input{width:100%;padding:14px 15px;border-radius:12px;border:1px solid #3a4760;background:#111827;color:#fff;outline:none}
+input:focus{border-color:#9488ff;box-shadow:0 0 0 3px #8172f522}
+.hidden{display:none!important}
+.error{color:#ff9eaa;min-height:22px;font-size:14px}
+.hint{font-size:12px;color:#9ca9c0;margin-top:12px}
+.chat{height:min(800px,92vh);min-height:480px;display:flex;flex-direction:column;padding:0;overflow:hidden}
+.chat-layout{display:flex;min-height:0;flex:1}
+.sidebar{width:238px;flex:none;border-right:1px solid #303b50;padding:20px 14px;overflow:auto;background:#151c2a}
+.side-section{margin-bottom:22px}
+.side-title{font-size:11px;color:#8391aa;font-weight:800;text-transform:uppercase;letter-spacing:.1em;padding:4px 10px 9px}
+.nav-item{display:block;width:100%;text-align:left;background:transparent;color:#c8d1e2;padding:11px 12px;border-radius:10px;margin:3px 0;font-weight:650}
+.nav-item.active,.nav-item:hover{background:#2b3450;color:#fff}
+.chat-main{min-width:0;flex:1;display:flex;flex-direction:column;background:linear-gradient(180deg,#1a2232,#171e2c)}
+.chat-main .chathead,.chat-main .composer{flex:none}
+.chat-main .messages{min-height:0}
+.chathead{min-height:82px;padding:15px 20px;border-bottom:1px solid #303b50;display:flex;justify-content:space-between;align-items:center;gap:16px;background:#1a2232}
+.room{font-size:17px;font-weight:850;letter-spacing:.1px}
+.chat-subtitle{font-size:12px;color:#8f9db5;margin-top:4px}
+.chat-tools{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.account-name{font-size:13px;font-weight:700;color:#c6cee0;padding:0 7px}
+.chat-tools button{padding:9px 12px;font-size:12px}
+.messages{flex:1;overflow:auto;padding:22px;display:flex;flex-direction:column;gap:14px;scroll-behavior:smooth}
+.msg{max-width:min(78%,620px);align-self:flex-start;background:#273247;border:1px solid #35425b;padding:12px 15px;border-radius:5px 15px 15px 15px;overflow-wrap:anywhere;line-height:1.45}
+.msg.mine{align-self:flex-end;background:#403b70;border-color:#5c55a0;border-radius:15px 5px 15px 15px}
+.who{font-size:12px;color:#b7adff;font-weight:800;margin-bottom:5px}
+.when{font-size:10px;color:#a4aec2;margin-top:7px;text-align:right}
+.composer{display:flex;gap:10px;padding:15px 18px;border-top:1px solid #303b50;background:#151c2a}
+.composer input{flex:1;min-width:0}
+.composer button{min-width:92px}
+.role-badge{display:inline-block;margin-left:5px;padding:4px 7px;border-radius:7px;background:#594b9c;color:#fff;font-size:10px;font-weight:800;vertical-align:middle}
+.message-menu{position:fixed;z-index:20;background:#20283a;border:1px solid #46516b;border-radius:12px;padding:6px;box-shadow:0 12px 36px #0009;min-width:190px}
+.message-menu button{display:block;width:100%;text-align:left;background:transparent;padding:10px;border-radius:8px}
+.message-menu button:hover{background:#343e57}
+@media(max-width:640px){
+ .wrap{width:100%;padding:8px}
+ .chat{height:calc(100dvh - 16px);min-height:420px;border-radius:17px}
+ .chat-layout{flex-direction:column}
+ .sidebar{width:100%;flex:none;max-height:126px;padding:9px 11px 10px;border-right:0;border-bottom:1px solid #303b50;overflow-x:hidden;overflow-y:auto}
+ .side-section{margin:0 0 7px}
+ .side-title{font-size:9px;padding:2px 5px 5px}
+ #generalNav,.private-link{display:inline-flex;width:auto;max-width:100%;white-space:nowrap;margin:0 4px 0 0;padding:8px 11px;font-size:12px}
+ #privateNav{display:flex;gap:5px;overflow-x:auto;padding-bottom:3px}
+ #privateNav .muted{padding:4px 5px!important;white-space:nowrap}
+ .chathead{min-height:76px;padding:11px 12px;align-items:center;gap:8px}
+ .room{font-size:15px}
+ .chat-subtitle{font-size:10px}
+ .chat-tools{gap:5px}
+ .account-name{display:none}
+ .chat-tools button{font-size:11px;padding:8px 9px}
+ .messages{padding:14px 11px;gap:11px}
+ .msg{max-width:90%;padding:10px 12px;font-size:14px}
+ .composer{padding:10px;gap:7px}
+ .composer input{padding:12px;font-size:14px}
+ .composer button{min-width:72px;padding:11px 12px}
+ .panel{padding:18px}
+ .brand{font-size:25px}
+}
+@media(max-width:380px){
+ .chathead{align-items:flex-start}
+ .chat-tools{max-width:190px}
+ .chat-tools button{font-size:10px;padding:7px 8px}
+}
 </style>
 </head>
 <body>
 <div class="wrap">
   <section id="welcome" class="center"><div class="panel welcome"><div class="brand">Coop<span>Resenha</span></div><p class="muted">Um lugar simples para conversar com a galera do SM64CoopDX.</p><div class="actions"><button id="goLogin">Entrar</button><button class="secondary" id="goRegister">Criar conta</button></div><p class="hint">Use um nome de usuário. Não coloque dados pessoais na conversa.</p></div></section>
   <section id="authView" class="center hidden"><div class="panel welcome"><div class="brand">Coop<span>Resenha</span></div><h2 id="authTitle">Entrar</h2><form id="authForm"><div class="field"><label for="username">Nome de usuário</label><input id="username" autocomplete="username" minlength="3" maxlength="20" required placeholder="Ex.: jogador_64"></div><div class="field"><label for="password">Senha</label><input id="password" type="password" autocomplete="current-password" minlength="6" required placeholder="Mínimo de 6 caracteres"></div><button id="authSubmit" type="submit" style="width:100%">Entrar</button></form><p id="authError" class="error"></p><button id="back" class="secondary">Voltar</button><p class="hint">O nome pode ter letras, números e _. Não use sua senha em outros sites.</p></div></section>
-  <section id="chatView" class="center hidden"><div class="panel chat"><div class="chat-layout"><aside class="sidebar"><div class="side-title">Grupos</div><button id="generalNav" class="nav-item active"># geral</button><div class="side-title">Chats privados</div><div id="privateNav"><p class="muted" style="font-size:12px;padding:0 9px">Nenhum chat privado.</p></div></aside><div class="chat-main"><header class="chathead"><div><div id="roomTitle" class="room"># geral</div><div class="muted" style="font-size:12px">CoopResenha</div></div><div><span id="myName" class="muted"></span> <button id="enableNotifications" class="secondary" style="padding:9px 12px">Ativar notificações</button> <button id="logout" class="secondary" style="padding:9px 12px">Sair</button></div></header><div id="messages" class="messages"><p class="muted">Carregando mensagens...</p></div><form id="sendForm" class="composer"><input id="message" maxlength="500" autocomplete="off" placeholder="Escreva uma mensagem..." required><button id="sendBtn" type="submit">Enviar</button></form></div></div></div></section><div id="messageMenu" class="message-menu hidden"><button id="addPrivate">Adicionar chat privado</button></div>
+  <section id="chatView" class="center hidden"><div class="panel chat"><div class="chat-layout"><aside class="sidebar"><div class="side-section"><div class="side-title">Grupos</div><button id="generalNav" class="nav-item active"># geral</button></div><div class="side-section"><div class="side-title">Chats privados</div><div id="privateNav"><p class="muted" style="font-size:12px;padding:0 9px">Nenhum chat privado.</p></div></div></aside><div class="chat-main"><header class="chathead"><div><div id="roomTitle" class="room"># geral</div><div class="chat-subtitle">CoopResenha · sala de conversa</div></div><div class="chat-tools"><span id="myName" class="account-name"></span><button id="enableNotifications" class="secondary">Ativar notificações</button><button id="logout" class="secondary">Sair</button></div></header><div id="messages" class="messages"><p class="muted">Carregando mensagens...</p></div><form id="sendForm" class="composer"><input id="message" maxlength="500" autocomplete="off" placeholder="Escreva uma mensagem..." required><button id="sendBtn" type="submit">Enviar</button></form></div></div></div></section><div id="messageMenu" class="message-menu hidden"><button id="addPrivate">Adicionar chat privado</button></div>
 </div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
