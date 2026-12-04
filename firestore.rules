@@ -35,6 +35,24 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+
+    match /pushTokens/{tokenId} {
+      allow get, list: if false;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid', 'token', 'updatedAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.token == tokenId
+        && request.resource.data.token is string
+        && request.resource.data.updatedAt == request.time;
+      allow update: if signedIn()
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'token', 'updatedAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.token == tokenId
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
     match /messages/{messageId} {
       allow read: if signedIn();
       allow create: if signedIn()
