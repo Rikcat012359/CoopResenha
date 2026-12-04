@@ -9,21 +9,48 @@
 </head>
 <body>
 <div class="wrap">
-  <section id="welcome" class="center"><div class="panel welcome"><div class="brand">Coop<span>Resenha</span></div><p class="muted">Um lugar simples para conversar com a galera do SM64CoopDX.</p><div class="actions"><button id="goLogin">Entrar</button><button class="secondary" id="goRegister">Criar conta</button></div><p class="hint">Use um nome de usuário. Não coloque dados pessoais na conversa.</p></div></section>
+  <section id="welcome" class="center"><div class="panel welcome"><div class="brand">Coop<span>Resenha</span></div><p class="muted">Um lugar simples para conversar com a galera do SM64CoopDX.</p><div class="actions"><button id="goLogin">Entrar</button><button class="secondary" id="goRegister">Criar conta</button></div><p class="hint">Use um nome de usuário. Não coloque dados pessoais na conversa.</p><button id="openAdmin" class="secondary" style="margin-top:14px;width:100%;font-size:12px">Configurações administrativas</button></div></section>
+  <section id="adminView" class="center hidden"><div class="panel welcome"><div class="brand">Coop<span>Resenha</span></div><h2>Configurações administrativas</h2><form id="adminForm"><div class="field"><label for="adminCode">Código administrativo</label><input id="adminCode" type="password" autocomplete="off" required placeholder="Código de acesso"></div><div class="field"><label for="newApiKey">Nova chave pública do Firebase</label><input id="newApiKey" autocomplete="off" required placeholder="AIza..."></div><button id="saveAdmin" type="submit" style="width:100%">Salvar para todos</button></form><p id="adminError" class="error"></p><p class="hint">A alteração será aplicada globalmente após ser salva.</p><button id="adminBack" class="secondary">Voltar</button></div></section>
   <section id="authView" class="center hidden"><div class="panel welcome"><div class="brand">Coop<span>Resenha</span></div><h2 id="authTitle">Entrar</h2><form id="authForm"><div class="field"><label for="username">Nome de usuário</label><input id="username" autocomplete="username" minlength="3" maxlength="20" required placeholder="Ex.: jogador_64"></div><div class="field"><label for="password">Senha</label><input id="password" type="password" autocomplete="current-password" minlength="6" required placeholder="Mínimo de 6 caracteres"></div><button id="authSubmit" type="submit" style="width:100%">Entrar</button></form><p id="authError" class="error"></p><button id="back" class="secondary">Voltar</button><p class="hint">O nome pode ter letras, números e _. Não use sua senha em outros sites.</p></div></section>
   <section id="chatView" class="center hidden"><div class="panel chat"><header class="chathead"><div><div class="room"># geral</div><div class="muted" style="font-size:12px">CoopResenha</div></div><div><span id="myName" class="muted"></span> <button id="logout" class="secondary" style="padding:9px 12px">Sair</button></div></header><div id="messages" class="messages"><p class="muted">Carregando mensagens...</p></div><form id="sendForm" class="composer"><input id="message" maxlength="500" autocomplete="off" placeholder="Escreva uma mensagem..." required><button id="sendBtn" type="submit">Enviar</button></form></div></section>
 </div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script>
-const firebaseConfig={apiKey:"AIzaSyA14M0LLw3ZVOYPXZQ3ZyAV5GDt3tJbM9Y",authDomain:"coopresenha-1aee8.firebaseapp.com",projectId:"coopresenha-1aee8",storageBucket:"coopresenha-1aee8.firebasestorage.app",messagingSenderId:"745350586091",appId:"1:745350586091:web:d2b3e60bfecfe5ffa5a8ae"};
+<script type="module">
+(async()=>{
+const firebaseBaseConfig={authDomain:"coopresenha-1aee8.firebaseapp.com",projectId:"coopresenha-1aee8",storageBucket:"coopresenha-1aee8.firebasestorage.app",messagingSenderId:"745350586091",appId:"1:745350586091:web:d2b3e60bfecfe5ffa5a8ae"};
+const CONFIG_FUNCTION_BASE="https://us-central1-coopresenha-1aee8.cloudfunctions.net";
+async function getFirebaseConfig(){
+ try{
+  const response=await fetch(CONFIG_FUNCTION_BASE+"/getPublicConfig",{cache:"no-store"});
+  if(response.ok){const data=await response.json();if(typeof data.apiKey==="string"&&data.apiKey.startsWith("AIza"))return {...firebaseBaseConfig,apiKey:data.apiKey};}
+ }catch(e){console.warn("Usando configuração Firebase padrão:",e)}
+ return {...firebaseBaseConfig,apiKey:"AIzaSyA14M0LLw3ZVOYPXZQ3ZyAV5GDt3tJbM9Y"};
+}
+const firebaseConfig=await getFirebaseConfig();
 firebase.initializeApp(firebaseConfig);
 const auth=firebase.auth(),db=firebase.firestore();
 auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
 const $=id=>document.getElementById(id);
 let mode="login",stopMessages=null,currentName="";
-function show(id){["welcome","authView","chatView"].forEach(x=>$(x).classList.toggle("hidden",x!==id))}
+function show(id){["welcome","authView","chatView","adminView"].forEach(x=>$(x).classList.toggle("hidden",x!==id))}
+$("openAdmin").onclick=()=>{ $("adminError").textContent=""; $("adminCode").value=""; $("newApiKey").value=""; show("adminView") };
+$("adminBack").onclick=()=>show("welcome");
+$("adminForm").addEventListener("submit",async e=>{
+ e.preventDefault();$("adminError").textContent="";
+ const code=$("adminCode").value,apiKey=$("newApiKey").value.trim();
+ if(!/^AIza[\w-]{30,}$/.test(apiKey)){ $("adminError").textContent="A chave não parece válida. Confira e tente novamente.";return }
+ $("saveAdmin").disabled=true;
+ try{
+  const response=await fetch(CONFIG_FUNCTION_BASE+"/updatePublicConfig",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code,apiKey})});
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(result.error||"Não foi possível salvar a configuração.");
+  $("adminError").textContent="Configuração salva para todos. Recarregue o site para aplicar a nova chave.";
+  $("adminError").style.color="#8de0ae";
+ }catch(err){$("adminError").style.color="#ff9eaa";$("adminError").textContent=err.message}
+ finally{$("saveAdmin").disabled=false}
+});
 function setMode(next){mode=next;$("authTitle").textContent=next==="register"?"Criar conta":"Entrar";$("authSubmit").textContent=next==="register"?"Criar conta":"Entrar";$("password").autocomplete=next==="register"?"new-password":"current-password";$("authError").textContent="";show("authView")}
 $("goLogin").onclick=()=>setMode("login");$("goRegister").onclick=()=>setMode("register");$("back").onclick=()=>show("welcome");
 function normalizeName(v){return v.trim().toLowerCase()}
@@ -46,5 +73,6 @@ async function enterChat(user){const p=await db.collection("profiles").doc(user.
 auth.onAuthStateChanged(user=>{if(user)enterChat(user).catch(()=>{show("welcome")});else{if(stopMessages)stopMessages();stopMessages=null;show("welcome")}});
 $("sendForm").addEventListener("submit",async e=>{e.preventDefault();const text=$("message").value.trim();if(!text||!auth.currentUser)return;$("sendBtn").disabled=true;try{await db.collection("messages").add({uid:auth.currentUser.uid,username:currentName,text:text.slice(0,500),createdAt:firebase.firestore.FieldValue.serverTimestamp()});$("message").value=""}catch(err){alert("Não foi possível enviar. Verifique as regras do Firestore.")}finally{$("sendBtn").disabled=false}});
 $("logout").onclick=()=>auth.signOut();
+})().catch(err=>{console.error(err);document.body.insertAdjacentHTML("afterbegin",'<p style="padding:16px;color:#ff9eaa">Não foi possível iniciar o CoopResenha. Verifique a conexão e recarregue a página.</p>')});
 </script>
 </body></html>
