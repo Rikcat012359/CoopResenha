@@ -364,7 +364,7 @@ function renderPinBar(){
   if(activePins.length>5){const more=document.createElement("span");more.className="muted";more.textContent="+"+(activePins.length-5)+" fixadas";bar.appendChild(more)}
 }
 function showMessageMenu(ev,messageId,data){
-  menuTarget={id:messageId,data,roomKey:currentRoomKey};
+  pendingPrivateUid=data.uid;menuTarget={id:messageId,data,roomKey:currentRoomKey};
   const pinned=activePins.some(p=>p.id===currentRoomKey+"_"+messageId);
   $("pinMessage").classList.toggle("hidden",!canPinInRoom(currentRoomKey)||pinned);
   $("unpinMessage").classList.toggle("hidden",!canPinInRoom(currentRoomKey)||!pinned);
@@ -380,7 +380,7 @@ async function pinSelectedMessage(){
   const d=target.data,profile=profileCache.get(d.uid);
   let snippet=(d.text||"").trim();if(!snippet&&d.attachment)snippet="📎 "+(d.attachment.name||"Anexo");if(!snippet)snippet="Mensagem";
   try{
-    await db.collection("pins").doc(docId).set({roomId:target.roomKey,messageId:target.id,uid:d.uid,username:displayName(d.uid,d.username),text:snippet.slice(0,160),createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+    await db.collection("pins").doc(docId).set({roomId:target.roomKey,messageId:target.id,uid:d.uid,username:displayName(d.uid,d.username),createdBy:auth.currentUser.uid,text:snippet.slice(0,160),createdAt:firebase.firestore.FieldValue.serverTimestamp()});
     $("messageMenu").classList.add("hidden");
   }catch(err){console.error(err);alert("Não foi possível fixar. Confira se publicou as regras atualizadas do Firestore.")}
 }
