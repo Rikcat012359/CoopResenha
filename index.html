@@ -334,7 +334,7 @@ function renderMessageDocs(docs){
   });
   if(wasNearBottom)box.scrollTop=box.scrollHeight;
 }
-function stopCurrentMessages(){function stopCurrentMessages(){if(stopMessages){stopMessages();stopMessages=null}}
+function stopCurrentMessages(){if(stopMessages){stopMessages();stopMessages=null}}
 function listenToMessages(ref){
   stopCurrentMessages();currentMessagesCollection=ref;searchModeActive=false;$("searchStatus").classList.add("hidden");
   $("messages").innerHTML='<p class="muted">Carregando mensagens...</p>';
@@ -428,7 +428,7 @@ async function openPrivate(conversationId,otherUid,otherName){
   listenToMessages(db.collection("conversations").doc(conversationId).collection("messages"));listenPins();listenTyping();updateHeaderStatus();
 }
 
-async function startPrivateChatasync function startPrivateChat(otherUid){if(!auth.currentUser||otherUid===auth.currentUser.uid)return;const profile=await db.collection("profiles").doc(otherUid).get();if(!profile.exists){alert("Não foi possível localizar esse usuário.");return}const otherName=profile.data().username||"Jogador";const ids=[auth.currentUser.uid,otherUid].sort();const conversationId=ids.join("_");const ref=db.collection("conversations").doc(conversationId);const existing=await ref.get();if(!existing.exists){await ref.set({participants:ids,createdAt:firebase.firestore.FieldValue.serverTimestamp()})}await openPrivate(conversationId,otherUid,otherName);$("messageMenu").classList.add("hidden")}
+async function startPrivateChat(otherUid){if(!auth.currentUser||otherUid===auth.currentUser.uid)return;const profile=await db.collection("profiles").doc(otherUid).get();if(!profile.exists){alert("Não foi possível localizar esse usuário.");return}const otherName=profile.data().username||"Jogador";const ids=[auth.currentUser.uid,otherUid].sort();const conversationId=ids.join("_");const ref=db.collection("conversations").doc(conversationId);const existing=await ref.get();if(!existing.exists){await ref.set({participants:ids,createdAt:firebase.firestore.FieldValue.serverTimestamp()})}await openPrivate(conversationId,otherUid,otherName);$("messageMenu").classList.add("hidden")}
 function renderPrivateNav(){
   const host=$("privateNav");host.innerHTML="";
   privateListRows.slice().sort((a,b)=>displayName(a.uid,a.name).localeCompare(displayName(b.uid,b.name))).forEach(row=>{
@@ -446,7 +446,7 @@ function listenToConversations(){
   },err=>{$("privateNav").textContent="Não foi possível carregar chats."});
 }
 
-async function enterChatasync function enterChat(user){
+async function enterChat(user){
   const p=await db.collection("profiles").doc(user.uid).get();
   if(!p.exists){await auth.signOut();show("welcome");return}
   currentName=p.data().username;profileCache.set(user.uid,p.data());
@@ -457,7 +457,7 @@ async function enterChatasync function enterChat(user){
   listenProfiles();listenPresence();listenToConversations();startPresence();openGeneral();
 }
 
-auth.onAuthStateChangedauth.onAuthStateChanged(user=>{if(user)enterChat(user).catch(err=>{console.error(err);show("welcome")});else{stopCurrentMessages();if(stopConversations){stopConversations();stopConversations=null}show("welcome")}});
+auth.onAuthStateChanged(user=>{if(user)enterChat(user).catch(err=>{console.error(err);show("welcome")});else{stopCurrentMessages();if(stopConversations){stopConversations();stopConversations=null}if(stopProfiles){stopProfiles();stopProfiles=null}if(stopPresence){stopPresence();stopPresence=null}if(stopPins){stopPins();stopPins=null}if(stopTyping){stopTyping();stopTyping=null}if(presenceInterval){clearInterval(presenceInterval);presenceInterval=null}typingActive=false;profileCache.clear();presenceCache.clear();privateListRows=[];activePins=[];show("welcome")}});
 let pendingAttachment=null;
 $("attachBtn").onclick=()=>$("fileInput").click();
 $("fileInput").addEventListener("change",()=>{const file=$("fileInput").files[0];if(!file){pendingAttachment=null;$("attachmentPreview").classList.add("hidden");return}if(file.size>500*1024){alert("O limite por arquivo é 500 KB.");$("fileInput").value="";return}pendingAttachment=file;$("attachmentPreview").textContent="Anexo selecionado: "+file.name+" ("+Math.ceil(file.size/1024)+" KB)";$("attachmentPreview").classList.remove("hidden")});
