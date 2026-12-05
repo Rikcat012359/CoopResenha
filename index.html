@@ -38,6 +38,8 @@ input:focus{border-color:#9488ff;box-shadow:0 0 0 3px #8172f522}
 .side-section{margin-bottom:22px}
 .side-title{font-size:11px;color:#8391aa;font-weight:800;text-transform:uppercase;letter-spacing:.1em;padding:4px 10px 9px}
 .nav-item{display:block;width:100%;text-align:left;background:transparent;color:#c8d1e2;padding:11px 12px;border-radius:10px;margin:3px 0;font-weight:650}
+#privateNav{display:flex;flex-wrap:wrap;gap:5px;align-items:flex-start}
+#privateNav .private-link{display:inline-flex;width:auto;max-width:100%;flex:0 1 auto;white-space:normal;overflow-wrap:anywhere;margin:0}
 .nav-item.active,.nav-item:hover{background:#2b3450;color:#fff}
 .chat-main{min-width:0;flex:1;display:flex;flex-direction:column;background:linear-gradient(180deg,#1a2232,#171e2c)}
 .chat-main .chathead,.chat-main .composer{flex:none}
@@ -68,8 +70,8 @@ input:focus{border-color:#9488ff;box-shadow:0 0 0 3px #8172f522}
  .sidebar{width:100%;flex:none;max-height:126px;padding:9px 11px 10px;border-right:0;border-bottom:1px solid #303b50;overflow-x:hidden;overflow-y:auto}
  .side-section{margin:0 0 7px}
  .side-title{font-size:9px;padding:2px 5px 5px}
- #generalNav,.private-link{display:inline-flex;width:auto;max-width:100%;white-space:nowrap;margin:0 4px 0 0;padding:8px 11px;font-size:12px}
- #privateNav{display:flex;gap:5px;overflow-x:auto;padding-bottom:3px}
+ #generalNav,.private-link{display:inline-flex;width:auto;max-width:100%;white-space:normal;overflow-wrap:anywhere;margin:0 4px 4px 0;padding:8px 11px;font-size:12px}
+ #privateNav{display:flex;flex-wrap:wrap;gap:5px;overflow:visible;padding-bottom:3px}
  #privateNav .muted{padding:4px 5px!important;white-space:nowrap}
  .chathead{min-height:76px;padding:11px 12px;align-items:center;gap:8px}
  .room{font-size:15px}
