@@ -5,11 +5,35 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    function activeUser() {
+      return signedIn()
+        && !exists(/databases/$(database)/documents/bans/$(request.auth.uid));
+    }
+
     function isModerator() {
-      return signedIn() && request.auth.uid in [
+      return activeUser() && request.auth.uid in [
         'ho5Z7MBHgCMOvj7fMzUAV5Op9u72',
         'D9DzVHLcBPZOIDpKVI8gVpCzRNv1'
       ];
+    }
+
+
+    match /bans/{userId} {
+      allow get: if (request.auth != null && request.auth.uid == userId) || isModerator();
+      allow list: if false;
+      allow create: if isModerator()
+        && request.auth.uid != userId
+        && !(userId in ['ho5Z7MBHgCMOvj7fMzUAV5Op9u72', 'D9DzVHLcBPZOIDpKVI8gVpCzRNv1'])
+        && request.resource.data.keys().hasOnly(['username', 'reason', 'createdBy', 'createdAt'])
+        && request.resource.data.username is string
+        && request.resource.data.username.size() <= 20
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() <= 160
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.createdAt == request.time;
+      allow update: if false;
+      allow delete: if isModerator()
+        && !(userId in ['ho5Z7MBHgCMOvj7fMzUAV5Op9u72', 'D9DzVHLcBPZOIDpKVI8gVpCzRNv1']);
     }
 
     function validChatMessage() {
@@ -39,9 +63,9 @@ service cloud.firestore {
     }
 
     match /usernames/{usernameKey} {
-      allow get: if signedIn();
+      allow get: if activeUser();
       allow list: if false;
-      allow create: if signedIn()
+      allow create: if activeUser()
         && request.resource.data.keys().hasOnly(['uid', 'createdAt'])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.createdAt == request.time;
@@ -49,8 +73,8 @@ service cloud.firestore {
     }
 
     match /profiles/{userId} {
-      allow read: if signedIn();
-      allow create: if signedIn()
+      allow read: if activeUser();
+      allow create: if activeUser()
         && request.auth.uid == userId
         && request.resource.data.keys().hasOnly(['username', 'usernameKey', 'createdAt'])
         && request.resource.data.username is string
@@ -58,47 +82,182 @@ service cloud.firestore {
         && request.resource.data.username.size() <= 20
         && request.resource.data.usernameKey is string
         && request.resource.data.createdAt == request.time;
-      allow update, delete: if false;
+      allow update: if activeUser()
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['username', 'usernameKey', 'createdAt', 'nickname', 'bio', 'avatarData', 'avatarType', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['username', 'usernameKey', 'createdAt', 'updatedAt'])
+        && request.resource.data.username == resource.data.username
+        && request.resource.data.usernameKey == resource.data.usernameKey
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time
+        && (!('nickname' in request.resource.data) || (request.resource.data.nickname is string && request.resource.data.nickname.size() <= 24))
+        && (!('bio' in request.resource.data) || (request.resource.data.bio is string && request.resource.data.bio.size() <= 160))
+        && (
+          (!('avatarData' in request.resource.data) && !('avatarType' in request.resource.data))
+          || (
+            'avatarData' in request.resource.data
+            && 'avatarType' in request.resource.data
+            && request.resource.data.avatarData is string
+            && request.resource.data.avatarData.size() >= 1
+            && request.resource.data.avatarData.size() <= 70000
+            && request.resource.data.avatarType == 'image/jpeg'
+          )
+        );
+      allow delete: if false;
     }
 
 
     match /pushTokens/{tokenId} {
       allow get, list: if false;
-      allow create: if signedIn()
+      allow create: if activeUser()
         && request.resource.data.keys().hasOnly(['uid', 'token', 'updatedAt'])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.token == tokenId
         && request.resource.data.token is string
         && request.resource.data.updatedAt == request.time;
-      allow update: if signedIn()
+      allow update: if activeUser()
         && resource.data.uid == request.auth.uid
         && request.resource.data.keys().hasOnly(['uid', 'token', 'updatedAt'])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.token == tokenId
         && request.resource.data.updatedAt == request.time;
-      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+      allow delete: if activeUser() && resource.data.uid == request.auth.uid;
     }
 
     match /messages/{messageId} {
-      allow read: if signedIn();
-      allow create: if signedIn() && validChatMessage();
+      allow read: if activeUser();
+      allow create: if activeUser() && validChatMessage();
       allow update: if false;
-      allow delete: if signedIn()
+      allow delete: if activeUser()
+        && (resource.data.uid == request.auth.uid || isModerator());
+    }
+
+    match /groups/{groupId}/messages/{messageId} {
+      allow read: if activeUser() && groupId in ['mods', 'smwcoopdx'];
+      allow create: if activeUser() && groupId in ['mods', 'smwcoopdx'] && validChatMessage();
+      allow update: if false;
+      allow delete: if activeUser() && groupId in ['mods', 'smwcoopdx']
         && (resource.data.uid == request.auth.uid || isModerator());
     }
 
     function isConversationParticipant(conversationId) {
-      return signedIn()
+      return activeUser()
         && request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.participants;
     }
 
+    function isPublicGroup(roomId) {
+      return roomId in ['general', 'mods', 'smwcoopdx'];
+    }
+
+    function canAccessRoom(roomId) {
+      return isPublicGroup(roomId) || isConversationParticipant(roomId);
+    }
+
+    function canPinRoom(roomId) {
+      return isPublicGroup(roomId) ? isModerator() : isConversationParticipant(roomId);
+    }
+
+
+    match /userSettings/{userId} {
+      allow read: if activeUser() && request.auth.uid == userId;
+      allow create, update: if activeUser()
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['theme', 'soundEnabled', 'notificationsEnabled', 'desktopNotificationsEnabled', 'batterySaverEnabled', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['theme', 'soundEnabled', 'notificationsEnabled', 'updatedAt'])
+        && request.resource.data.theme in ['dark', 'light']
+        && request.resource.data.soundEnabled is bool
+        && request.resource.data.notificationsEnabled is bool
+        && (!('desktopNotificationsEnabled' in request.resource.data) || request.resource.data.desktopNotificationsEnabled is bool)
+        && (!('batterySaverEnabled' in request.resource.data) || request.resource.data.batterySaverEnabled is bool)
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /readStates/{stateId} {
+      allow get: if activeUser() && (!exists(/databases/$(database)/documents/readStates/$(stateId)) || resource.data.uid == request.auth.uid);
+      allow list: if activeUser() && resource.data.uid == request.auth.uid;
+      allow create, update: if activeUser()
+        && request.resource.data.keys().hasOnly(['uid', 'roomId', 'lastReadAt'])
+        && request.resource.data.keys().hasAll(['uid', 'roomId', 'lastReadAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.roomId is string
+        && request.resource.data.roomId.size() <= 100
+        && stateId == request.auth.uid + '_' + request.resource.data.roomId
+        && request.resource.data.lastReadAt == request.time
+        && canAccessRoom(request.resource.data.roomId);
+      allow delete: if false;
+    }
+
+    match /presence/{userId} {
+      allow read: if activeUser();
+      allow create, update: if activeUser()
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['state', 'lastSeen'])
+        && request.resource.data.keys().hasAll(['state', 'lastSeen'])
+        && request.resource.data.state in ['online', 'away']
+        && request.resource.data.lastSeen == request.time;
+      allow delete: if activeUser() && request.auth.uid == userId;
+    }
+
+    match /typing/{typingId} {
+      allow read: if activeUser() && canAccessRoom(resource.data.roomId);
+      allow create, update: if activeUser()
+        && request.resource.data.keys().hasOnly(['uid', 'roomId', 'isTyping', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['uid', 'roomId', 'isTyping', 'updatedAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.roomId is string
+        && request.resource.data.roomId.size() <= 100
+        && request.resource.data.isTyping is bool
+        && request.resource.data.updatedAt == request.time
+        && canAccessRoom(request.resource.data.roomId);
+      allow delete: if activeUser() && resource.data.uid == request.auth.uid;
+    }
+
+    match /pins/{pinId} {
+      allow read: if activeUser() && canAccessRoom(resource.data.roomId);
+      allow create: if activeUser()
+        && request.resource.data.keys().hasOnly(['roomId', 'messageId', 'uid', 'username', 'createdBy', 'text', 'createdAt'])
+        && request.resource.data.keys().hasAll(['roomId', 'messageId', 'uid', 'username', 'createdBy', 'text', 'createdAt'])
+        && request.resource.data.roomId is string
+        && request.resource.data.messageId is string
+        && request.resource.data.uid is string
+        && request.resource.data.username is string
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.text is string
+        && request.resource.data.text.size() <= 160
+        && request.resource.data.createdAt == request.time
+        && pinId == request.resource.data.roomId + '_' + request.resource.data.messageId
+        && (
+          (
+            request.resource.data.roomId == 'general'
+            && isModerator()
+            && exists(/databases/$(database)/documents/messages/$(request.resource.data.messageId))
+            && get(/databases/$(database)/documents/messages/$(request.resource.data.messageId)).data.uid == request.resource.data.uid
+          )
+          || (
+            request.resource.data.roomId in ['mods', 'smwcoopdx']
+            && isModerator()
+            && exists(/databases/$(database)/documents/groups/$(request.resource.data.roomId)/messages/$(request.resource.data.messageId))
+            && get(/databases/$(database)/documents/groups/$(request.resource.data.roomId)/messages/$(request.resource.data.messageId)).data.uid == request.resource.data.uid
+          )
+          || (
+            !(request.resource.data.roomId in ['general', 'mods', 'smwcoopdx'])
+            && isConversationParticipant(request.resource.data.roomId)
+            && exists(/databases/$(database)/documents/conversations/$(request.resource.data.roomId)/messages/$(request.resource.data.messageId))
+            && get(/databases/$(database)/documents/conversations/$(request.resource.data.roomId)/messages/$(request.resource.data.messageId)).data.uid == request.resource.data.uid
+          )
+        );
+      allow update: if false;
+      allow delete: if activeUser() && canPinRoom(resource.data.roomId);
+    }
+
     match /conversations/{conversationId} {
-      allow get: if signedIn()
+      allow get: if activeUser()
         && (!exists(/databases/$(database)/documents/conversations/$(conversationId))
           || request.auth.uid in resource.data.participants);
-      allow list: if signedIn()
+      allow list: if activeUser()
         && request.auth.uid in resource.data.participants;
-      allow create: if signedIn()
+      allow create: if activeUser()
         && request.resource.data.keys().hasOnly(['participants', 'createdAt'])
         && request.resource.data.participants is list
         && request.resource.data.participants.size() == 2
