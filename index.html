@@ -390,7 +390,7 @@ async function pinSelectedMessage(){
   const d=target.data,profile=profileCache.get(d.uid);
   let snippet=(d.text||"").trim();if(!snippet&&d.attachment)snippet="📎 "+(d.attachment.name||"Anexo");if(!snippet)snippet="Mensagem";
   try{
-    await db.collection("pins").doc(docId).set({roomId:target.roomKey,messageId:target.id,uid:d.uid,username:displayName(d.uid,d.username),createdBy:auth.currentUser.uid,text:snippet.slice(0,160),createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+    await db.collection("pins").doc(docId).set({roomId:target.roomKey,messageId:target.id,uid:d.uid,username:d.username||"Jogador",createdBy:auth.currentUser.uid,text:snippet.slice(0,160),createdAt:firebase.firestore.FieldValue.serverTimestamp()});
     $("messageMenu").classList.add("hidden");
   }catch(err){console.error(err);alert("Não foi possível fixar. Confira se publicou as regras atualizadas do Firestore.")}
 }
@@ -505,7 +505,7 @@ $("searchClose").onclick=closeSearch;
 $("searchInput").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();searchMessages()}});
 $("pinMessage").onclick=pinSelectedMessage;
 $("unpinMessage").onclick=unpinSelectedMessage;
-$("enableNotifications").onclick=enablePushNotifications;$("logout").onclick=async()=>{try{await updateMyPresence(true);if(activePushToken)await db.collection("pushTokens").doc(activePushToken).delete()}catch(err){console.warn("Não foi possível remover dados deste dispositivo.",err)}activePushToken=null;await stopTypingIndicator();await auth.signOut()};$("generalNav").onclick=openGeneral;$("addPrivate").onclick=()=>{const uid=pendingPrivateUid;$("messageMenu").classList.add("hidden");if(uid)startPrivateChat(uid).catch(err=>{console.error(err);alert("Não foi possível criar o chat privado. Verifique as regras do Firestore.")})};document.addEventListener("click",ev=>{if(!ev.target.closest("#messageMenu")&&!ev.target.closest(".msg"))$("messageMenu").classList.add("hidden")});
+$("enableNotifications").onclick=enablePushNotifications;$("logout").onclick=async()=>{try{if(auth.currentUser)await db.collection("presence").doc(auth.currentUser.uid).delete();if(activePushToken)await db.collection("pushTokens").doc(activePushToken).delete()}catch(err){console.warn("Não foi possível remover dados deste dispositivo.",err)}activePushToken=null;await stopTypingIndicator();await auth.signOut()};$("generalNav").onclick=openGeneral;$("addPrivate").onclick=()=>{const uid=pendingPrivateUid;$("messageMenu").classList.add("hidden");if(uid)startPrivateChat(uid).catch(err=>{console.error(err);alert("Não foi possível criar o chat privado. Verifique as regras do Firestore.")})};document.addEventListener("click",ev=>{if(!ev.target.closest("#messageMenu")&&!ev.target.closest(".msg"))$("messageMenu").classList.add("hidden")});
 })().catch(err=>{console.error(err);document.body.insertAdjacentHTML("afterbegin",'<p style="padding:16px;color:#ff9eaa">Não foi possível iniciar o CoopResenha. Verifique a conexão e recarregue a página.</p>')});
 </script>
 </body></html>
