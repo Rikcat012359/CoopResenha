@@ -534,7 +534,7 @@ async function refreshUnreadListeners(){
       unreadReadAt.set(room.id,state.exists?state.data().lastReadAt:null);
       let firstUnreadSnapshot=true;
       const stop=room.ref.orderBy("createdAt","desc").limit(100).onSnapshot(snap=>{
-        if(!firstUnreadSnapshot)snap.docChanges().forEach(change=>{if(change.type==="added"){const incoming=change.doc.data();if(incoming.uid!==auth.currentUser.uid){playMessageSound();notifyIncomingDesktopMessage(incoming,room.id)}}});
+        if(!firstUnreadSnapshot)snap.docChanges().forEach(change=>{if(change.type==="added"){const incoming=change.doc.data();if(incoming.uid!==auth.currentUser.uid){if(room.id!==currentRoomKey)playMessageSound();notifyIncomingDesktopMessage(incoming,room.id)}}});
         firstUnreadSnapshot=false;
         const readAt=unreadReadAt.get(room.id);let count=0;
         snap.docs.forEach(doc=>{const d=doc.data(),created=d.createdAt;if(d.uid!==auth.currentUser.uid&&created&&(!readAt||created.toMillis()>readAt.toMillis()))count++});
@@ -764,11 +764,18 @@ function stopCurrentMessages(){if(stopMessages){stopMessages();stopMessages=null
 function listenToMessages(ref){
   stopCurrentMessages();currentMessagesCollection=ref;searchModeActive=false;$("searchStatus").classList.add("hidden");
   $("messages").innerHTML='<p class="muted">Carregando mensagens...</p>';
+  let firstMessageSnapshot=true;
   stopMessages=ref.orderBy("createdAt","desc").limit(100).onSnapshot(s=>{
-    
+    if(!firstMessageSnapshot)s.docChanges().forEach(change=>{
+      if(change.type==="added"){
+        const incoming=change.doc.data();
+        if(incoming.uid!==auth.currentUser.uid)playMessageSound();
+      }
+    });
+    firstMessageSnapshot=false;
     lastMessageDocs=s.docs.slice().reverse();
     if(!searchModeActive)renderMessageDocs(lastMessageDocs);
-  },err=>{$("messages").textContent="Erro ao carregar mensagens. Confira se publicou as regras do Firestore."});
+  },err=>{$("messages").textContent="Erro ao carregar mensagens. Confira se publicou as novas regras do Firestore."});
 }
 function listenPins(){
   if(stopPins){stopPins();stopPins=null}activePins=[];
