@@ -30,9 +30,9 @@ service cloud.firestore {
           && data.attachment.type in ['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'application/pdf', 'text/plain']
           && data.attachment.size is int
           && data.attachment.size > 0
-          && data.attachment.size <= 358400
+          && data.attachment.size <= 512000
           && data.attachment.data is string
-          && data.attachment.data.size() <= 480000
+          && data.attachment.data.size() <= 700000
         ));
     }
 
