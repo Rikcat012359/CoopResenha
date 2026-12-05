@@ -30,6 +30,7 @@ jobs:
           const fs = require('fs');
           const html = fs.readFileSync('index.html', 'utf8');
           const rules = fs.readFileSync('firestore.rules', 'utf8');
+          const dispatcher = fs.readFileSync('scripts/send_notifications.py', 'utf8');
           const required = [
             'coopresenha-1aee8.firebaseapp.com',
             '1:745350586091:web:d2b3e60bfecfe5ffa5a8ae',
@@ -64,9 +65,15 @@ jobs:
             console.error('Erro de sintaxe no JavaScript principal:', error.message);
             process.exit(1);
           }
+          if (!dispatcher.includes('parts[0] == "groups"') || !dispatcher.includes('"smwcoopdx"')) {
+            console.error('O dispatcher de notificações não cobre os grupos públicos.');
+            process.exit(1);
+          }
           if (html.includes('cloudfunctions.net')) {
             console.error('O site ainda contém uma dependência de Cloud Functions.');
             process.exit(1);
           }
           console.log('CoopResenha validado: arquivos, Firebase e estrutura encontrados.');
           NODE
+      - name: Verificar sintaxe do dispatcher Python
+        run: python -m py_compile scripts/send_notifications.py
