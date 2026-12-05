@@ -766,10 +766,8 @@ function stopCurrentMessages(){if(stopMessages){stopMessages();stopMessages=null
 function listenToMessages(ref){
   stopCurrentMessages();currentMessagesCollection=ref;searchModeActive=false;$("searchStatus").classList.add("hidden");
   $("messages").innerHTML='<p class="muted">Carregando mensagens...</p>';
-  let firstSnapshot=true;
   stopMessages=ref.orderBy("createdAt","desc").limit(100).onSnapshot(s=>{
     
-    firstSnapshot=false;
     lastMessageDocs=s.docs.slice().reverse();
     if(!searchModeActive)renderMessageDocs(lastMessageDocs);
   },err=>{$("messages").textContent="Erro ao carregar mensagens. Confira se publicou as regras do Firestore."});
