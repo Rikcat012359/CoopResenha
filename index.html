@@ -167,13 +167,135 @@ body.light .pin-item{background:#e7e3ff;border-color:#c8c0f5;color:#30285f}
 body.light .who{color:#51459b}
 body.light .when,body.light .muted,body.light .chat-subtitle{color:#66738a}
 
+
+/* HUD simplificado: identidade da sala + menu único de ações */
+.chathead{
+  position:relative;z-index:25;min-height:76px;padding:12px 18px;
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+  background:#1a2232;border-bottom:1px solid #303b50;
+}
+.room-identity{display:flex;align-items:center;gap:12px;min-width:0}
+.brand-mark{
+  width:40px;height:40px;flex:none;display:grid;place-items:center;
+  border-radius:13px;background:linear-gradient(145deg,#9185ff,#6255cb);
+  color:#fff;font-size:13px;font-weight:950;letter-spacing:-.7px;
+  box-shadow:0 5px 16px #8172f544;
+}
+.room-heading{min-width:0}
+.room{font-size:16px;font-weight:850;letter-spacing:.1px;line-height:1.25}
+.chat-subtitle{max-width:min(52vw,420px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px;color:#91a0ba;margin-top:5px}
+.chat-tools{display:flex;align-items:center;justify-content:flex-end;gap:11px;flex:none;flex-wrap:nowrap;position:relative}
+.header-user{min-width:0;display:flex;align-items:center;gap:8px;padding:8px 11px;border:1px solid #35415a;border-radius:12px;background:#202a3d}
+.user-presence{width:8px;height:8px;flex:none;border-radius:50%;background:#43d18b;box-shadow:0 0 0 3px #43d18b22}
+.account-name{max-width:145px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:750;color:#d5dced;padding:0}
+.tools-dropdown{position:relative;flex:none}
+.tools-trigger{
+  list-style:none;display:flex;align-items:center;justify-content:center;gap:9px;
+  min-height:42px;padding:0 14px;border:1px solid #655caa;border-radius:12px;
+  background:#37345f;color:#f4f2ff;font-size:13px;font-weight:800;cursor:pointer;
+  user-select:none;transition:background .16s,border-color .16s;
+}
+.tools-trigger::-webkit-details-marker{display:none}
+.tools-trigger:hover,.tools-dropdown[open] .tools-trigger{background:#49447d;border-color:#9288ef}
+.trigger-symbol{font-size:17px;line-height:1}
+.trigger-chevron{font-size:15px;color:#c5befd;transition:transform .16s}
+.tools-dropdown[open] .trigger-chevron{transform:rotate(180deg)}
+.tools-menu{
+  position:absolute;top:calc(100% + 10px);right:0;z-index:80;
+  width:min(292px,calc(100vw - 28px));max-height:min(72dvh,540px);overflow:auto;
+  padding:13px;background:#1c2537;border:1px solid #3d4a64;border-radius:16px;
+  box-shadow:0 20px 55px #000a;overscroll-behavior:contain;
+}
+.tools-menu-heading{display:grid;gap:3px;padding:4px 7px 12px;border-bottom:1px solid #35415a}
+.tools-menu-heading strong{font-size:14px;color:#f2f4fb}
+.tools-menu-heading span{font-size:11px;color:#92a0b7}
+.tools-menu-section{padding:12px 0 2px}
+.tools-menu-label{padding:0 8px 6px;font-size:9px;font-weight:900;letter-spacing:.13em;color:#8795ad}
+.tools-menu-actions{display:grid;gap:4px}
+.tools-menu .menu-action{
+  display:flex;align-items:center;gap:11px;width:100%;min-height:40px;
+  padding:9px 10px;border:1px solid transparent;border-radius:10px;
+  background:transparent;color:#dfe5f2;text-align:left;font-size:12px;
+  font-weight:700;cursor:pointer;transition:background .14s,border-color .14s;
+}
+.tools-menu .menu-action:hover{background:#2a354b;border-color:#3b4964}
+.menu-icon{width:20px;flex:none;text-align:center;color:#b8adff;font-size:17px;line-height:1}
+.tools-menu-divider{height:1px;background:#35415a;margin:11px 0}
+.tools-menu .menu-action-danger{color:#ffb3bc}
+.tools-menu .menu-action-danger .menu-icon{color:#ff9eaa}
+.tools-menu .menu-action-danger:hover{background:#462b3b;border-color:#754354}
+.tools-menu .role-badge{margin-left:auto}
+body.light .chathead{background:#f7f9fc;border-color:#d4dce8}
+body.light .header-user{background:#fff;border-color:#d4dce8}
+body.light .account-name{color:#28354a}
+body.light .chat-subtitle{color:#66738a}
+body.light .tools-menu{background:#fff;border-color:#d0d8e5;box-shadow:0 18px 45px #26344a25}
+body.light .tools-menu-heading{border-color:#e0e5ed}
+body.light .tools-menu-heading strong{color:#202b3e}
+body.light .tools-menu-heading span,body.light .tools-menu-label{color:#6e7a90}
+body.light .tools-menu .menu-action{color:#26334a}
+body.light .tools-menu .menu-action:hover{background:#edf1f8;border-color:#dce3ee}
+body.light .tools-menu-divider{background:#e0e5ed}
+@media(max-width:640px){
+  .chathead{min-height:66px;padding:9px 11px;gap:8px}
+  .room-identity{gap:9px}
+  .brand-mark{width:34px;height:34px;border-radius:11px;font-size:11px}
+  .room{font-size:14px}
+  .chat-subtitle{max-width:48vw;font-size:10px;margin-top:3px}
+  .header-user{display:none}
+  .chat-tools{gap:0}
+  .tools-trigger{min-height:39px;padding:0 11px;gap:7px;font-size:12px}
+  .tools-menu{top:calc(100% + 8px);max-height:68dvh}
+}
+@media(max-width:380px){
+  .chathead{padding:8px 9px}
+  .chat-subtitle{max-width:44vw}
+  .tools-trigger{min-height:37px;padding:0 9px}
+}
+
 </style>
 </head>
 <body>
 <div class="wrap">
   <section id="welcome" class="center"><div class="panel welcome"><div class="brand">Coop<span>Resenha</span></div><p class="muted">Um lugar simples para conversar com a galera do SM64CoopDX.</p><div class="actions"><button id="goLogin">Entrar</button><button class="secondary" id="goRegister">Criar conta</button></div><p class="hint">Use um nome de usuário. Não coloque dados pessoais na conversa.</p></div></section>
   <section id="authView" class="center hidden"><div class="panel welcome"><div class="brand">Coop<span>Resenha</span></div><h2 id="authTitle">Entrar</h2><form id="authForm"><div class="field"><label for="username">Nome de usuário</label><input id="username" autocomplete="username" minlength="3" maxlength="20" required placeholder="Ex.: jogador_64"></div><div class="field"><label for="password">Senha</label><input id="password" type="password" autocomplete="current-password" minlength="6" required placeholder="Mínimo de 6 caracteres"></div><button id="authSubmit" type="submit" style="width:100%">Entrar</button></form><p id="authError" class="error"></p><button id="back" class="secondary">Voltar</button><p class="hint">O nome pode ter letras, números e _. Não use sua senha em outros sites.</p></div></section>
-  <section id="chatView" class="center hidden"><div class="panel chat"><div class="chat-layout"><aside class="sidebar"><div class="side-section"><div class="side-title">Grupos</div><button id="generalNav" class="nav-item active"># geral</button></div><div class="side-section"><div class="side-title">Chats privados</div><div id="privateNav"><p class="muted" style="font-size:12px;padding:0 9px">Nenhum chat privado.</p></div></div></aside><div class="chat-main"><header class="chathead"><div><div id="roomTitle" class="room"># geral</div><div id="roomSubtitle" class="chat-subtitle">CoopResenha · sala de conversa</div></div><div class="chat-tools"><span id="myName" class="account-name"></span><button id="profileBtn" class="secondary">Perfil</button><button id="searchToggle" class="secondary">Pesquisar</button><button id="enableNotifications" class="secondary">Ativar notificações</button><button id="logout" class="secondary">Sair</button></div></header><div id="searchPanel" class="search-panel hidden"><input id="searchInput" maxlength="80" placeholder="Pesquisar nesta conversa..."><button id="searchBtn">Buscar</button><button id="searchClose" class="secondary">Fechar</button></div><div id="searchStatus" class="search-status hidden"></div><div id="pinBar" class="pin-bar hidden"></div><div id="messages" class="messages"><p class="muted">Carregando mensagens...</p></div><div id="typingIndicator" class="typing-indicator"></div><form id="sendForm" class="composer"><div id="attachmentPreview" class="hidden"></div><input id="fileInput" class="hidden" type="file"><button id="attachBtn" class="secondary" type="button">Anexar</button><input id="message" maxlength="500" autocomplete="off" placeholder="Escreva uma mensagem..."><button id="sendBtn" type="submit">Enviar</button></form></div></div></div></section><div id="messageMenu" class="message-menu hidden"><button id="pinMessage">Fixar mensagem</button><button id="unpinMessage" class="hidden">Desafixar mensagem</button><button id="addPrivate">Adicionar chat privado</button><div id="viewProfileModal" class="modal-backdrop hidden"><div class="modal-card"><div style="display:flex;align-items:center;gap:14px"><img id="viewProfileAvatar" class="profile-preview" alt="Foto de perfil"><div><h2 id="viewProfileName" style="margin:0 0 4px"></h2><p id="viewProfileUsername" class="muted" style="margin:0;font-size:12px"></p><p style="margin:7px 0 0;font-size:12px"><span id="viewProfileDot" class="status-dot offline"></span> <span id="viewProfileStatus">offline</span></p></div></div><p id="viewProfileBio" style="line-height:1.5;margin:18px 0 6px"></p><div class="modal-actions"><button id="closeViewProfile" class="secondary" type="button">Fechar</button></div></div></div></div><div id="profileModal" class="modal-backdrop hidden"><div class="modal-card"><h2>Meu perfil</h2><p class="muted" style="font-size:12px">Personalize como as outras pessoas veem você.</p><div style="display:flex;align-items:center;gap:14px;margin:16px 0"><img id="profilePreview" class="profile-preview" alt="Foto de perfil"><div><button id="chooseAvatar" class="secondary" type="button">Escolher foto</button><input id="avatarInput" class="hidden" type="file" accept="image/png,image/jpeg,image/webp"><button id="removeAvatar" class="secondary" type="button" style="display:block;margin-top:7px">Remover foto</button></div></div><div class="field"><label for="profileNickname">Apelido</label><input id="profileNickname" maxlength="24" placeholder="Como quer aparecer no chat?"></div><div class="field"><label for="profileBio">Descrição</label><textarea id="profileBio" maxlength="160" placeholder="Conte algo sobre você (sem dados pessoais)."></textarea></div><p id="profileError" class="error"></p><div class="modal-actions"><button id="cancelProfile" class="secondary" type="button">Cancelar</button><button id="saveProfile" type="button">Salvar perfil</button></div></div></div>
+  <section id="chatView" class="center hidden"><div class="panel chat"><div class="chat-layout"><aside class="sidebar"><div class="side-section"><div class="side-title">Grupos</div><button id="generalNav" class="nav-item active"># geral</button></div><div class="side-section"><div class="side-title">Chats privados</div><div id="privateNav"><p class="muted" style="font-size:12px;padding:0 9px">Nenhum chat privado.</p></div></div></aside><div class="chat-main"><header class="chathead">
+  <div class="room-identity">
+    <div class="brand-mark" aria-hidden="true">CR</div>
+    <div class="room-heading">
+      <div id="roomTitle" class="room"># geral</div>
+      <div id="roomSubtitle" class="chat-subtitle">CoopResenha · sala de conversa</div>
+    </div>
+  </div>
+  <div class="chat-tools">
+    <div class="header-user"><span class="user-presence" aria-hidden="true"></span><span id="myName" class="account-name"></span></div>
+    <details id="toolsDropdown" class="tools-dropdown">
+      <summary class="tools-trigger" aria-label="Abrir menu de ações"><span class="trigger-symbol" aria-hidden="true">☰</span><span>Ações</span><span class="trigger-chevron" aria-hidden="true">⌄</span></summary>
+      <div class="tools-menu">
+        <div class="tools-menu-heading"><strong>Menu do chat</strong><span>Atalhos e preferências</span></div>
+        <section class="tools-menu-section">
+          <div class="tools-menu-label">CONTA</div>
+          <div id="accountActions" class="tools-menu-actions">
+            <button id="profileBtn" class="menu-action" type="button"><span class="menu-icon" aria-hidden="true">◉</span><span>Meu perfil</span></button>
+          </div>
+        </section>
+        <section class="tools-menu-section">
+          <div class="tools-menu-label">CONVERSA</div>
+          <div class="tools-menu-actions">
+            <button id="searchToggle" class="menu-action" type="button"><span class="menu-icon" aria-hidden="true">⌕</span><span>Pesquisar mensagens</span></button>
+            <button id="enableNotifications" class="menu-action" type="button"><span class="menu-icon" aria-hidden="true">♧</span><span>Ativar notificações</span></button>
+          </div>
+        </section>
+        <section class="tools-menu-section">
+          <div class="tools-menu-label">COMUNIDADE</div>
+          <div id="communityActions" class="tools-menu-actions"></div>
+        </section>
+        <div class="tools-menu-divider"></div>
+        <button id="logout" class="menu-action menu-action-danger" type="button"><span class="menu-icon" aria-hidden="true">↪</span><span>Sair da conta</span></button>
+      </div>
+    </details>
+  </div>
+</header><div id="searchPanel" class="search-panel hidden"><input id="searchInput" maxlength="80" placeholder="Pesquisar nesta conversa..."><button id="searchBtn">Buscar</button><button id="searchClose" class="secondary">Fechar</button></div><div id="searchStatus" class="search-status hidden"></div><div id="pinBar" class="pin-bar hidden"></div><div id="messages" class="messages"><p class="muted">Carregando mensagens...</p></div><div id="typingIndicator" class="typing-indicator"></div><form id="sendForm" class="composer"><div id="attachmentPreview" class="hidden"></div><input id="fileInput" class="hidden" type="file"><button id="attachBtn" class="secondary" type="button">Anexar</button><input id="message" maxlength="500" autocomplete="off" placeholder="Escreva uma mensagem..."><button id="sendBtn" type="submit">Enviar</button></form></div></div></div></section><div id="messageMenu" class="message-menu hidden"><button id="pinMessage">Fixar mensagem</button><button id="unpinMessage" class="hidden">Desafixar mensagem</button><button id="addPrivate">Adicionar chat privado</button><div id="viewProfileModal" class="modal-backdrop hidden"><div class="modal-card"><div style="display:flex;align-items:center;gap:14px"><img id="viewProfileAvatar" class="profile-preview" alt="Foto de perfil"><div><h2 id="viewProfileName" style="margin:0 0 4px"></h2><p id="viewProfileUsername" class="muted" style="margin:0;font-size:12px"></p><p style="margin:7px 0 0;font-size:12px"><span id="viewProfileDot" class="status-dot offline"></span> <span id="viewProfileStatus">offline</span></p></div></div><p id="viewProfileBio" style="line-height:1.5;margin:18px 0 6px"></p><div class="modal-actions"><button id="closeViewProfile" class="secondary" type="button">Fechar</button></div></div></div></div><div id="profileModal" class="modal-backdrop hidden"><div class="modal-card"><h2>Meu perfil</h2><p class="muted" style="font-size:12px">Personalize como as outras pessoas veem você.</p><div style="display:flex;align-items:center;gap:14px;margin:16px 0"><img id="profilePreview" class="profile-preview" alt="Foto de perfil"><div><button id="chooseAvatar" class="secondary" type="button">Escolher foto</button><input id="avatarInput" class="hidden" type="file" accept="image/png,image/jpeg,image/webp"><button id="removeAvatar" class="secondary" type="button" style="display:block;margin-top:7px">Remover foto</button></div></div><div class="field"><label for="profileNickname">Apelido</label><input id="profileNickname" maxlength="24" placeholder="Como quer aparecer no chat?"></div><div class="field"><label for="profileBio">Descrição</label><textarea id="profileBio" maxlength="160" placeholder="Conte algo sobre você (sem dados pessoais)."></textarea></div><p id="profileError" class="error"></p><div class="modal-actions"><button id="cancelProfile" class="secondary" type="button">Cancelar</button><button id="saveProfile" type="button">Salvar perfil</button></div></div></div>
 </div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -221,12 +343,21 @@ function playMessageSound(){
   }catch(e){}
 }
 function ensureFeatureUi(){
-  const tools=document.querySelector(".chat-tools");
-  const addButton=(id,label,handler)=>{if($(id))return;const b=document.createElement("button");b.id=id;b.className="secondary";b.type="button";b.textContent=label;b.onclick=handler;tools.insertBefore(b,$("logout"))};
-  addButton("membersBtn","Membros",openMembersPanel);
-  addButton("settingsBtn","Configurações",openSettingsPanel);
-  if(isModerator(auth.currentUser))addButton("moderationBtn","Moderação",openModerationPanel);
+  const addButton=(id,label,icon,containerId,handler)=>{
+    if($(id))return;
+    const b=document.createElement("button");b.id=id;b.className="menu-action";b.type="button";b.onclick=handler;
+    const glyph=document.createElement("span");glyph.className="menu-icon";glyph.setAttribute("aria-hidden","true");glyph.textContent=icon;
+    const text=document.createElement("span");text.textContent=label;b.append(glyph,text);$(containerId).appendChild(b);
+  };
+  addButton("settingsBtn","Configurações","⚙","accountActions",openSettingsPanel);
+  addButton("membersBtn","Lista de membros","♧","communityActions",openMembersPanel);
+  if(isModerator(auth.currentUser))addButton("moderationBtn","Painel de moderação","▣","communityActions",openModerationPanel);
   else if($("moderationBtn"))$("moderationBtn").remove();
+  const dropdown=$("toolsDropdown");
+  if(dropdown&&!dropdown.dataset.closeBound){
+    dropdown.addEventListener("click",event=>{if(event.target.closest("button"))dropdown.open=false});
+    dropdown.dataset.closeBound="1";
+  }
   if(featureModalRoot)return;
   featureModalRoot=document.createElement("div");featureModalRoot.id="featureModalRoot";featureModalRoot.className="modal-backdrop hidden";
   featureModalRoot.innerHTML='<div class="modal-card"><h2 id="featureModalTitle"></h2><div id="featureModalContent"></div><div class="modal-actions"><button id="featureModalClose" class="secondary" type="button">Fechar</button></div></div>';
