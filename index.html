@@ -135,6 +135,38 @@ input:focus{border-color:#9488ff;box-shadow:0 0 0 3px #8172f522}
  .chat-tools{max-width:190px}
  .chat-tools button{font-size:10px;padding:7px 8px}
 }
+
+.badge-count{display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;padding:0 6px;margin-left:7px;border-radius:20px;background:#f06b83;color:#fff;font-size:10px;font-weight:900}
+.feature-list{display:grid;gap:9px;margin-top:14px}
+.feature-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 12px;border:1px solid #3b4963;border-radius:12px;background:#202a3d}
+.feature-row button{padding:8px 11px;font-size:11px}
+.feature-person{display:flex;align-items:center;gap:10px;min-width:0}
+.feature-person .avatar{width:36px;height:36px;flex-basis:36px}
+.feature-person-info{min-width:0}
+.feature-person-info strong{display:block;overflow-wrap:anywhere}
+.feature-person-info small{display:block;color:#9ca9c0;margin-top:3px}
+.feature-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+#featureModalRoot .modal-card{width:min(560px,100%)}
+#featureModalRoot .feature-scroll{max-height:58dvh;overflow:auto;padding-right:3px}
+body.light{background:#e9edf5;color:#1c2638}
+body.light .panel{background:#fff;border-color:#cbd4e3;box-shadow:0 16px 50px #26344a22}
+body.light .chat-main,body.light .chathead{background:#f7f9fc}
+body.light .sidebar,body.light .composer,body.light .typing-indicator,body.light .search-panel,body.light .search-status{background:#edf1f7}
+body.light .sidebar,body.light .chathead,body.light .composer,body.light .search-panel{border-color:#d4dce8}
+body.light .room,body.light .account-name{color:#1c2638}
+body.light .nav-item{color:#344158}
+body.light .nav-item.active,body.light .nav-item:hover{background:#dce4f4;color:#17233a}
+body.light .msg{background:#e7edf7;border-color:#ccd6e5;color:#1b2639}
+body.light .msg.mine{background:#e5e0ff;border-color:#c8bef9}
+body.light input,body.light .modal-card textarea{background:#fff;color:#1c2638;border-color:#c7d1e0}
+body.light .modal-card,body.light .message-menu{background:#fff;color:#1c2638;border-color:#cbd4e3}
+body.light .message-menu button{color:#1c2638}
+body.light .feature-row{background:#f2f5fa;border-color:#d4dce8}
+body.light .pin-bar{background:#edf1f7;border-color:#d4dce8}
+body.light .pin-item{background:#e7e3ff;border-color:#c8c0f5;color:#30285f}
+body.light .who{color:#51459b}
+body.light .when,body.light .muted,body.light .chat-subtitle{color:#66738a}
+
 </style>
 </head>
 <body>
@@ -164,6 +196,165 @@ function updateHeaderStatus(){const count=[...presenceCache.keys()].filter(uid=>
 function profileAvatarData(uid){const p=profileCache.get(uid);return p&&p.avatarData?"data:"+(p.avatarType||"image/jpeg")+";base64,"+p.avatarData:null}
 let mode="login",stopMessages=null,stopConversations=null,stopProfiles=null,stopPresence=null,stopPins=null,stopTyping=null,currentName="",activeConversationId=null,pendingPrivateUid=null,activePushToken=null;
 let currentRoomKey="general",currentMessagesCollection=null,profileCache=new Map(),presenceCache=new Map(),privateListRows=[],activePins=[],menuTarget=null,lastRenderedMessageDocs=[],lastMessageDocs=[],searchModeActive=false,avatarDraft=null,avatarRemoved=false,lastInteraction=Date.now(),lastPresenceWrite=0,lastPresenceState="",presenceInterval=null,typingActive=false,lastTypingWrite=0,typingStopTimer=null,activityListenersStarted=false;
+
+let userSettings={theme:"dark",soundEnabled:false,notificationsEnabled:false};
+let unreadCounts=new Map(),unreadReadAt=new Map(),unreadStops=new Map(),stopBanWatch=null,featureModalRoot=null,featureModalContent=null,soundContext=null;
+function applyTheme(){document.body.classList.toggle("light",userSettings.theme==="light");const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=userSettings.theme==="light"?"#e9edf5":"#10131c"}
+async function saveUserSettings(){
+  if(!auth.currentUser)return;
+  await db.collection("userSettings").doc(auth.currentUser.uid).set({theme:userSettings.theme,soundEnabled:!!userSettings.soundEnabled,notificationsEnabled:!!userSettings.notificationsEnabled,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+}
+async function loadUserSettings(){
+  const snap=await db.collection("userSettings").doc(auth.currentUser.uid).get();
+  userSettings=snap.exists?{theme:snap.data().theme==="light"?"light":"dark",soundEnabled:!!snap.data().soundEnabled,notificationsEnabled:!!snap.data().notificationsEnabled}:{theme:"dark",soundEnabled:false,notificationsEnabled:false};
+  applyTheme();$("enableNotifications").textContent=userSettings.notificationsEnabled?"Notificações ativadas":"Ativar notificações";
+}
+function playMessageSound(){
+  if(!userSettings.soundEnabled)return;
+  try{
+    const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;
+    if(!soundContext)soundContext=new Ctx();
+    if(soundContext.state==="suspended")soundContext.resume();
+    const osc=soundContext.createOscillator(),gain=soundContext.createGain();
+    osc.type="sine";osc.frequency.value=740;gain.gain.setValueAtTime(.0001,soundContext.currentTime);gain.gain.exponentialRampToValueAtTime(.07,soundContext.currentTime+.015);gain.gain.exponentialRampToValueAtTime(.0001,soundContext.currentTime+.16);
+    osc.connect(gain);gain.connect(soundContext.destination);osc.start();osc.stop(soundContext.currentTime+.17);
+  }catch(e){}
+}
+function ensureFeatureUi(){
+  if(featureModalRoot)return;
+  const tools=document.querySelector(".chat-tools");
+  const addButton=(id,label,handler)=>{const b=document.createElement("button");b.id=id;b.className="secondary";b.type="button";b.textContent=label;b.onclick=handler;tools.insertBefore(b,$("logout"))};
+  addButton("membersBtn","Membros",openMembersPanel);
+  addButton("settingsBtn","Configurações",openSettingsPanel);
+  if(isModerator(auth.currentUser))addButton("moderationBtn","Moderação",openModerationPanel);
+  featureModalRoot=document.createElement("div");featureModalRoot.id="featureModalRoot";featureModalRoot.className="modal-backdrop hidden";
+  featureModalRoot.innerHTML='<div class="modal-card"><h2 id="featureModalTitle"></h2><div id="featureModalContent"></div><div class="modal-actions"><button id="featureModalClose" class="secondary" type="button">Fechar</button></div></div>';
+  document.body.appendChild(featureModalRoot);featureModalContent=$("featureModalContent");
+  $("featureModalClose").onclick=closeFeatureModal;
+  featureModalRoot.addEventListener("click",e=>{if(e.target===featureModalRoot)closeFeatureModal()});
+}
+function openFeatureModal(title){ensureFeatureUi();$("featureModalTitle").textContent=title;featureModalContent.innerHTML="";featureModalRoot.classList.remove("hidden")}
+function closeFeatureModal(){if(featureModalRoot)featureModalRoot.classList.add("hidden")}
+function addFeaturePerson(host,uid,p,moderation){
+  const row=document.createElement("div");row.className="feature-row";
+  const person=document.createElement("div");person.className="feature-person";
+  const img=document.createElement("img");img.className="avatar";img.alt="";
+  const avatar=profileAvatarData(uid);if(avatar)img.src=avatar;else img.classList.add("hidden");
+  const initials=document.createElement("span");initials.className="avatar";initials.textContent=(displayName(uid,p.username||"Jogador")[0]||"?").toUpperCase();
+  person.appendChild(avatar?img:initials);
+  const info=document.createElement("div");info.className="feature-person-info";
+  const name=document.createElement("strong");name.textContent=displayName(uid,p.username||"Jogador");
+  const sub=document.createElement("small");sub.textContent="@"+(p.username||"usuário")+" · "+statusLabel(getPresenceStatus(uid));
+  info.append(name,sub);person.appendChild(info);row.appendChild(person);
+  const actions=document.createElement("div");actions.className="feature-actions";
+  const profile=document.createElement("button");profile.className="secondary";profile.textContent="Perfil";profile.onclick=()=>openUserProfile(uid);actions.appendChild(profile);
+  if(uid!==auth.currentUser.uid){const dm=document.createElement("button");dm.textContent="Conversar";dm.onclick=()=>{closeFeatureModal();startPrivateChat(uid).catch(()=>alert("Não foi possível abrir o chat privado."))};actions.appendChild(dm)}
+  if(moderation&&uid!==auth.currentUser.uid&&!MODERATOR_UIDS.has(uid)){
+    const ban=document.createElement("button");ban.className="secondary";ban.textContent="Verificando...";
+    db.collection("bans").doc(uid).get().then(snap=>{ban.textContent=snap.exists?"Desbanir":"Banir";ban.onclick=()=>snap.exists?unbanMember(uid,p):banMember(uid,p)}).catch(()=>{ban.textContent="Indisponível"});
+    actions.appendChild(ban);
+  }
+  row.appendChild(actions);host.appendChild(row);
+}
+function openMembersPanel(){
+  openFeatureModal("Membros do CoopResenha");
+  const list=document.createElement("div");list.className="feature-list feature-scroll";
+  [...profileCache.entries()].sort((a,b)=>displayName(a[0],a[1].username).localeCompare(displayName(b[0],b[1].username))).forEach(([uid,p])=>addFeaturePerson(list,uid,p,false));
+  if(!list.children.length)list.textContent="Nenhum membro encontrado.";
+  featureModalContent.appendChild(list);
+}
+function openSettingsPanel(){
+  openFeatureModal("Configurações pessoais");
+  const form=document.createElement("div");form.className="feature-list";
+  const theme=document.createElement("label");theme.className="feature-row";theme.innerHTML='<span>Tema</span><select id="settingTheme" style="max-width:150px;padding:9px;border-radius:9px;background:#111827;color:#fff"><option value="dark">Escuro</option><option value="light">Claro</option></select>';
+  const sound=document.createElement("label");sound.className="feature-row";sound.innerHTML='<span>Sons de novas mensagens</span><input id="settingSound" type="checkbox" style="width:20px">';
+  const push=document.createElement("label");push.className="feature-row";push.innerHTML='<span>Notificações push</span><input id="settingPush" type="checkbox" style="width:20px">';
+  form.append(theme,sound,push);
+  const note=document.createElement("p");note.className="hint";note.textContent="As notificações push dependem da permissão do navegador e do serviço de envio. Desativar remove o token deste dispositivo, mas não altera a permissão do navegador.";
+  const status=document.createElement("p");status.id="settingsStatus";status.className="error";
+  const save=document.createElement("button");save.textContent="Salvar configurações";save.onclick=async()=>{
+    save.disabled=true;status.textContent="";
+    try{
+      userSettings.theme=$("settingTheme").value;userSettings.soundEnabled=$("settingSound").checked;
+      const wantsPush=$("settingPush").checked;
+      if(wantsPush&&!userSettings.notificationsEnabled){closeFeatureModal();await enablePushNotifications();userSettings.notificationsEnabled=!!activePushToken;applyTheme();await saveUserSettings();return}
+      if(!wantsPush&&userSettings.notificationsEnabled)await disablePushNotifications();
+      userSettings.notificationsEnabled=wantsPush&&userSettings.notificationsEnabled;
+      await saveUserSettings();applyTheme();$("enableNotifications").textContent=userSettings.notificationsEnabled?"Notificações ativadas":"Ativar notificações";
+      status.textContent="Configurações salvas.";
+    }catch(e){console.error(e);status.textContent="Não foi possível salvar. Verifique as regras do Firestore."}
+    finally{save.disabled=false}
+  };
+  featureModalContent.append(form,note,status,save);
+  $("settingTheme").value=userSettings.theme;$("settingSound").checked=userSettings.soundEnabled;$("settingPush").checked=userSettings.notificationsEnabled;
+}
+async function disablePushNotifications(){
+  if(!auth.currentUser)return;
+  try{
+    if(await firebase.messaging.isSupported()){
+      const messaging=firebase.messaging(),token=await messaging.getToken().catch(()=>null);
+      if(token){await db.collection("pushTokens").doc(token).delete().catch(()=>{});await messaging.deleteToken().catch(()=>{})}
+    }
+  }catch(e){console.warn("Não foi possível desativar o token push.",e)}
+  activePushToken=null;userSettings.notificationsEnabled=false;$("enableNotifications").textContent="Ativar notificações";
+}
+function openModerationPanel(){
+  if(!isModerator(auth.currentUser))return;
+  openFeatureModal("Painel de moderação");
+  const note=document.createElement("p");note.className="hint";note.textContent="Banir impede a conta de acessar o chat. Desbanir restaura o acesso. Moderadores não podem banir a si mesmos nem outros moderadores.";
+  const list=document.createElement("div");list.className="feature-list feature-scroll";
+  [...profileCache.entries()].sort((a,b)=>displayName(a[0],a[1].username).localeCompare(displayName(b[0],b[1].username))).forEach(([uid,p])=>addFeaturePerson(list,uid,p,true));
+  featureModalContent.append(note,list);
+}
+async function banMember(uid,p){
+  if(!isModerator(auth.currentUser)||uid===auth.currentUser.uid||MODERATOR_UIDS.has(uid))return;
+  const reason=prompt("Motivo da restrição (até 160 caracteres):");if(reason===null)return;
+  try{
+    await db.collection("bans").doc(uid).set({username:p.username||"Usuário",reason:reason.trim().slice(0,160),createdBy:auth.currentUser.uid,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+    openModerationPanel();
+  }catch(e){console.error(e);alert("Não foi possível banir. Verifique se publicou as regras atualizadas do Firestore.")}
+}
+async function unbanMember(uid,p){
+  if(!isModerator(auth.currentUser)||MODERATOR_UIDS.has(uid))return;
+  if(!confirm("Remover a restrição de @"+(p.username||"usuário")+"?"))return;
+  try{await db.collection("bans").doc(uid).delete();openModerationPanel()}
+  catch(e){console.error(e);alert("Não foi possível desbanir esta conta.")}
+}
+function renderUnreadBadges(){
+  const general=$("generalNav");let badge=general.querySelector(".badge-count");
+  const count=unreadCounts.get("general")||0;
+  if(count>0){if(!badge){badge=document.createElement("span");badge.className="badge-count";general.appendChild(badge)}badge.textContent=count>99?"99+":String(count)}else if(badge)badge.remove();
+  document.querySelectorAll(".private-link").forEach(btn=>{
+    const id=btn.dataset.id,n=unreadCounts.get(id)||0;let b=btn.querySelector(".badge-count");
+    if(n>0){if(!b){b=document.createElement("span");b.className="badge-count";btn.appendChild(b)}b.textContent=n>99?"99+":String(n)}else if(b)b.remove();
+  });
+}
+async function markRoomRead(roomId){
+  if(!auth.currentUser||!roomId)return;
+  unreadReadAt.set(roomId,firebase.firestore.Timestamp.now());unreadCounts.set(roomId,0);renderUnreadBadges();
+  try{await db.collection("readStates").doc(auth.currentUser.uid+"_"+roomId).set({uid:auth.currentUser.uid,roomId,lastReadAt:firebase.firestore.FieldValue.serverTimestamp()})}
+  catch(e){console.warn("Não foi possível atualizar a leitura da conversa.",e)}
+}
+function stopUnreadListeners(){unreadStops.forEach(stop=>stop());unreadStops.clear()}
+async function refreshUnreadListeners(){
+  if(!auth.currentUser)return;stopUnreadListeners();
+  const rooms=[{id:"general",ref:db.collection("messages")}].concat(privateListRows.map(row=>({id:row.id,ref:db.collection("conversations").doc(row.id).collection("messages")})));
+  for(const room of rooms){
+    try{
+      const state=await db.collection("readStates").doc(auth.currentUser.uid+"_"+room.id).get();
+      unreadReadAt.set(room.id,state.exists?state.data().lastReadAt:null);
+      const stop=room.ref.orderBy("createdAt","desc").limit(100).onSnapshot(snap=>{
+        const readAt=unreadReadAt.get(room.id);let count=0;
+        snap.docs.forEach(doc=>{const d=doc.data(),created=d.createdAt;if(d.uid!==auth.currentUser.uid&&created&&(!readAt||created.toMillis()>readAt.toMillis()))count++});
+        if(room.id===currentRoomKey)count=0;
+        unreadCounts.set(room.id,count);renderUnreadBadges();
+      },err=>console.warn("Contador de não lidas indisponível para "+room.id,err));
+      unreadStops.set(room.id,stop);
+    }catch(e){console.warn("Não foi possível iniciar contador de não lidas.",e)}
+  }
+  renderUnreadBadges();
+}
+
 function show(id){["welcome","authView","chatView"].forEach(x=>$(x).classList.toggle("hidden",x!==id))}
 function setMode(next){mode=next;$("authTitle").textContent=next==="register"?"Criar conta":"Entrar";$("authSubmit").textContent=next==="register"?"Criar conta":"Entrar";$("password").autocomplete=next==="register"?"new-password":"current-password";$("authError").textContent="";show("authView")}
 $("goLogin").onclick=()=>setMode("login");$("goRegister").onclick=()=>setMode("register");$("back").onclick=()=>show("welcome");
@@ -302,7 +493,7 @@ try{
  const token=await messaging.getToken({vapidKey:"BGWIPN27-sPKos_Rmw5XGzkPFIvmB5-YylWLU7TL793LVSqWAeC6ofIe6ZHp11AkgY6fXw2QynVx3maAhPluQUY",serviceWorkerRegistration:registration});
  if(!token)throw new Error("Não foi possível obter o token de notificações.");
  await db.collection("pushTokens").doc(token).set({uid:auth.currentUser.uid,token,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
- activePushToken=token;
+ activePushToken=token;userSettings.notificationsEnabled=true;saveUserSettings().catch(()=>{});
  $("enableNotifications").textContent="Notificações ativadas";
  alert("Notificações ativadas neste navegador. O envio depende do serviço de notificações do CoopResenha.");
 }catch(err){console.error(err);alert(err.message||"Não foi possível ativar as notificações.");}
@@ -348,7 +539,10 @@ function stopCurrentMessages(){if(stopMessages){stopMessages();stopMessages=null
 function listenToMessages(ref){
   stopCurrentMessages();currentMessagesCollection=ref;searchModeActive=false;$("searchStatus").classList.add("hidden");
   $("messages").innerHTML='<p class="muted">Carregando mensagens...</p>';
+  let firstSnapshot=true;
   stopMessages=ref.orderBy("createdAt","desc").limit(100).onSnapshot(s=>{
+    if(!firstSnapshot)s.docChanges().forEach(change=>{if(change.type==="added"&&change.doc.data().uid!==auth.currentUser.uid)playMessageSound()});
+    firstSnapshot=false;
     lastMessageDocs=s.docs.slice().reverse();
     if(!searchModeActive)renderMessageDocs(lastMessageDocs);
   },err=>{$("messages").textContent="Erro ao carregar mensagens. Confira se publicou as regras do Firestore."});
@@ -428,14 +622,14 @@ function openGeneral(){
   $("roomTitle").textContent="# geral";$("generalNav").classList.add("active");
   document.querySelectorAll(".private-link").forEach(x=>x.classList.remove("active"));
   $("message").placeholder="Escreva uma mensagem...";
-  listenToMessages(db.collection("messages"));listenPins();listenTyping();updateHeaderStatus();
+  listenToMessages(db.collection("messages"));listenPins();listenTyping();markRoomRead("general");updateHeaderStatus();
 }
 async function openPrivate(conversationId,otherUid,otherName){
   stopTypingIndicator();activeConversationId=conversationId;currentRoomKey=conversationId;
   $("roomTitle").textContent="@"+displayName(otherUid,otherName);$("generalNav").classList.remove("active");
   document.querySelectorAll(".private-link").forEach(x=>x.classList.toggle("active",x.dataset.id===conversationId));
   $("message").placeholder="Mensagem privada para "+displayName(otherUid,otherName)+"...";
-  listenToMessages(db.collection("conversations").doc(conversationId).collection("messages"));listenPins();listenTyping();updateHeaderStatus();
+  listenToMessages(db.collection("conversations").doc(conversationId).collection("messages"));listenPins();listenTyping();markRoomRead(conversationId);updateHeaderStatus();
 }
 
 async function startPrivateChat(otherUid){if(!auth.currentUser||otherUid===auth.currentUser.uid)return;const profile=await db.collection("profiles").doc(otherUid).get();if(!profile.exists){alert("Não foi possível localizar esse usuário.");return}const otherName=profile.data().username||"Jogador";const ids=[auth.currentUser.uid,otherUid].sort();const conversationId=ids.join("_");const ref=db.collection("conversations").doc(conversationId);const existing=await ref.get();if(!existing.exists){await ref.set({participants:ids,createdAt:firebase.firestore.FieldValue.serverTimestamp()})}await openPrivate(conversationId,otherUid,otherName);$("messageMenu").classList.add("hidden")}
@@ -447,16 +641,21 @@ function renderPrivateNav(){
     btn.onclick=()=>openPrivate(row.id,row.uid,row.name);host.appendChild(btn);
   });
   if(!privateListRows.length)host.innerHTML='<p class="muted" style="font-size:12px;padding:0 9px">Nenhum chat privado.</p>';
+  renderUnreadBadges();
 }
 function listenToConversations(){
   if(stopConversations)stopConversations();
   stopConversations=db.collection("conversations").where("participants","array-contains",auth.currentUser.uid).onSnapshot(async snap=>{
     const rows=await Promise.all(snap.docs.map(async doc=>{const data=doc.data(),other=(data.participants||[]).find(uid=>uid!==auth.currentUser.uid);if(!other)return null;const p=profileCache.get(other);if(p)return{id:doc.id,uid:other,name:p.username||"Usuário"};const profile=await db.collection("profiles").doc(other).get();return{id:doc.id,uid:other,name:profile.exists?profile.data().username:"Usuário"}}));
-    privateListRows=rows.filter(Boolean);renderPrivateNav();
+    privateListRows=rows.filter(Boolean);renderPrivateNav();refreshUnreadListeners();
   },err=>{$("privateNav").textContent="Não foi possível carregar chats."});
 }
 
 async function enterChat(user){
+  const ban=await db.collection("bans").doc(user.uid).get();
+  if(ban.exists){alert("Esta conta está temporariamente impedida de acessar o CoopResenha. Motivo: "+(ban.data().reason||"não informado"));await auth.signOut();show("welcome");return}
+  if(stopBanWatch)stopBanWatch();
+  stopBanWatch=db.collection("bans").doc(user.uid).onSnapshot(snap=>{if(snap.exists){alert("Esta conta foi restringida pela moderação.");auth.signOut()}});
   const p=await db.collection("profiles").doc(user.uid).get();
   if(!p.exists){await auth.signOut();show("welcome");return}
   currentName=p.data().username;profileCache.set(user.uid,p.data());
@@ -464,10 +663,11 @@ async function enterChat(user){
   document.querySelectorAll(".role-badge").forEach(x=>x.remove());
   if(isModerator(user))$("myName").insertAdjacentHTML("afterend"," <span class=\"role-badge\">MODERADOR</span>");
   show("chatView");
-  listenProfiles();listenPresence();listenToConversations();startPresence();openGeneral();
+  ensureFeatureUi();await loadUserSettings();
+  listenProfiles();listenPresence();listenToConversations();startPresence();openGeneral();refreshUnreadListeners();
 }
 
-auth.onAuthStateChanged(user=>{if(user)enterChat(user).catch(err=>{console.error(err);show("welcome")});else{stopCurrentMessages();if(stopConversations){stopConversations();stopConversations=null}if(stopProfiles){stopProfiles();stopProfiles=null}if(stopPresence){stopPresence();stopPresence=null}if(stopPins){stopPins();stopPins=null}if(stopTyping){stopTyping();stopTyping=null}if(presenceInterval){clearInterval(presenceInterval);presenceInterval=null}typingActive=false;profileCache.clear();presenceCache.clear();privateListRows=[];activePins=[];show("welcome")}});
+auth.onAuthStateChanged(user=>{if(user)enterChat(user).catch(err=>{console.error(err);show("welcome")});else{stopCurrentMessages();stopUnreadListeners();if(stopBanWatch){stopBanWatch();stopBanWatch=null}if(stopConversations){stopConversations();stopConversations=null}if(stopProfiles){stopProfiles();stopProfiles=null}if(stopPresence){stopPresence();stopPresence=null}if(stopPins){stopPins();stopPins=null}if(stopTyping){stopTyping();stopTyping=null}if(presenceInterval){clearInterval(presenceInterval);presenceInterval=null}typingActive=false;profileCache.clear();presenceCache.clear();privateListRows=[];activePins=[];unreadCounts.clear();unreadReadAt.clear();userSettings={theme:"dark",soundEnabled:false,notificationsEnabled:false};document.body.classList.remove("light");show("welcome")}});
 let pendingAttachment=null;
 $("attachBtn").onclick=()=>$("fileInput").click();
 $("fileInput").addEventListener("change",()=>{const file=$("fileInput").files[0];if(!file){pendingAttachment=null;$("attachmentPreview").classList.add("hidden");return}if(file.size>500*1024){alert("O limite por arquivo é 500 KB.");$("fileInput").value="";return}pendingAttachment=file;$("attachmentPreview").textContent="Anexo selecionado: "+file.name+" ("+Math.ceil(file.size/1024)+" KB)";$("attachmentPreview").classList.remove("hidden")});
