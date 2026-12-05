@@ -265,7 +265,7 @@ body.light .tools-menu-divider{background:#e0e5ed}
 <div class="wrap">
   <section id="welcome" class="center"><div class="panel welcome"><div class="brand">Coop<span>Resenha</span></div><p class="muted">Um lugar simples para conversar com a galera do SM64CoopDX.</p><div class="actions"><button id="goLogin">Entrar</button><button class="secondary" id="goRegister">Criar conta</button></div><p class="hint">Use um nome de usuário. Não coloque dados pessoais na conversa.</p></div></section>
   <section id="authView" class="center hidden"><div class="panel welcome"><div class="brand">Coop<span>Resenha</span></div><h2 id="authTitle">Entrar</h2><form id="authForm"><div class="field"><label for="username">Nome de usuário</label><input id="username" autocomplete="username" minlength="3" maxlength="20" required placeholder="Ex.: jogador_64"></div><div class="field"><label for="password">Senha</label><input id="password" type="password" autocomplete="current-password" minlength="6" required placeholder="Mínimo de 6 caracteres"></div><button id="authSubmit" type="submit" style="width:100%">Entrar</button></form><p id="authError" class="error"></p><button id="back" class="secondary">Voltar</button><p class="hint">O nome pode ter letras, números e _. Não use sua senha em outros sites.</p></div></section>
-  <section id="chatView" class="center hidden"><div class="panel chat"><div class="chat-layout"><aside class="sidebar"><div class="side-section"><div class="side-title">Grupos</div><button id="generalNav" class="nav-item active"># geral</button></div><div class="side-section"><div class="side-title">Chats privados</div><div id="privateNav"><p class="muted" style="font-size:12px;padding:0 9px">Nenhum chat privado.</p></div></div></aside><div class="chat-main"><header class="chathead">
+  <section id="chatView" class="center hidden"><div class="panel chat"><div class="chat-layout"><aside class="sidebar"><div class="side-section"><div class="side-title">Grupos</div><button id="generalNav" class="nav-item active"># geral</button><button id="modsNav" class="nav-item group-link"># Mods</button><button id="smwcoopdxNav" class="nav-item group-link"># SMWCoopDX</button></div><div class="side-section"><div class="side-title">Chats privados</div><div id="privateNav"><p class="muted" style="font-size:12px;padding:0 9px">Nenhum chat privado.</p></div></div></aside><div class="chat-main"><header class="chathead">
   <div class="room-identity">
     <div class="brand-mark" aria-hidden="true">CR</div>
     <div class="room-heading">
@@ -322,7 +322,7 @@ function getPresenceStatus(uid){const p=presenceCache.get(uid);if(!p||!p.lastSee
 function statusLabel(state){return state==="online"?"online":state==="away"?"ausente":"offline"}
 function updateHeaderStatus(){const count=[...presenceCache.keys()].filter(uid=>getPresenceStatus(uid)==="online").length;const sub=$("roomSubtitle");if(sub)sub.textContent=count+" online · sala de conversa"}
 function profileAvatarData(uid){const p=profileCache.get(uid);return p&&p.avatarData?"data:"+(p.avatarType||"image/jpeg")+";base64,"+p.avatarData:null}
-let mode="login",stopMessages=null,stopConversations=null,stopProfiles=null,stopPresence=null,stopPins=null,stopTyping=null,currentName="",activeConversationId=null,pendingPrivateUid=null,activePushToken=null;
+let mode="login",stopMessages=null,stopConversations=null,stopProfiles=null,stopPresence=null,stopPins=null,stopTyping=null,currentName="",activeConversationId=null,activeGroupRoomId=null,pendingPrivateUid=null,activePushToken=null;
 let currentRoomKey="general",currentMessagesCollection=null,profileCache=new Map(),presenceCache=new Map(),privateListRows=[],activePins=[],menuTarget=null,lastRenderedMessageDocs=[],lastMessageDocs=[],searchModeActive=false,avatarDraft=null,avatarRemoved=false,lastInteraction=Date.now(),lastPresenceWrite=0,lastPresenceState="",presenceInterval=null,typingActive=false,lastTypingWrite=0,typingStopTimer=null,activityListenersStarted=false;
 
 let userSettings={theme:"dark",soundEnabled:false,notificationsEnabled:false};
@@ -488,6 +488,7 @@ function renderUnreadBadges(){
   const general=$("generalNav");let badge=general.querySelector(".badge-count");
   const count=unreadCounts.get("general")||0;
   if(count>0){if(!badge){badge=document.createElement("span");badge.className="badge-count";general.appendChild(badge)}badge.textContent=count>99?"99+":String(count)}else if(badge)badge.remove();
+  document.querySelectorAll(".group-link").forEach(btn=>{const n=unreadCounts.get(btn.dataset.room)||0;let b=btn.querySelector(".badge-count");if(n>0){if(!b){b=document.createElement("span");b.className="badge-count";btn.appendChild(b)}b.textContent=n>99?"99+":String(n)}else if(b)b.remove()});
   document.querySelectorAll(".private-link").forEach(btn=>{
     const id=btn.dataset.id,n=unreadCounts.get(id)||0;let b=btn.querySelector(".badge-count");
     if(n>0){if(!b){b=document.createElement("span");b.className="badge-count";btn.appendChild(b)}b.textContent=n>99?"99+":String(n)}else if(b)b.remove();
@@ -502,7 +503,7 @@ async function markRoomRead(roomId){
 function stopUnreadListeners(){unreadStops.forEach(stop=>stop());unreadStops.clear()}
 async function refreshUnreadListeners(){
   if(!auth.currentUser)return;stopUnreadListeners();
-  const rooms=[{id:"general",ref:db.collection("messages")}].concat(privateListRows.map(row=>({id:row.id,ref:db.collection("conversations").doc(row.id).collection("messages")})));
+  const rooms=[{id:"general",ref:db.collection("messages")},{id:"mods",ref:db.collection("groups").doc("mods").collection("messages")},{id:"smwcoopdx",ref:db.collection("groups").doc("smwcoopdx").collection("messages")}].concat(privateListRows.map(row=>({id:row.id,ref:db.collection("conversations").doc(row.id).collection("messages")})));
   for(const room of rooms){
     try{
       const state=await db.collection("readStates").doc(auth.currentUser.uid+"_"+room.id).get();
@@ -719,7 +720,7 @@ function listenPins(){
     renderPinBar();
   },err=>{console.warn("Não foi possível carregar mensagens fixadas.",err);$("pinBar").classList.add("hidden")});
 }
-function canPinInRoom(roomKey){return roomKey==="general"?isModerator(auth.currentUser):!!auth.currentUser}
+function canPinInRoom(roomKey){return roomKey==="general"||roomKey==="mods"||roomKey==="smwcoopdx"?isModerator(auth.currentUser):!!auth.currentUser}
 function renderPinBar(){
   const bar=$("pinBar");bar.innerHTML="";
   if(!activePins.length){bar.classList.add("hidden");return}
@@ -783,15 +784,24 @@ async function publishTyping(){
   typingStopTimer=setTimeout(stopTypingIndicator,4500);
 }
 function openGeneral(){
-  stopTypingIndicator();activeConversationId=null;currentRoomKey="general";
+  stopTypingIndicator();activeConversationId=null;activeGroupRoomId=null;currentRoomKey="general";
   $("roomTitle").textContent="# geral";$("generalNav").classList.add("active");
-  document.querySelectorAll(".private-link").forEach(x=>x.classList.remove("active"));
+  document.querySelectorAll(".group-link,.private-link").forEach(x=>x.classList.remove("active"));
   $("message").placeholder="Escreva uma mensagem...";
   listenToMessages(db.collection("messages"));listenPins();listenTyping();markRoomRead("general");updateHeaderStatus();
 }
+function openGroup(roomId){
+  const names={mods:"# Mods",smwcoopdx:"# SMWCoopDX"};if(!names[roomId])return;
+  stopTypingIndicator();activeConversationId=null;activeGroupRoomId=roomId;currentRoomKey=roomId;
+  $("roomTitle").textContent=names[roomId];$("generalNav").classList.remove("active");
+  document.querySelectorAll(".group-link").forEach(x=>x.classList.toggle("active",x.dataset.room===roomId));
+  document.querySelectorAll(".private-link").forEach(x=>x.classList.remove("active"));
+  $("message").placeholder="Mensagem em "+names[roomId]+"...";
+  listenToMessages(db.collection("groups").doc(roomId).collection("messages"));listenPins();listenTyping();markRoomRead(roomId);updateHeaderStatus();
+}
 async function openPrivate(conversationId,otherUid,otherName){
-  stopTypingIndicator();activeConversationId=conversationId;currentRoomKey=conversationId;
-  $("roomTitle").textContent="@"+displayName(otherUid,otherName);$("generalNav").classList.remove("active");
+  stopTypingIndicator();activeConversationId=conversationId;activeGroupRoomId=null;currentRoomKey=conversationId;
+  $("roomTitle").textContent="@"+displayName(otherUid,otherName);$("generalNav").classList.remove("active");document.querySelectorAll(".group-link").forEach(x=>x.classList.remove("active"));
   document.querySelectorAll(".private-link").forEach(x=>x.classList.toggle("active",x.dataset.id===conversationId));
   $("message").placeholder="Mensagem privada para "+displayName(otherUid,otherName)+"...";
   listenToMessages(db.collection("conversations").doc(conversationId).collection("messages"));listenPins();listenTyping();markRoomRead(conversationId);updateHeaderStatus();
@@ -844,7 +854,7 @@ $("sendForm").addEventListener("submit",async e=>{
   if((!text&&!pendingAttachment)||!auth.currentUser)return;
   $("sendBtn").disabled=true;$("attachBtn").disabled=true;
   try{
-    const target=activeConversationId?db.collection("conversations").doc(activeConversationId).collection("messages"):db.collection("messages");
+    const target=activeConversationId?db.collection("conversations").doc(activeConversationId).collection("messages"):(activeGroupRoomId?db.collection("groups").doc(activeGroupRoomId).collection("messages"):db.collection("messages"));
     const payload={uid:auth.currentUser.uid,username:currentName,text:text.slice(0,500),createdAt:firebase.firestore.FieldValue.serverTimestamp()};
     if(pendingAttachment){
       const file=pendingAttachment;const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error("Falha ao ler o arquivo."));reader.readAsDataURL(file)});
@@ -871,7 +881,7 @@ $("searchClose").onclick=closeSearch;
 $("searchInput").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();searchMessages()}});
 $("pinMessage").onclick=pinSelectedMessage;
 $("unpinMessage").onclick=unpinSelectedMessage;
-$("enableNotifications").onclick=enablePushNotifications;$("logout").onclick=async()=>{try{if(auth.currentUser)await db.collection("presence").doc(auth.currentUser.uid).delete();if(activePushToken)await db.collection("pushTokens").doc(activePushToken).delete()}catch(err){console.warn("Não foi possível remover dados deste dispositivo.",err)}activePushToken=null;await stopTypingIndicator();await auth.signOut()};$("generalNav").onclick=openGeneral;$("addPrivate").onclick=()=>{const uid=pendingPrivateUid;$("messageMenu").classList.add("hidden");if(uid)startPrivateChat(uid).catch(err=>{console.error(err);alert("Não foi possível criar o chat privado. Verifique as regras do Firestore.")})};document.addEventListener("click",ev=>{if(!ev.target.closest("#messageMenu")&&!ev.target.closest(".msg"))$("messageMenu").classList.add("hidden")});
+$("enableNotifications").onclick=enablePushNotifications;$("logout").onclick=async()=>{try{if(auth.currentUser)await db.collection("presence").doc(auth.currentUser.uid).delete();if(activePushToken)await db.collection("pushTokens").doc(activePushToken).delete()}catch(err){console.warn("Não foi possível remover dados deste dispositivo.",err)}activePushToken=null;await stopTypingIndicator();await auth.signOut()};$("generalNav").onclick=openGeneral;$("modsNav").dataset.room="mods";$("smwcoopdxNav").dataset.room="smwcoopdx";$("modsNav").onclick=()=>openGroup("mods");$("smwcoopdxNav").onclick=()=>openGroup("smwcoopdx");$("addPrivate").onclick=()=>{const uid=pendingPrivateUid;$("messageMenu").classList.add("hidden");if(uid)startPrivateChat(uid).catch(err=>{console.error(err);alert("Não foi possível criar o chat privado. Verifique as regras do Firestore.")})};document.addEventListener("click",ev=>{if(!ev.target.closest("#messageMenu")&&!ev.target.closest(".msg"))$("messageMenu").classList.add("hidden")});
 })().catch(err=>{console.error(err);document.body.insertAdjacentHTML("afterbegin",'<p style="padding:16px;color:#ff9eaa">Não foi possível iniciar o CoopResenha. Verifique a conexão e recarregue a página.</p>')});
 </script>
 </body></html>
