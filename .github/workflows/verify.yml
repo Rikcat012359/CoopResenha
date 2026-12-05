@@ -54,7 +54,7 @@ jobs:
             console.error('Campos de configurações incompatíveis entre site e regras:', missingSettingsFields.join(', '));
             process.exit(1);
           }
-          const moduleScript = html.match(/<script type="module">([\\s\\S]*?)<\\/script>/);
+          const moduleScript = html.match(/<script type="module">([\s\S]*?)<\/script>/);
           if (!moduleScript) {
             console.error('Script principal não encontrado.');
             process.exit(1);
