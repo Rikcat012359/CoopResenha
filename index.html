@@ -380,7 +380,7 @@ async function requestDesktopNotificationPermission(){
 function playMessageSound(){
   if(!userSettings.soundEnabled)return;
   try{
-    if(!messageAudio){messageAudio=new Audio("./assets/notification.wav");messageAudio.preload="auto";messageAudio.volume=.85}
+    if(!messageAudio){messageAudio=new Audio("./assets/notification.ogg");messageAudio.preload="auto";messageAudio.volume=.85}
     messageAudio.currentTime=0;
     const playback=messageAudio.play();
     if(playback&&typeof playback.catch==="function")playback.catch(error=>console.warn("O navegador bloqueou o som de nova mensagem.",error));
