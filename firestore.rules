@@ -162,11 +162,13 @@ service cloud.firestore {
       allow read: if activeUser() && request.auth.uid == userId;
       allow create, update: if activeUser()
         && request.auth.uid == userId
-        && request.resource.data.keys().hasOnly(['theme', 'soundEnabled', 'notificationsEnabled', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['theme', 'soundEnabled', 'notificationsEnabled', 'desktopNotificationsEnabled', 'batterySaverEnabled', 'updatedAt'])
         && request.resource.data.keys().hasAll(['theme', 'soundEnabled', 'notificationsEnabled', 'updatedAt'])
         && request.resource.data.theme in ['dark', 'light']
         && request.resource.data.soundEnabled is bool
         && request.resource.data.notificationsEnabled is bool
+        && (!('desktopNotificationsEnabled' in request.resource.data) || request.resource.data.desktopNotificationsEnabled is bool)
+        && (!('batterySaverEnabled' in request.resource.data) || request.resource.data.batterySaverEnabled is bool)
         && request.resource.data.updatedAt == request.time;
       allow delete: if false;
     }
