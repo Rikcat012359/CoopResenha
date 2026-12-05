@@ -132,17 +132,29 @@ service cloud.firestore {
         && (resource.data.uid == request.auth.uid || isModerator());
     }
 
+    match /groups/{groupId}/messages/{messageId} {
+      allow read: if activeUser() && groupId in ['mods', 'smwcoopdx'];
+      allow create: if activeUser() && groupId in ['mods', 'smwcoopdx'] && validChatMessage();
+      allow update: if false;
+      allow delete: if activeUser() && groupId in ['mods', 'smwcoopdx']
+        && (resource.data.uid == request.auth.uid || isModerator());
+    }
+
     function isConversationParticipant(conversationId) {
       return activeUser()
         && request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.participants;
     }
 
+    function isPublicGroup(roomId) {
+      return roomId in ['general', 'mods', 'smwcoopdx'];
+    }
+
     function canAccessRoom(roomId) {
-      return roomId == 'general' || isConversationParticipant(roomId);
+      return isPublicGroup(roomId) || isConversationParticipant(roomId);
     }
 
     function canPinRoom(roomId) {
-      return roomId == 'general' ? isModerator() : isConversationParticipant(roomId);
+      return isPublicGroup(roomId) ? isModerator() : isConversationParticipant(roomId);
     }
 
 
@@ -221,7 +233,13 @@ service cloud.firestore {
             && get(/databases/$(database)/documents/messages/$(request.resource.data.messageId)).data.uid == request.resource.data.uid
           )
           || (
-            request.resource.data.roomId != 'general'
+            request.resource.data.roomId in ['mods', 'smwcoopdx']
+            && isModerator()
+            && exists(/databases/$(database)/documents/groups/$(request.resource.data.roomId)/messages/$(request.resource.data.messageId))
+            && get(/databases/$(database)/documents/groups/$(request.resource.data.roomId)/messages/$(request.resource.data.messageId)).data.uid == request.resource.data.uid
+          )
+          || (
+            !(request.resource.data.roomId in ['general', 'mods', 'smwcoopdx'])
             && isConversationParticipant(request.resource.data.roomId)
             && exists(/databases/$(database)/documents/conversations/$(request.resource.data.roomId)/messages/$(request.resource.data.messageId))
             && get(/databases/$(database)/documents/conversations/$(request.resource.data.roomId)/messages/$(request.resource.data.messageId)).data.uid == request.resource.data.uid
