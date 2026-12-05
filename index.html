@@ -342,6 +342,12 @@ document.addEventListener("fullscreenchange",()=>{
   const toggle=$("settingFullscreen");
   if(toggle)toggle.checked=!!document.fullscreenElement;
 });
+document.addEventListener("keydown",event=>{
+  const wantsFullscreen=event.key==="F11"||(event.altKey&&event.key==="Enter");
+  if(!wantsFullscreen||event.repeat)return;
+  event.preventDefault();
+  setAppFullscreen(!document.fullscreenElement).catch(error=>console.warn("Não foi possível alternar a tela cheia.",error));
+});
 async function saveUserSettings(){
   if(!auth.currentUser)return;
   await db.collection("userSettings").doc(auth.currentUser.uid).set({theme:userSettings.theme,soundEnabled:!!userSettings.soundEnabled,notificationsEnabled:!!userSettings.notificationsEnabled,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
