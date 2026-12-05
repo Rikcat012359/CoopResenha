@@ -12,6 +12,30 @@ service cloud.firestore {
       ];
     }
 
+    function validChatMessage() {
+      let data = request.resource.data;
+      return data.keys().hasOnly(['uid', 'username', 'text', 'createdAt', 'attachment'])
+        && data.uid == request.auth.uid
+        && data.username == get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.username
+        && data.text is string
+        && data.text.size() <= 500
+        && (data.text.size() >= 1 || 'attachment' in data)
+        && data.createdAt == request.time
+        && (!('attachment' in data) || (
+          data.attachment is map
+          && data.attachment.keys().hasOnly(['name', 'type', 'size', 'data'])
+          && data.attachment.name is string
+          && data.attachment.name.size() >= 1
+          && data.attachment.name.size() <= 120
+          && data.attachment.type in ['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'application/pdf', 'text/plain']
+          && data.attachment.size is int
+          && data.attachment.size > 0
+          && data.attachment.size <= 358400
+          && data.attachment.data is string
+          && data.attachment.data.size() <= 480000
+        ));
+    }
+
     match /usernames/{usernameKey} {
       allow get: if signedIn();
       allow list: if false;
@@ -55,14 +79,7 @@ service cloud.firestore {
 
     match /messages/{messageId} {
       allow read: if signedIn();
-      allow create: if signedIn()
-        && request.resource.data.keys().hasOnly(['uid', 'username', 'text', 'createdAt'])
-        && request.resource.data.uid == request.auth.uid
-        && request.resource.data.username == get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.username
-        && request.resource.data.text is string
-        && request.resource.data.text.size() >= 1
-        && request.resource.data.text.size() <= 500
-        && request.resource.data.createdAt == request.time;
+      allow create: if signedIn() && validChatMessage();
       allow update: if false;
       allow delete: if signedIn()
         && (resource.data.uid == request.auth.uid || isModerator());
@@ -90,14 +107,7 @@ service cloud.firestore {
 
       match /messages/{messageId} {
         allow read: if isConversationParticipant(conversationId);
-        allow create: if isConversationParticipant(conversationId)
-          && request.resource.data.keys().hasOnly(['uid', 'username', 'text', 'createdAt'])
-          && request.resource.data.uid == request.auth.uid
-          && request.resource.data.username == get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.username
-          && request.resource.data.text is string
-          && request.resource.data.text.size() >= 1
-          && request.resource.data.text.size() <= 500
-          && request.resource.data.createdAt == request.time;
+        allow create: if isConversationParticipant(conversationId) && validChatMessage();
         allow update, delete: if false;
       }
     }
