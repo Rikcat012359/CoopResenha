@@ -27,7 +27,9 @@ service cloud.firestore {
           && data.attachment.name is string
           && data.attachment.name.size() >= 1
           && data.attachment.name.size() <= 120
-          && data.attachment.type in ['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'application/pdf', 'text/plain']
+          && data.attachment.type is string
+      && data.attachment.type.size() >= 1
+      && data.attachment.type.size() <= 150
           && data.attachment.size is int
           && data.attachment.size > 0
           && data.attachment.size <= 512000
