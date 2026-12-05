@@ -277,8 +277,8 @@ function openSettingsPanel(){
     try{
       userSettings.theme=$("settingTheme").value;userSettings.soundEnabled=$("settingSound").checked;
       const wantsPush=$("settingPush").checked;
-      if(wantsPush&&!userSettings.notificationsEnabled){closeFeatureModal();await enablePushNotifications();userSettings.notificationsEnabled=!!activePushToken;applyTheme();await saveUserSettings();return}
-      if(!wantsPush&&userSettings.notificationsEnabled)await disablePushNotifications();
+      if(wantsPush&&!activePushToken){closeFeatureModal();await enablePushNotifications();userSettings.notificationsEnabled=!!activePushToken;applyTheme();await saveUserSettings();return}
+      if(!wantsPush)await disablePushNotifications();
       userSettings.notificationsEnabled=wantsPush&&userSettings.notificationsEnabled;
       await saveUserSettings();applyTheme();$("enableNotifications").textContent=userSettings.notificationsEnabled?"Notificações ativadas":"Ativar notificações";
       status.textContent="Configurações salvas.";
