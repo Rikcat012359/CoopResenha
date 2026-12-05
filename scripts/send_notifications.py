@@ -40,6 +40,10 @@ def recipients_for_message(db, doc):
     parts = doc.reference.path.split("/")
     if len(parts) == 2 and parts[0] == "messages":
         return [t for t in db.collection("pushTokens").where("uid", "!=", sender).stream()]
+    if len(parts) == 4 and parts[0] == "groups" and parts[2] == "messages":
+        if parts[1] not in ("mods", "smwcoopdx"):
+            return []
+        return [t for t in db.collection("pushTokens").where("uid", "!=", sender).stream()]
     if len(parts) == 4 and parts[0] == "conversations" and parts[2] == "messages":
         conversation = db.document("conversations/" + parts[1]).get()
         if not conversation.exists:
@@ -55,8 +59,15 @@ def recipients_for_message(db, doc):
 def send_message_notifications(db, doc):
     data = doc.to_dict() or {}
     username = str(data.get("username") or "Alguém")[:40]
-    is_private = doc.reference.path.startswith("conversations/")
-    title = ("Mensagem privada de " if is_private else "# geral — ") + username
+    parts = doc.reference.path.split("/")
+    is_private = len(parts) == 4 and parts[0] == "conversations"
+    if is_private:
+        title = "Mensagem privada de " + username
+    elif len(parts) == 4 and parts[0] == "groups":
+        room_names = {"mods": "# Mods", "smwcoopdx": "# SMWCoopDX"}
+        title = room_names.get(parts[1], "# grupo") + " — " + username
+    else:
+        title = "# geral — " + username
     body = "Você recebeu uma nova mensagem."
     tokens = []
     for token_doc in recipients_for_message(db, doc):
