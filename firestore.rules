@@ -160,7 +160,8 @@ service cloud.firestore {
     }
 
     match /readStates/{stateId} {
-      allow get, list: if activeUser() && resource.data.uid == request.auth.uid;
+      allow get: if activeUser() && (!exists(/databases/$(database)/documents/readStates/$(stateId)) || resource.data.uid == request.auth.uid);
+      allow list: if activeUser() && resource.data.uid == request.auth.uid;
       allow create, update: if activeUser()
         && request.resource.data.keys().hasOnly(['uid', 'roomId', 'lastReadAt'])
         && request.resource.data.keys().hasAll(['uid', 'roomId', 'lastReadAt'])
