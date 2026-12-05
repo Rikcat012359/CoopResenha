@@ -159,16 +159,19 @@ service cloud.firestore {
         && request.resource.data.text is string
         && request.resource.data.text.size() <= 160
         && request.resource.data.createdAt == request.time
+        && pinId == request.resource.data.roomId + '_' + request.resource.data.messageId
         && (
           (
             request.resource.data.roomId == 'general'
             && isModerator()
             && exists(/databases/$(database)/documents/messages/$(request.resource.data.messageId))
+            && get(/databases/$(database)/documents/messages/$(request.resource.data.messageId)).data.uid == request.resource.data.uid
           )
           || (
             request.resource.data.roomId != 'general'
             && isConversationParticipant(request.resource.data.roomId)
             && exists(/databases/$(database)/documents/conversations/$(request.resource.data.roomId)/messages/$(request.resource.data.messageId))
+            && get(/databases/$(database)/documents/conversations/$(request.resource.data.roomId)/messages/$(request.resource.data.messageId)).data.uid == request.resource.data.uid
           )
         );
       allow update: if false;
