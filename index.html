@@ -446,18 +446,21 @@ function openSettingsPanel(){
   const form=document.createElement("div");form.className="feature-list";
   const theme=document.createElement("label");theme.className="feature-row";theme.innerHTML='<span>Tema</span><select id="settingTheme" style="max-width:150px;padding:9px;border-radius:9px;background:#111827;color:#fff"><option value="dark">Escuro</option><option value="light">Claro</option></select>';
   const sound=document.createElement("label");sound.className="feature-row";sound.innerHTML='<span>Sons de novas mensagens</span><input id="settingSound" type="checkbox" style="width:20px">';
-  const push=document.createElement("label");push.className="feature-row";push.innerHTML='<span>Notificações push</span><input id="settingPush" type="checkbox" style="width:20px">';
+  const push=document.createElement("label");push.className="feature-row";push.innerHTML='<span>Notificações push (navegador)</span><input id="settingPush" type="checkbox" style="width:20px">';
+  const desktopNotice=document.createElement("label");desktopNotice.className="feature-row";desktopNotice.innerHTML='<span>Avisos do Windows em segundo plano</span><input id="settingDesktopNotifications" type="checkbox" style="width:20px">';
   const batterySaver=document.createElement("label");batterySaver.className="feature-row";batterySaver.innerHTML='<span>Economia de bateria<br><small style="color:#9ca9c0;font-weight:400">Pausa conexões e avisos quando o app fica em segundo plano</small></span><input id="settingBatterySaver" type="checkbox" style="width:20px">';
   const fullscreen=document.createElement("label");fullscreen.className="feature-row";fullscreen.innerHTML='<span>Tela cheia</span><input id="settingFullscreen" type="checkbox" style="width:20px">';
-  form.append(theme,sound,push,batterySaver,fullscreen);
+  form.append(theme,sound,push,desktopNotice,batterySaver,fullscreen);
   const note=document.createElement("p");note.className="hint";note.textContent="Com a economia ativada, o CoopResenha pausa as conexões em tempo real e os avisos do Windows quando a janela perde o foco ou é minimizada. Ao voltar, as conexões são retomadas e as mensagens são atualizadas. A tela cheia ocupa toda a janela; pressione Esc para sair.";
   const status=document.createElement("p");status.id="settingsStatus";status.className="error";
   const save=document.createElement("button");save.textContent="Salvar configurações";save.onclick=async()=>{
     save.disabled=true;status.textContent="";
     try{
       userSettings.theme=$("settingTheme").value;userSettings.soundEnabled=$("settingSound").checked;
+      const wantsDesktopNotifications=$("settingDesktopNotifications").checked;
+      if(wantsDesktopNotifications&&!userSettings.desktopNotificationsEnabled)await requestDesktopNotificationPermission();
+      userSettings.desktopNotificationsEnabled=wantsDesktopNotifications;
       userSettings.batterySaverEnabled=$("settingBatterySaver").checked;
-      if(userSettings.batterySaverEnabled)userSettings.desktopNotificationsEnabled=false;
       const wantsPush=$("settingPush").checked;
       if(wantsPush&&!activePushToken){closeFeatureModal();await enablePushNotifications();userSettings.notificationsEnabled=!!activePushToken;applyTheme();await saveUserSettings();return}
       if(!wantsPush)await disablePushNotifications();
@@ -468,7 +471,7 @@ function openSettingsPanel(){
     finally{save.disabled=false}
   };
   featureModalContent.append(form,note,status,save);
-  $("settingTheme").value=userSettings.theme;$("settingSound").checked=userSettings.soundEnabled;$("settingPush").checked=userSettings.notificationsEnabled;$("settingBatterySaver").checked=!!userSettings.batterySaverEnabled;
+  $("settingTheme").value=userSettings.theme;$("settingSound").checked=userSettings.soundEnabled;$("settingPush").checked=userSettings.notificationsEnabled;$("settingDesktopNotifications").checked=!!userSettings.desktopNotificationsEnabled;$("settingBatterySaver").checked=!!userSettings.batterySaverEnabled;
   $("settingFullscreen").checked=!!document.fullscreenElement;
   $("settingFullscreen").addEventListener("change",async()=>{
     try{await setAppFullscreen($("settingFullscreen").checked);status.textContent=$("settingFullscreen").checked?"Tela cheia ativada.":"Tela cheia desativada."}
