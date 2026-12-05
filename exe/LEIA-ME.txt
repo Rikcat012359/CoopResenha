@@ -1,0 +1,1 @@
+O instalador CoopResenha.exe será gerado nesta pasta pelo GitHub Actions após a compilação. O arquivo ainda não foi compilado.
