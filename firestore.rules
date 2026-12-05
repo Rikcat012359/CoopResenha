@@ -84,7 +84,7 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time;
       allow update: if activeUser()
         && request.auth.uid == userId
-        && request.resource.data.keys().hasOnly(['username', 'usernameKey', 'createdAt', 'nickname', 'bio', 'avatarData', 'avatarType', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['username', 'usernameKey', 'createdAt', 'nickname', 'bio', 'statusText', 'profileColor', 'avatarData', 'avatarType', 'updatedAt'])
         && request.resource.data.keys().hasAll(['username', 'usernameKey', 'createdAt', 'updatedAt'])
         && request.resource.data.username == resource.data.username
         && request.resource.data.usernameKey == resource.data.usernameKey
@@ -92,6 +92,8 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time
         && (!('nickname' in request.resource.data) || (request.resource.data.nickname is string && request.resource.data.nickname.size() <= 24))
         && (!('bio' in request.resource.data) || (request.resource.data.bio is string && request.resource.data.bio.size() <= 160))
+        && (!('statusText' in request.resource.data) || (request.resource.data.statusText is string && request.resource.data.statusText.size() <= 40))
+        && (!('profileColor' in request.resource.data) || request.resource.data.profileColor in ['#8b7cff', '#4da3ff', '#43c99a', '#ff9b52', '#ed6b9b', '#e0bd55'])
         && (
           (!('avatarData' in request.resource.data) && !('avatarType' in request.resource.data))
           || (
