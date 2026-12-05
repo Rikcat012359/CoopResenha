@@ -326,7 +326,7 @@ let mode="login",stopMessages=null,stopConversations=null,stopProfiles=null,stop
 let currentRoomKey="general",currentMessagesCollection=null,profileCache=new Map(),presenceCache=new Map(),privateListRows=[],activePins=[],menuTarget=null,lastRenderedMessageDocs=[],lastMessageDocs=[],searchModeActive=false,avatarDraft=null,avatarRemoved=false,lastInteraction=Date.now(),lastPresenceWrite=0,lastPresenceState="",presenceInterval=null,typingActive=false,lastTypingWrite=0,typingStopTimer=null,activityListenersStarted=false;
 
 let userSettings={theme:"dark",soundEnabled:false,notificationsEnabled:false,desktopNotificationsEnabled:false,batterySaverEnabled:false};
-let unreadCounts=new Map(),unreadReadAt=new Map(),unreadStops=new Map(),stopBanWatch=null,featureModalRoot=null,featureModalContent=null,soundContext=null,batteryRealtimePaused=false;
+let unreadCounts=new Map(),unreadReadAt=new Map(),unreadStops=new Map(),stopBanWatch=null,featureModalRoot=null,featureModalContent=null,messageAudio=null,batteryRealtimePaused=false;
 function applyTheme(){document.body.classList.toggle("light",userSettings.theme==="light");const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=userSettings.theme==="light"?"#e9edf5":"#10131c"}
 async function setAppFullscreen(enabled){
   if(enabled){
@@ -380,13 +380,11 @@ async function requestDesktopNotificationPermission(){
 function playMessageSound(){
   if(!userSettings.soundEnabled)return;
   try{
-    const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;
-    if(!soundContext)soundContext=new Ctx();
-    if(soundContext.state==="suspended")soundContext.resume();
-    const osc=soundContext.createOscillator(),gain=soundContext.createGain();
-    osc.type="sine";osc.frequency.value=740;gain.gain.setValueAtTime(.0001,soundContext.currentTime);gain.gain.exponentialRampToValueAtTime(.07,soundContext.currentTime+.015);gain.gain.exponentialRampToValueAtTime(.0001,soundContext.currentTime+.16);
-    osc.connect(gain);gain.connect(soundContext.destination);osc.start();osc.stop(soundContext.currentTime+.17);
-  }catch(e){}
+    if(!messageAudio){messageAudio=new Audio("./assets/notification.wav");messageAudio.preload="auto";messageAudio.volume=.85}
+    messageAudio.currentTime=0;
+    const playback=messageAudio.play();
+    if(playback&&typeof playback.catch==="function")playback.catch(error=>console.warn("O navegador bloqueou o som de nova mensagem.",error));
+  }catch(error){console.warn("Não foi possível tocar o som de nova mensagem.",error)}
 }
 function ensureFeatureUi(){
   const addButton=(id,label,icon,containerId,handler)=>{
