@@ -221,12 +221,13 @@ function playMessageSound(){
   }catch(e){}
 }
 function ensureFeatureUi(){
-  if(featureModalRoot)return;
   const tools=document.querySelector(".chat-tools");
-  const addButton=(id,label,handler)=>{const b=document.createElement("button");b.id=id;b.className="secondary";b.type="button";b.textContent=label;b.onclick=handler;tools.insertBefore(b,$("logout"))};
+  const addButton=(id,label,handler)=>{if($(id))return;const b=document.createElement("button");b.id=id;b.className="secondary";b.type="button";b.textContent=label;b.onclick=handler;tools.insertBefore(b,$("logout"))};
   addButton("membersBtn","Membros",openMembersPanel);
   addButton("settingsBtn","Configurações",openSettingsPanel);
   if(isModerator(auth.currentUser))addButton("moderationBtn","Moderação",openModerationPanel);
+  else if($("moderationBtn"))$("moderationBtn").remove();
+  if(featureModalRoot)return;
   featureModalRoot=document.createElement("div");featureModalRoot.id="featureModalRoot";featureModalRoot.className="modal-backdrop hidden";
   featureModalRoot.innerHTML='<div class="modal-card"><h2 id="featureModalTitle"></h2><div id="featureModalContent"></div><div class="modal-actions"><button id="featureModalClose" class="secondary" type="button">Fechar</button></div></div>';
   document.body.appendChild(featureModalRoot);featureModalContent=$("featureModalContent");
@@ -396,6 +397,7 @@ function startPresence(){
   presenceInterval=setInterval(()=>updateMyPresence(false),45000);
 }
 function openUserProfile(uid){
+  const modal=$("viewProfileModal");if(modal.parentElement===$("messageMenu"))document.body.appendChild(modal);
   const p=profileCache.get(uid)||{},name=displayName(uid,p.username||"Jogador"),state=getPresenceStatus(uid);
   $("viewProfileName").textContent=name;
   $("viewProfileUsername").textContent="@"+(p.username||"usuário");
@@ -652,10 +654,11 @@ function listenToConversations(){
 }
 
 async function enterChat(user){
-  const ban=await db.collection("bans").doc(user.uid).get();
-  if(ban.exists){alert("Esta conta está temporariamente impedida de acessar o CoopResenha. Motivo: "+(ban.data().reason||"não informado"));await auth.signOut();show("welcome");return}
+  let ban=null;
+  try{ban=await db.collection("bans").doc(user.uid).get()}catch(e){console.warn("Publique as novas regras do Firestore para ativar a verificação de restrições.",e)}
+  if(ban&&ban.exists){alert("Esta conta está temporariamente impedida de acessar o CoopResenha. Motivo: "+(ban.data().reason||"não informado"));await auth.signOut();show("welcome");return}
   if(stopBanWatch)stopBanWatch();
-  stopBanWatch=db.collection("bans").doc(user.uid).onSnapshot(snap=>{if(snap.exists){alert("Esta conta foi restringida pela moderação.");auth.signOut()}});
+  stopBanWatch=db.collection("bans").doc(user.uid).onSnapshot(snap=>{if(snap.exists){alert("Esta conta foi restringida pela moderação.");auth.signOut()}},err=>console.warn("Verificação de moderação indisponível até publicar as novas regras.",err));
   const p=await db.collection("profiles").doc(user.uid).get();
   if(!p.exists){await auth.signOut();show("welcome");return}
   currentName=p.data().username;profileCache.set(user.uid,p.data());
@@ -663,7 +666,7 @@ async function enterChat(user){
   document.querySelectorAll(".role-badge").forEach(x=>x.remove());
   if(isModerator(user))$("myName").insertAdjacentHTML("afterend"," <span class=\"role-badge\">MODERADOR</span>");
   show("chatView");
-  ensureFeatureUi();await loadUserSettings();
+  ensureFeatureUi();try{await loadUserSettings()}catch(e){console.warn("Configurações pessoais indisponíveis até publicar as novas regras.",e);userSettings={theme:"dark",soundEnabled:false,notificationsEnabled:false};applyTheme()}
   listenProfiles();listenPresence();listenToConversations();startPresence();openGeneral();refreshUnreadListeners();
 }
 
