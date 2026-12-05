@@ -467,7 +467,7 @@ function openSettingsPanel(){
       userSettings.notificationsEnabled=wantsPush&&userSettings.notificationsEnabled;
       await saveUserSettings();applyTheme();$("enableNotifications").textContent=userSettings.notificationsEnabled?"Notificações ativadas":"Ativar notificações";
       status.textContent="Configurações salvas.";
-    }catch(e){console.error(e);status.textContent="Não foi possível salvar. Verifique as regras do Firestore."}
+    }catch(e){console.error("Erro ao salvar configurações:",e);const code=e&&e.code?e.code:"sem código";const detail=e&&e.message?e.message:"Erro desconhecido";status.textContent="Falha ao salvar ("+code+"): "+detail.slice(0,180)}
     finally{save.disabled=false}
   };
   featureModalContent.append(form,note,status,save);
