@@ -536,7 +536,7 @@ async function refreshUnreadListeners(){
       unreadReadAt.set(room.id,state.exists?state.data().lastReadAt:null);
       let firstUnreadSnapshot=true;
       const stop=room.ref.orderBy("createdAt","desc").limit(100).onSnapshot(snap=>{
-        if(!firstUnreadSnapshot)snap.docChanges().forEach(change=>{if(change.type==="added")notifyIncomingDesktopMessage(change.doc.data(),room.id)});
+        if(!firstUnreadSnapshot)snap.docChanges().forEach(change=>{if(change.type==="added"){const incoming=change.doc.data();if(incoming.uid!==auth.currentUser.uid){playMessageSound();notifyIncomingDesktopMessage(incoming,room.id)}}});
         firstUnreadSnapshot=false;
         const readAt=unreadReadAt.get(room.id);let count=0;
         snap.docs.forEach(doc=>{const d=doc.data(),created=d.createdAt;if(d.uid!==auth.currentUser.uid&&created&&(!readAt||created.toMillis()>readAt.toMillis()))count++});
@@ -768,7 +768,7 @@ function listenToMessages(ref){
   $("messages").innerHTML='<p class="muted">Carregando mensagens...</p>';
   let firstSnapshot=true;
   stopMessages=ref.orderBy("createdAt","desc").limit(100).onSnapshot(s=>{
-    if(!firstSnapshot)s.docChanges().forEach(change=>{if(change.type==="added"&&change.doc.data().uid!==auth.currentUser.uid)playMessageSound()});
+    
     firstSnapshot=false;
     lastMessageDocs=s.docs.slice().reverse();
     if(!searchModeActive)renderMessageDocs(lastMessageDocs);
