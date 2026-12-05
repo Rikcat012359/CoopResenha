@@ -350,12 +350,32 @@ document.addEventListener("keydown",event=>{
 });
 async function saveUserSettings(){
   if(!auth.currentUser)return;
-  await db.collection("userSettings").doc(auth.currentUser.uid).set({theme:userSettings.theme,soundEnabled:!!userSettings.soundEnabled,notificationsEnabled:!!userSettings.notificationsEnabled,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+  await db.collection("userSettings").doc(auth.currentUser.uid).set({theme:userSettings.theme,soundEnabled:!!userSettings.soundEnabled,notificationsEnabled:!!userSettings.notificationsEnabled,desktopNotificationsEnabled:!!userSettings.desktopNotificationsEnabled,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
 }
 async function loadUserSettings(){
   const snap=await db.collection("userSettings").doc(auth.currentUser.uid).get();
-  userSettings=snap.exists?{theme:snap.data().theme==="light"?"light":"dark",soundEnabled:!!snap.data().soundEnabled,notificationsEnabled:!!snap.data().notificationsEnabled}:{theme:"dark",soundEnabled:false,notificationsEnabled:false};
+  userSettings=snap.exists?{theme:snap.data().theme==="light"?"light":"dark",soundEnabled:!!snap.data().soundEnabled,notificationsEnabled:!!snap.data().notificationsEnabled,desktopNotificationsEnabled:!!snap.data().desktopNotificationsEnabled}:{theme:"dark",soundEnabled:false,notificationsEnabled:false,desktopNotificationsEnabled:false};
   applyTheme();$("enableNotifications").textContent=userSettings.notificationsEnabled?"Notificações ativadas":"Ativar notificações";
+}
+function notifyIncomingDesktopMessage(data,roomId){
+  if(!userSettings.desktopNotificationsEnabled||!data||data.uid===auth.currentUser?.uid)return;
+  if(!("Notification" in window)||Notification.permission!=="granted")return;
+  if(!document.hidden&&document.hasFocus())return;
+  const roomNames={general:"# geral",mods:"# Mods",smwcoopdx:"# SMWCoopDX"};
+  const privateRoom=privateListRows.find(row=>row.id===roomId);
+  const roomName=roomNames[roomId]||(privateRoom?"@"+displayName(privateRoom.uid,privateRoom.name):"chat privado");
+  const author=displayName(data.uid,data.username);
+  const content=typeof data.text==="string"&&data.text.trim()?data.text.trim().slice(0,120):(data.attachment?"Enviou um arquivo":"Enviou uma mensagem");
+  try{
+    const notice=new Notification("CoopResenha · "+roomName,{body:author+": "+content,tag:"coopresenha-"+roomId,renotify:true});
+    notice.onclick=()=>{window.focus();notice.close()};
+  }catch(error){console.warn("Não foi possível mostrar o aviso do Windows.",error)}
+}
+async function requestDesktopNotificationPermission(){
+  if(!("Notification" in window))throw new Error("Este ambiente não oferece notificações do Windows.");
+  let permission=Notification.permission;
+  if(permission==="default")permission=await Notification.requestPermission();
+  if(permission!=="granted")throw new Error("Permita as notificações do CoopResenha nas configurações do Windows.");
 }
 function playMessageSound(){
   if(!userSettings.soundEnabled)return;
@@ -427,14 +447,18 @@ function openSettingsPanel(){
   const theme=document.createElement("label");theme.className="feature-row";theme.innerHTML='<span>Tema</span><select id="settingTheme" style="max-width:150px;padding:9px;border-radius:9px;background:#111827;color:#fff"><option value="dark">Escuro</option><option value="light">Claro</option></select>';
   const sound=document.createElement("label");sound.className="feature-row";sound.innerHTML='<span>Sons de novas mensagens</span><input id="settingSound" type="checkbox" style="width:20px">';
   const push=document.createElement("label");push.className="feature-row";push.innerHTML='<span>Notificações push</span><input id="settingPush" type="checkbox" style="width:20px">';
+  const desktopNotice=document.createElement("label");desktopNotice.className="feature-row";desktopNotice.innerHTML='<span>Avisos do Windows em segundo plano</span><input id="settingDesktopNotifications" type="checkbox" style="width:20px">';
   const fullscreen=document.createElement("label");fullscreen.className="feature-row";fullscreen.innerHTML='<span>Tela cheia</span><input id="settingFullscreen" type="checkbox" style="width:20px">';
-  form.append(theme,sound,push,fullscreen);
+  form.append(theme,sound,push,desktopNotice,fullscreen);
   const note=document.createElement("p");note.className="hint";note.textContent="A tela cheia ocupa toda a janela do aplicativo. Você também pode sair dela pressionando Esc.";
   const status=document.createElement("p");status.id="settingsStatus";status.className="error";
   const save=document.createElement("button");save.textContent="Salvar configurações";save.onclick=async()=>{
     save.disabled=true;status.textContent="";
     try{
       userSettings.theme=$("settingTheme").value;userSettings.soundEnabled=$("settingSound").checked;
+      const wantsDesktopNotifications=$("settingDesktopNotifications").checked;
+      if(wantsDesktopNotifications&&!userSettings.desktopNotificationsEnabled)await requestDesktopNotificationPermission();
+      userSettings.desktopNotificationsEnabled=wantsDesktopNotifications;
       const wantsPush=$("settingPush").checked;
       if(wantsPush&&!activePushToken){closeFeatureModal();await enablePushNotifications();userSettings.notificationsEnabled=!!activePushToken;applyTheme();await saveUserSettings();return}
       if(!wantsPush)await disablePushNotifications();
@@ -445,7 +469,7 @@ function openSettingsPanel(){
     finally{save.disabled=false}
   };
   featureModalContent.append(form,note,status,save);
-  $("settingTheme").value=userSettings.theme;$("settingSound").checked=userSettings.soundEnabled;$("settingPush").checked=userSettings.notificationsEnabled;
+  $("settingTheme").value=userSettings.theme;$("settingSound").checked=userSettings.soundEnabled;$("settingPush").checked=userSettings.notificationsEnabled;$("settingDesktopNotifications").checked=!!userSettings.desktopNotificationsEnabled;
   $("settingFullscreen").checked=!!document.fullscreenElement;
   $("settingFullscreen").addEventListener("change",async()=>{
     try{await setAppFullscreen($("settingFullscreen").checked);status.textContent=$("settingFullscreen").checked?"Tela cheia ativada.":"Tela cheia desativada."}
@@ -508,7 +532,10 @@ async function refreshUnreadListeners(){
     try{
       const state=await db.collection("readStates").doc(auth.currentUser.uid+"_"+room.id).get();
       unreadReadAt.set(room.id,state.exists?state.data().lastReadAt:null);
+      let firstUnreadSnapshot=true;
       const stop=room.ref.orderBy("createdAt","desc").limit(100).onSnapshot(snap=>{
+        if(!firstUnreadSnapshot)snap.docChanges().forEach(change=>{if(change.type==="added")notifyIncomingDesktopMessage(change.doc.data(),room.id)});
+        firstUnreadSnapshot=false;
         const readAt=unreadReadAt.get(room.id);let count=0;
         snap.docs.forEach(doc=>{const d=doc.data(),created=d.createdAt;if(d.uid!==auth.currentUser.uid&&created&&(!readAt||created.toMillis()>readAt.toMillis()))count++});
         if(room.id===currentRoomKey)count=0;
