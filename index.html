@@ -632,8 +632,8 @@ function openUserProfile(uid){
   const profileCard=$("viewProfileModal").querySelector(".modal-card");
   profileCard.style.borderTop="3px solid "+accent;
   profileCard.style.background=document.body.classList.contains("light")
-    ?"linear-gradient(145deg,"+accent+"26,#ffffff 72%)"
-    :"linear-gradient(145deg,"+accent+"30,"+accent+"10 55%,#1b2435 100%)";
+    ?"linear-gradient(145deg,"+accent+",#ffffff 72%)"
+    :"linear-gradient(145deg,"+accent+",#1b2435 100%)";
   $("viewProfileStatus").textContent=statusLabel(state);
   $("viewProfileDot").className="status-dot "+state;
   $("viewProfileAvatar").src=p.avatarData?"data:"+(p.avatarType||"image/jpeg")+";base64,"+p.avatarData:"data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100" height="100" rx="50" fill="#39445b"/><text x="50" y="60" text-anchor="middle" font-size="40" fill="white">'+(name.trim()[0]||"?")+'</text></svg>');
