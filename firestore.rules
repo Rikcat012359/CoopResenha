@@ -58,7 +58,28 @@ service cloud.firestore {
         && request.resource.data.username.size() <= 20
         && request.resource.data.usernameKey is string
         && request.resource.data.createdAt == request.time;
-      allow update, delete: if false;
+      allow update: if signedIn()
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['username', 'usernameKey', 'createdAt', 'nickname', 'bio', 'avatarData', 'avatarType', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['username', 'usernameKey', 'createdAt', 'updatedAt'])
+        && request.resource.data.username == resource.data.username
+        && request.resource.data.usernameKey == resource.data.usernameKey
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time
+        && (!('nickname' in request.resource.data) || (request.resource.data.nickname is string && request.resource.data.nickname.size() <= 24))
+        && (!('bio' in request.resource.data) || (request.resource.data.bio is string && request.resource.data.bio.size() <= 160))
+        && (
+          (!('avatarData' in request.resource.data) && !('avatarType' in request.resource.data))
+          || (
+            'avatarData' in request.resource.data
+            && 'avatarType' in request.resource.data
+            && request.resource.data.avatarData is string
+            && request.resource.data.avatarData.size() >= 1
+            && request.resource.data.avatarData.size() <= 70000
+            && request.resource.data.avatarType == 'image/jpeg'
+          )
+        );
+      allow delete: if false;
     }
 
 
@@ -90,6 +111,68 @@ service cloud.firestore {
     function isConversationParticipant(conversationId) {
       return signedIn()
         && request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.participants;
+    }
+
+    function canAccessRoom(roomId) {
+      return roomId == 'general' || isConversationParticipant(roomId);
+    }
+
+    function canPinRoom(roomId) {
+      return roomId == 'general' ? isModerator() : isConversationParticipant(roomId);
+    }
+
+    match /presence/{userId} {
+      allow read: if signedIn();
+      allow create, update: if signedIn()
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['state', 'lastSeen'])
+        && request.resource.data.keys().hasAll(['state', 'lastSeen'])
+        && request.resource.data.state in ['online', 'away']
+        && request.resource.data.lastSeen == request.time;
+      allow delete: if signedIn() && request.auth.uid == userId;
+    }
+
+    match /typing/{typingId} {
+      allow read: if signedIn() && canAccessRoom(resource.data.roomId);
+      allow create, update: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid', 'roomId', 'isTyping', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['uid', 'roomId', 'isTyping', 'updatedAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.roomId is string
+        && request.resource.data.roomId.size() <= 100
+        && request.resource.data.isTyping is bool
+        && request.resource.data.updatedAt == request.time
+        && canAccessRoom(request.resource.data.roomId);
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    match /pins/{pinId} {
+      allow read: if signedIn() && canAccessRoom(resource.data.roomId);
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['roomId', 'messageId', 'uid', 'username', 'createdBy', 'text', 'createdAt'])
+        && request.resource.data.keys().hasAll(['roomId', 'messageId', 'uid', 'username', 'createdBy', 'text', 'createdAt'])
+        && request.resource.data.roomId is string
+        && request.resource.data.messageId is string
+        && request.resource.data.uid is string
+        && request.resource.data.username is string
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.text is string
+        && request.resource.data.text.size() <= 160
+        && request.resource.data.createdAt == request.time
+        && (
+          (
+            request.resource.data.roomId == 'general'
+            && isModerator()
+            && exists(/databases/$(database)/documents/messages/$(request.resource.data.messageId))
+          )
+          || (
+            request.resource.data.roomId != 'general'
+            && isConversationParticipant(request.resource.data.roomId)
+            && exists(/databases/$(database)/documents/conversations/$(request.resource.data.roomId)/messages/$(request.resource.data.messageId))
+          )
+        );
+      allow update: if false;
+      allow delete: if signedIn() && canPinRoom(resource.data.roomId);
     }
 
     match /conversations/{conversationId} {
