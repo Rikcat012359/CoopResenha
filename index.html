@@ -325,8 +325,8 @@ function profileAvatarData(uid){const p=profileCache.get(uid);return p&&p.avatar
 let mode="login",stopMessages=null,stopConversations=null,stopProfiles=null,stopPresence=null,stopPins=null,stopTyping=null,currentName="",activeConversationId=null,activeGroupRoomId=null,pendingPrivateUid=null,activePushToken=null;
 let currentRoomKey="general",currentMessagesCollection=null,profileCache=new Map(),presenceCache=new Map(),privateListRows=[],activePins=[],menuTarget=null,lastRenderedMessageDocs=[],lastMessageDocs=[],searchModeActive=false,avatarDraft=null,avatarRemoved=false,lastInteraction=Date.now(),lastPresenceWrite=0,lastPresenceState="",presenceInterval=null,typingActive=false,lastTypingWrite=0,typingStopTimer=null,activityListenersStarted=false;
 
-let userSettings={theme:"dark",soundEnabled:false,notificationsEnabled:false};
-let unreadCounts=new Map(),unreadReadAt=new Map(),unreadStops=new Map(),stopBanWatch=null,featureModalRoot=null,featureModalContent=null,soundContext=null;
+let userSettings={theme:"dark",soundEnabled:false,notificationsEnabled:false,desktopNotificationsEnabled:false,batterySaverEnabled:false};
+let unreadCounts=new Map(),unreadReadAt=new Map(),unreadStops=new Map(),stopBanWatch=null,featureModalRoot=null,featureModalContent=null,soundContext=null,batteryRealtimePaused=false;
 function applyTheme(){document.body.classList.toggle("light",userSettings.theme==="light");const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=userSettings.theme==="light"?"#e9edf5":"#10131c"}
 async function setAppFullscreen(enabled){
   if(enabled){
@@ -350,15 +350,15 @@ document.addEventListener("keydown",event=>{
 });
 async function saveUserSettings(){
   if(!auth.currentUser)return;
-  await db.collection("userSettings").doc(auth.currentUser.uid).set({theme:userSettings.theme,soundEnabled:!!userSettings.soundEnabled,notificationsEnabled:!!userSettings.notificationsEnabled,desktopNotificationsEnabled:!!userSettings.desktopNotificationsEnabled,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+  await db.collection("userSettings").doc(auth.currentUser.uid).set({theme:userSettings.theme,soundEnabled:!!userSettings.soundEnabled,notificationsEnabled:!!userSettings.notificationsEnabled,desktopNotificationsEnabled:!!userSettings.desktopNotificationsEnabled,batterySaverEnabled:!!userSettings.batterySaverEnabled,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
 }
 async function loadUserSettings(){
   const snap=await db.collection("userSettings").doc(auth.currentUser.uid).get();
-  userSettings=snap.exists?{theme:snap.data().theme==="light"?"light":"dark",soundEnabled:!!snap.data().soundEnabled,notificationsEnabled:!!snap.data().notificationsEnabled,desktopNotificationsEnabled:!!snap.data().desktopNotificationsEnabled}:{theme:"dark",soundEnabled:false,notificationsEnabled:false,desktopNotificationsEnabled:false};
+  userSettings=snap.exists?{theme:snap.data().theme==="light"?"light":"dark",soundEnabled:!!snap.data().soundEnabled,notificationsEnabled:!!snap.data().notificationsEnabled,desktopNotificationsEnabled:!!snap.data().desktopNotificationsEnabled,batterySaverEnabled:!!snap.data().batterySaverEnabled}:{theme:"dark",soundEnabled:false,notificationsEnabled:false,desktopNotificationsEnabled:false,batterySaverEnabled:false};
   applyTheme();$("enableNotifications").textContent=userSettings.notificationsEnabled?"Notificações ativadas":"Ativar notificações";
 }
 function notifyIncomingDesktopMessage(data,roomId){
-  if(!userSettings.desktopNotificationsEnabled||!data||data.uid===auth.currentUser?.uid)return;
+  if(userSettings.batterySaverEnabled||!userSettings.desktopNotificationsEnabled||!data||data.uid===auth.currentUser?.uid)return;
   if(!("Notification" in window)||Notification.permission!=="granted")return;
   if(!document.hidden&&document.hasFocus())return;
   const roomNames={general:"# geral",mods:"# Mods",smwcoopdx:"# SMWCoopDX"};
@@ -447,18 +447,17 @@ function openSettingsPanel(){
   const theme=document.createElement("label");theme.className="feature-row";theme.innerHTML='<span>Tema</span><select id="settingTheme" style="max-width:150px;padding:9px;border-radius:9px;background:#111827;color:#fff"><option value="dark">Escuro</option><option value="light">Claro</option></select>';
   const sound=document.createElement("label");sound.className="feature-row";sound.innerHTML='<span>Sons de novas mensagens</span><input id="settingSound" type="checkbox" style="width:20px">';
   const push=document.createElement("label");push.className="feature-row";push.innerHTML='<span>Notificações push</span><input id="settingPush" type="checkbox" style="width:20px">';
-  const desktopNotice=document.createElement("label");desktopNotice.className="feature-row";desktopNotice.innerHTML='<span>Avisos do Windows em segundo plano</span><input id="settingDesktopNotifications" type="checkbox" style="width:20px">';
+  const batterySaver=document.createElement("label");batterySaver.className="feature-row";batterySaver.innerHTML='<span>Economia de bateria<br><small style="color:#9ca9c0;font-weight:400">Pausa conexões e avisos quando o app fica em segundo plano</small></span><input id="settingBatterySaver" type="checkbox" style="width:20px">';
   const fullscreen=document.createElement("label");fullscreen.className="feature-row";fullscreen.innerHTML='<span>Tela cheia</span><input id="settingFullscreen" type="checkbox" style="width:20px">';
-  form.append(theme,sound,push,desktopNotice,fullscreen);
-  const note=document.createElement("p");note.className="hint";note.textContent="A tela cheia ocupa toda a janela do aplicativo. Você também pode sair dela pressionando Esc.";
+  form.append(theme,sound,push,batterySaver,fullscreen);
+  const note=document.createElement("p");note.className="hint";note.textContent="Com a economia ativada, o CoopResenha pausa as conexões em tempo real e os avisos do Windows quando a janela perde o foco ou é minimizada. Ao voltar, as conexões são retomadas e as mensagens são atualizadas. A tela cheia ocupa toda a janela; pressione Esc para sair.";
   const status=document.createElement("p");status.id="settingsStatus";status.className="error";
   const save=document.createElement("button");save.textContent="Salvar configurações";save.onclick=async()=>{
     save.disabled=true;status.textContent="";
     try{
       userSettings.theme=$("settingTheme").value;userSettings.soundEnabled=$("settingSound").checked;
-      const wantsDesktopNotifications=$("settingDesktopNotifications").checked;
-      if(wantsDesktopNotifications&&!userSettings.desktopNotificationsEnabled)await requestDesktopNotificationPermission();
-      userSettings.desktopNotificationsEnabled=wantsDesktopNotifications;
+      userSettings.batterySaverEnabled=$("settingBatterySaver").checked;
+      if(userSettings.batterySaverEnabled)userSettings.desktopNotificationsEnabled=false;
       const wantsPush=$("settingPush").checked;
       if(wantsPush&&!activePushToken){closeFeatureModal();await enablePushNotifications();userSettings.notificationsEnabled=!!activePushToken;applyTheme();await saveUserSettings();return}
       if(!wantsPush)await disablePushNotifications();
@@ -469,7 +468,7 @@ function openSettingsPanel(){
     finally{save.disabled=false}
   };
   featureModalContent.append(form,note,status,save);
-  $("settingTheme").value=userSettings.theme;$("settingSound").checked=userSettings.soundEnabled;$("settingPush").checked=userSettings.notificationsEnabled;$("settingDesktopNotifications").checked=!!userSettings.desktopNotificationsEnabled;
+  $("settingTheme").value=userSettings.theme;$("settingSound").checked=userSettings.soundEnabled;$("settingPush").checked=userSettings.notificationsEnabled;$("settingBatterySaver").checked=!!userSettings.batterySaverEnabled;
   $("settingFullscreen").checked=!!document.fullscreenElement;
   $("settingFullscreen").addEventListener("change",async()=>{
     try{await setAppFullscreen($("settingFullscreen").checked);status.textContent=$("settingFullscreen").checked?"Tela cheia ativada.":"Tela cheia desativada."}
@@ -547,6 +546,38 @@ async function refreshUnreadListeners(){
   renderUnreadBadges();
 }
 
+function shouldPauseRealtimeForBattery(){
+  return !!userSettings.batterySaverEnabled&&(document.visibilityState!=="visible"||!document.hasFocus());
+}
+function pauseRealtimeForBattery(){
+  if(!auth.currentUser||batteryRealtimePaused)return;
+  batteryRealtimePaused=true;
+  stopCurrentMessages();stopUnreadListeners();
+  if(stopConversations){stopConversations();stopConversations=null}
+  if(stopProfiles){stopProfiles();stopProfiles=null}
+  if(stopPresence){stopPresence();stopPresence=null}
+  if(stopPins){stopPins();stopPins=null}
+  if(stopTyping){stopTyping();stopTyping=null}
+  if(presenceInterval){clearInterval(presenceInterval);presenceInterval=null}
+  clearTimeout(typingStopTimer);typingStopTimer=null;typingActive=false;
+  db.collection("presence").doc(auth.currentUser.uid).set({state:"away",lastSeen:firebase.firestore.FieldValue.serverTimestamp()},{merge:true}).catch(()=>{});
+}
+function resumeRealtimeAfterBatteryPause(){
+  if(!auth.currentUser||!batteryRealtimePaused||shouldPauseRealtimeForBattery())return;
+  batteryRealtimePaused=false;
+  listenProfiles();listenPresence();listenToConversations();startPresence();
+  if(currentMessagesCollection)listenToMessages(currentMessagesCollection);
+  listenPins();listenTyping();refreshUnreadListeners();
+}
+function handleBatteryVisibilityChange(){
+  if(!auth.currentUser||!userSettings.batterySaverEnabled)return;
+  if(shouldPauseRealtimeForBattery())pauseRealtimeForBattery();
+  else resumeRealtimeAfterBatteryPause();
+}
+document.addEventListener("visibilitychange",handleBatteryVisibilityChange);
+window.addEventListener("blur",handleBatteryVisibilityChange);
+window.addEventListener("focus",handleBatteryVisibilityChange);
+
 function show(id){["welcome","authView","chatView"].forEach(x=>$(x).classList.toggle("hidden",x!==id))}
 function setMode(next){mode=next;$("authTitle").textContent=next==="register"?"Criar conta":"Entrar";$("authSubmit").textContent=next==="register"?"Criar conta":"Entrar";$("password").autocomplete=next==="register"?"new-password":"current-password";$("authError").textContent="";show("authView")}
 $("goLogin").onclick=()=>setMode("login");$("goRegister").onclick=()=>setMode("register");$("back").onclick=()=>show("welcome");
@@ -570,7 +601,7 @@ function listenPresence(){
 }
 async function updateMyPresence(force){
   if(!auth.currentUser)return;
-  const now=Date.now(),state=document.visibilityState==="visible"&&now-lastInteraction<300000?"online":"away";
+  const now=Date.now(),state=!batteryRealtimePaused&&document.visibilityState==="visible"&&document.hasFocus()&&now-lastInteraction<300000?"online":"away";
   if(!force&&state===lastPresenceState&&now-lastPresenceWrite<40000)return;
   lastPresenceState=state;lastPresenceWrite=now;
   try{await db.collection("presence").doc(auth.currentUser.uid).set({state,lastSeen:firebase.firestore.FieldValue.serverTimestamp()},{merge:true})}catch(e){console.warn("Status de presença não atualizado.",e)}
@@ -866,11 +897,11 @@ async function enterChat(user){
   document.querySelectorAll(".role-badge").forEach(x=>x.remove());
   if(isModerator(user))$("myName").insertAdjacentHTML("afterend"," <span class=\"role-badge\">MODERADOR</span>");
   show("chatView");
-  ensureFeatureUi();try{await loadUserSettings()}catch(e){console.warn("Configurações pessoais indisponíveis até publicar as novas regras.",e);userSettings={theme:"dark",soundEnabled:false,notificationsEnabled:false};applyTheme()}
-  listenProfiles();listenPresence();listenToConversations();startPresence();openGeneral();refreshUnreadListeners();
+  ensureFeatureUi();try{await loadUserSettings()}catch(e){console.warn("Configurações pessoais indisponíveis até publicar as novas regras.",e);userSettings={theme:"dark",soundEnabled:false,notificationsEnabled:false,desktopNotificationsEnabled:false,batterySaverEnabled:false};applyTheme()}
+  listenProfiles();listenPresence();listenToConversations();startPresence();openGeneral();refreshUnreadListeners();if(shouldPauseRealtimeForBattery())pauseRealtimeForBattery();
 }
 
-auth.onAuthStateChanged(user=>{if(user)enterChat(user).catch(err=>{console.error(err);show("welcome")});else{stopCurrentMessages();stopUnreadListeners();if(stopBanWatch){stopBanWatch();stopBanWatch=null}if(stopConversations){stopConversations();stopConversations=null}if(stopProfiles){stopProfiles();stopProfiles=null}if(stopPresence){stopPresence();stopPresence=null}if(stopPins){stopPins();stopPins=null}if(stopTyping){stopTyping();stopTyping=null}if(presenceInterval){clearInterval(presenceInterval);presenceInterval=null}typingActive=false;closeFeatureModal();$("viewProfileModal").classList.add("hidden");$("messageMenu").classList.add("hidden");profileCache.clear();presenceCache.clear();privateListRows=[];activePins=[];unreadCounts.clear();unreadReadAt.clear();userSettings={theme:"dark",soundEnabled:false,notificationsEnabled:false};document.body.classList.remove("light");show("welcome")}});
+auth.onAuthStateChanged(user=>{if(user)enterChat(user).catch(err=>{console.error(err);show("welcome")});else{stopCurrentMessages();stopUnreadListeners();if(stopBanWatch){stopBanWatch();stopBanWatch=null}if(stopConversations){stopConversations();stopConversations=null}if(stopProfiles){stopProfiles();stopProfiles=null}if(stopPresence){stopPresence();stopPresence=null}if(stopPins){stopPins();stopPins=null}if(stopTyping){stopTyping();stopTyping=null}if(presenceInterval){clearInterval(presenceInterval);presenceInterval=null}typingActive=false;closeFeatureModal();$("viewProfileModal").classList.add("hidden");$("messageMenu").classList.add("hidden");profileCache.clear();presenceCache.clear();privateListRows=[];activePins=[];unreadCounts.clear();unreadReadAt.clear();userSettings={theme:"dark",soundEnabled:false,notificationsEnabled:false,desktopNotificationsEnabled:false,batterySaverEnabled:false};batteryRealtimePaused=false;document.body.classList.remove("light");show("welcome")}});
 let pendingAttachment=null;
 $("attachBtn").onclick=()=>$("fileInput").click();
 $("fileInput").addEventListener("change",()=>{const file=$("fileInput").files[0];if(!file){pendingAttachment=null;$("attachmentPreview").classList.add("hidden");return}if(file.size>500*1024){alert("O limite por arquivo é 500 KB.");$("fileInput").value="";return}pendingAttachment=file;$("attachmentPreview").textContent="Anexo selecionado: "+file.name+" ("+Math.ceil(file.size/1024)+" KB)";$("attachmentPreview").classList.remove("hidden")});
