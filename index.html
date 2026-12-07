@@ -874,7 +874,7 @@ function renderMessageDocs(docs){
     const who=document.createElement("div");who.className="who";who.textContent=displayName(d.uid,d.username);who.style.color=lightTheme?"#1d2920":"#f7f9fd";
     const dot=document.createElement("span");dot.className="status-dot "+getPresenceStatus(d.uid);dot.title=statusLabel(getPresenceStatus(d.uid));
     meta.append(who,dot);
-    if(isModerator({uid:d.uid})){const badge=document.createElement("span");badge.className="role-badge";badge.textContent="MODERADOR";meta.appendChild(badge)}
+    if(isModerator({uid:d.uid})){const badge=document.createElement("span");badge.className="role-badge";badge.textContent="MODERADOR";const channels=profileAccent.slice(1).match(/../g).map(value=>parseInt(value,16)/255),linear=channels.map(value=>value<=0.04045?value/12.92:Math.pow((value+0.055)/1.055,2)),luminance=0.2126*linear[0]+0.7152*linear[1]+0.0722*linear[2];badge.style.backgroundColor=profileAccent;badge.style.color=luminance>0.205?"#142019":"#ffffff";meta.appendChild(badge)}
     person.appendChild(meta);person.style.cursor="pointer";person.title="Ver perfil";person.addEventListener("click",()=>openUserProfile(d.uid));el.appendChild(person);
     if(d.text){const body=document.createElement("div");body.textContent=d.text;el.appendChild(body)}
     if(d.attachment&&typeof d.attachment.data==="string"){
