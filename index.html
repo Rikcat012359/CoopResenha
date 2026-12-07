@@ -341,7 +341,7 @@ let mode="login",stopMessages=null,stopConversations=null,stopProfiles=null,stop
 let currentRoomKey="general",currentMessagesCollection=null,profileCache=new Map(),presenceCache=new Map(),privateListRows=[],activePins=[],menuTarget=null,lastRenderedMessageDocs=[],lastMessageDocs=[],searchModeActive=false,avatarDraft=null,avatarRemoved=false,lastInteraction=Date.now(),lastPresenceWrite=0,lastPresenceState="",presenceInterval=null,typingActive=false,lastTypingWrite=0,typingStopTimer=null,activityListenersStarted=false;
 
 let userSettings={theme:"dark",soundEnabled:false,desktopNotificationsEnabled:false,batterySaverEnabled:false};
-let unreadCounts=new Map(),unreadReadAt=new Map(),unreadStops=new Map(),stopBanWatch=null,featureModalRoot=null,featureModalContent=null,messageAudio=null,batteryRealtimePaused=false;
+let unreadCounts=new Map(),unreadReadAt=new Map(),unreadStops=new Map(),unreadStarting=new Map(),unreadDesiredRoomIds=new Set(),unreadRefreshGeneration=0,stopBanWatch=null,featureModalRoot=null,featureModalContent=null,messageAudio=null,batteryRealtimePaused=false;
 function applyTheme(){document.body.classList.toggle("light",userSettings.theme==="light");const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=userSettings.theme==="light"?"#e9edf5":"#10131c"}
 async function setAppFullscreen(enabled){
   if(enabled){
@@ -390,7 +390,7 @@ async function testDesktopNotification(status){
   }
 }
 function notifyIncomingDesktopMessage(data,roomId){
-  if(userSettings.batterySaverEnabled||!userSettings.desktopNotificationsEnabled||!data||data.uid===auth.currentUser?.uid)return;
+  if(!auth.currentUser||!userSettings.desktopNotificationsEnabled||!data||data.uid===auth.currentUser.uid)return;
   if(!hasNativeNotificationBridge()||document.hasFocus())return;
   const roomNames={general:"# geral",mods:"# Mods",smwcoopdx:"# SMWCoopDX"};
   const privateRoom=privateListRows.find(row=>row.id===roomId);
@@ -467,7 +467,7 @@ function openSettingsPanel(){
   const theme=document.createElement("label");theme.className="feature-row";theme.innerHTML='<span>Tema</span><select id="settingTheme" style="max-width:150px;padding:9px;border-radius:9px;background:#111827;color:#fff"><option value="dark">Escuro</option><option value="light">Claro</option></select>';
   const sound=document.createElement("label");sound.className="feature-row";sound.innerHTML='<span>Sons de novas mensagens</span><input id="settingSound" type="checkbox" style="width:20px">';
   const desktopNotice=document.createElement("label");desktopNotice.className="feature-row";desktopNotice.innerHTML='<span>Notificações nativas do Windows (EXE)</span><input id="settingDesktopNotifications" type="checkbox" style="width:20px">';
-  const batterySaver=document.createElement("label");batterySaver.className="feature-row";batterySaver.innerHTML='<span>Economia de bateria<br><small style="color:#9ca9c0;font-weight:400">Pausa conexões e avisos quando o app fica em segundo plano</small></span><input id="settingBatterySaver" type="checkbox" style="width:20px">';
+  const batterySaver=document.createElement("label");batterySaver.className="feature-row";batterySaver.innerHTML='<span>Economia de bateria<br><small style="color:#9ca9c0;font-weight:400">Pausa conexões em segundo plano quando as notificações nativas estão desligadas</small></span><input id="settingBatterySaver" type="checkbox" style="width:20px">';
   const fullscreen=document.createElement("label");fullscreen.className="feature-row";fullscreen.innerHTML='<span>Tela cheia</span><input id="settingFullscreen" type="checkbox" style="width:20px">';
   form.append(theme,sound,desktopNotice,batterySaver,fullscreen);
   const note=document.createElement("p");note.className="hint";note.textContent=hasNativeNotificationBridge()?"Os avisos são enviados pelo aplicativo ao Windows, sem usar notificações do navegador. O teste pode ser feito mesmo com os avisos de mensagens desativados.":"Notificações nativas e teste disponíveis somente no aplicativo CoopResenha para Windows (EXE). O site não exibirá notificações do navegador.";
@@ -530,31 +530,65 @@ async function markRoomRead(roomId){
   try{await db.collection("readStates").doc(auth.currentUser.uid+"_"+roomId).set({uid:auth.currentUser.uid,roomId,lastReadAt:firebase.firestore.FieldValue.serverTimestamp()})}
   catch(e){console.warn("Não foi possível atualizar a leitura da conversa.",e)}
 }
-function stopUnreadListeners(){unreadStops.forEach(stop=>stop());unreadStops.clear()}
+function stopUnreadListeners(){
+  unreadRefreshGeneration++;
+  unreadStops.forEach(stop=>stop());
+  unreadStops.clear();
+  unreadStarting.clear();
+  unreadDesiredRoomIds.clear();
+}
 async function refreshUnreadListeners(){
-  if(!auth.currentUser)return;stopUnreadListeners();
+  const uid=auth.currentUser?.uid;
+  if(!uid)return;
+  const generation=unreadRefreshGeneration;
   const rooms=[{id:"general",ref:db.collection("messages")},{id:"mods",ref:db.collection("groups").doc("mods").collection("messages")},{id:"smwcoopdx",ref:db.collection("groups").doc("smwcoopdx").collection("messages")}].concat(privateListRows.map(row=>({id:row.id,ref:db.collection("conversations").doc(row.id).collection("messages")})));
+  const desiredIds=new Set(rooms.map(room=>room.id));
+  unreadDesiredRoomIds=desiredIds;
+  unreadStops.forEach((stop,id)=>{
+    if(!desiredIds.has(id)){
+      stop();unreadStops.delete(id);unreadCounts.delete(id);unreadReadAt.delete(id);
+    }
+  });
   for(const room of rooms){
+    if(unreadStops.has(room.id)||unreadStarting.has(room.id))continue;
+    const startToken={};
+    unreadStarting.set(room.id,startToken);
     try{
-      const state=await db.collection("readStates").doc(auth.currentUser.uid+"_"+room.id).get();
+      const state=await db.collection("readStates").doc(uid+"_"+room.id).get();
+      if(generation!==unreadRefreshGeneration||auth.currentUser?.uid!==uid)return;
+      if(!unreadDesiredRoomIds.has(room.id))continue;
       unreadReadAt.set(room.id,state.exists?state.data().lastReadAt:null);
       let firstUnreadSnapshot=true;
       const stop=room.ref.orderBy("createdAt","desc").limit(100).onSnapshot(snap=>{
-        if(!firstUnreadSnapshot)snap.docChanges().forEach(change=>{if(change.type==="added"){const incoming=change.doc.data();if(incoming.uid!==auth.currentUser.uid){if(room.id!==currentRoomKey)playMessageSound();notifyIncomingDesktopMessage(incoming,room.id)}}});
+        if(!firstUnreadSnapshot)snap.docChanges().forEach(change=>{
+          if(change.type==="added"){
+            const incoming=change.doc.data();
+            if(auth.currentUser&&incoming.uid!==auth.currentUser.uid){
+              if(room.id!==currentRoomKey)playMessageSound();
+              notifyIncomingDesktopMessage(incoming,room.id);
+            }
+          }
+        });
         firstUnreadSnapshot=false;
         const readAt=unreadReadAt.get(room.id);let count=0;
-        snap.docs.forEach(doc=>{const d=doc.data(),created=d.createdAt;if(d.uid!==auth.currentUser.uid&&created&&(!readAt||created.toMillis()>readAt.toMillis()))count++});
+        snap.docs.forEach(doc=>{const d=doc.data(),created=d.createdAt;if(auth.currentUser&&d.uid!==auth.currentUser.uid&&created&&(!readAt||created.toMillis()>readAt.toMillis()))count++});
         if(room.id===currentRoomKey)count=0;
         unreadCounts.set(room.id,count);renderUnreadBadges();
       },err=>console.warn("Contador de não lidas indisponível para "+room.id,err));
+      if(generation!==unreadRefreshGeneration||auth.currentUser?.uid!==uid||!unreadDesiredRoomIds.has(room.id)){
+        stop();return;
+      }
       unreadStops.set(room.id,stop);
     }catch(e){console.warn("Não foi possível iniciar contador de não lidas.",e)}
+    finally{
+      if(unreadStarting.get(room.id)===startToken)unreadStarting.delete(room.id);
+    }
   }
-  renderUnreadBadges();
+  if(generation===unreadRefreshGeneration)renderUnreadBadges();
 }
 
 function shouldPauseRealtimeForBattery(){
-  return !!userSettings.batterySaverEnabled&&(document.visibilityState!=="visible"||!document.hasFocus());
+  return !!userSettings.batterySaverEnabled&&!userSettings.desktopNotificationsEnabled&&(document.visibilityState!=="visible"||!document.hasFocus());
 }
 function pauseRealtimeForBattery(){
   if(!auth.currentUser||batteryRealtimePaused)return;
@@ -905,7 +939,7 @@ async function enterChat(user){
   document.querySelectorAll(".role-badge").forEach(x=>x.remove());
   if(isModerator(user))$("myName").insertAdjacentHTML("afterend"," <span class=\"role-badge\">MODERADOR</span>");
   show("chatView");
-  ensureFeatureUi();try{await loadUserSettings()}catch(e){console.warn("Configurações pessoais indisponíveis até publicar as novas regras.",e);userSettings={theme:"dark",soundEnabled:false,notificationsEnabled:false,desktopNotificationsEnabled:false,batterySaverEnabled:false};applyTheme()}
+  ensureFeatureUi();try{await loadUserSettings()}catch(e){console.warn("Configurações pessoais indisponíveis até publicar as novas regras.",e);userSettings={theme:"dark",soundEnabled:false,desktopNotificationsEnabled:false,batterySaverEnabled:false};applyTheme()}
   listenProfiles();listenPresence();listenToConversations();startPresence();openGeneral();refreshUnreadListeners();if(shouldPauseRealtimeForBattery())pauseRealtimeForBattery();
 }
 
