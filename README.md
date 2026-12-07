@@ -1,27 +1,16 @@
 # CoopResenha
 
-Chat global simples para amigos.
+Chat em tempo real para a comunidade SM64CoopDX.
 
 ## Arquivos
-- `index.html`: interface responsiva, cadastro/login e chat em tempo real.
-- `firestore.rules`: regras iniciais de segurança do Firestore.
+- `index.html`: interface do chat e configurações.
+- `firestore.rules`: regras de acesso ao Firestore.
+- `files/main.js`: processo principal do Electron e notificações nativas do Windows.
+- `files/preload.js`: ponte IPC restrita entre o chat e o Electron.
+- `files/package.json`: dependências e configuração do instalador Windows.
 
-## Configuração necessária no Firebase
-1. No Console do Firebase, abra **Authentication > Sign-in method** e ative **Email/Password**.
-2. Abra **Firestore Database > Rules** e publique o conteúdo de `firestore.rules`.
-3. Em Authentication > Settings > Authorized domains, adicione o domínio publicado pelo GitHub Pages (por exemplo, `rikcat012359.github.io`).
+## Notificações
+O aplicativo usa notificações nativas do Electron/Windows. No chat, abra **Ações > Configurações**, ative **Notificações nativas do Windows (EXE)** e clique em **Testar notificação**. O site aberto em navegador não solicita permissões nem mostra notificações de navegador.
 
-## Publicar no GitHub Pages
-1. No repositório, abra **Settings > Pages**.
-2. Em Build and deployment, escolha **Deploy from a branch**.
-3. Selecione a branch `main` e a pasta `/ (root)), depois salve.
-4. Aguarde a publicação. O endereço será `https://rikcat012359.github.io/CoopResenha/`.
-
-## Como funciona o login
-A tela pede nome de usuário e senha. Internamente, o app usa Firebase Authentication Email/Password com um endereço técnico `.invalid` derivado do nome. Nenhum e-mail é exibido nem enviado. Não armazene senhas em documentos do Firestore.
-
-## Observações
-- O chat é uma sala global chamada `# geral`; não há mensagens privadas.
-- As mensagens ficam no Firestore e são atualizadas em tempo real.
-- O domínio do GitHub Pages precisa estar autorizado no Firebase.
-- Esta é uma primeira versão. Teste cadastro, login e envio de mensagens antes de compartilhar o endereço.
+## Gerar o instalador
+O workflow `.github/workflows/desktop-release.yml` cria o instalador Windows a partir da pasta `files`. Execute-o em **Actions** e informe uma nova tag de release.
