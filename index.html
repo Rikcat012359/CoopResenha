@@ -937,12 +937,12 @@ async function startPrivateChat(otherUid){
 }
 async function removePrivateChat(conversationId){
   if(!auth.currentUser||!conversationId)return;
-  if(!confirm("Remover este chat privado da sua lista? A conversa e as mensagens não serão apagadas."))return;
+  if(!confirm("Remover este chat privado apenas da sua lista? As mensagens não serão apagadas, não haverá bloqueio e qualquer um dos participantes poderá adicionar a conversa novamente."))return;
   try{
     await db.collection("conversations").doc(conversationId).update({
       hiddenFor:firebase.firestore.FieldValue.arrayUnion(auth.currentUser.uid)
     });
-    allPrivateListRows=allPrivateListRows.map(row=>row.id===conversationId?{...row,hiddenFor:[auth.currentUser.uid]}:row);
+    allPrivateListRows=allPrivateListRows.map(row=>row.id===conversationId?{...row,hiddenFor:[...new Set([...(row.hiddenFor||[]),auth.currentUser.uid])]}:row);
     privateListRows=allPrivateListRows.filter(row=>!(row.hiddenFor||[]).includes(auth.currentUser.uid));
     if(activeConversationId===conversationId)openGeneral();
     renderPrivateNav();refreshUnreadListeners();
