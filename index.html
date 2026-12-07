@@ -391,7 +391,7 @@ async function testDesktopNotification(status){
 }
 function notifyIncomingDesktopMessage(data,roomId){
   if(userSettings.batterySaverEnabled||!userSettings.desktopNotificationsEnabled||!data||data.uid===auth.currentUser?.uid)return;
-  if(!hasNativeNotificationBridge()||(!document.hidden&&document.hasFocus()))return;
+  if(!hasNativeNotificationBridge()||document.hasFocus())return;
   const roomNames={general:"# geral",mods:"# Mods",smwcoopdx:"# SMWCoopDX"};
   const privateRoom=privateListRows.find(row=>row.id===roomId);
   const roomName=roomNames[roomId]||(privateRoom?"@"+displayName(privateRoom.uid,privateRoom.name):"chat privado");
