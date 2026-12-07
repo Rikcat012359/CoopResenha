@@ -690,6 +690,7 @@ function openUserProfile(uid){
   applyProfileHud(profileCard,accent,"profile");
   profileCard.style.borderTop="3px solid "+accent;
   $("closeViewProfile").style.backgroundColor=mixProfileTone(accent,lightTheme?"#f7f9f7":"#101512",lightTheme?0.24:0.42);
+  $("closeViewProfile").style.borderColor=mixProfileTone(accent,"#ffffff",0.42);
   $("viewProfileUsername").style.color=lightTheme?"#59645b":"#c8d0c8";
   $("viewProfileTagline").style.color=lightTheme?"#59645b":"#c8d0c8";
   $("viewProfileBio").style.color=lightTheme?"#29332a":"#edf2ed";
