@@ -10,16 +10,13 @@ Chat em tempo real para a comunidade SM64CoopDX.
 - Perfis com apelido, descrição e foto.
 - Indicadores de presença, digitação e mensagens não lidas.
 - Mensagens fixadas e ferramentas de moderação.
-- Configurações pessoais: tema, sons, notificações e economia de bateria.
+- Configurações pessoais: tema, sons, notificações nativas do Windows no EXE e economia de bateria.
 - Versão desktop para Windows (Electron), que carrega o site publicado.
 
 ## Arquivos principais
 - `index.html`: interface, autenticação e lógica do chat.
 - `firestore.rules`: regras de acesso e validação dos dados.
-- `firebase-messaging-sw.js`: suporte do navegador a notificações push.
-- `scripts/send_notifications.py`: rotina opcional de envio de notificações push.
 - `.github/workflows/verify.yml`: verificações automáticas do site.
-- `.github/workflows/notifications.yml`: rotina opcional de notificações push.
 
 ## Configuração do Firebase
 1. Em **Authentication > Sign-in method**, ative **Email/Password**.
@@ -36,8 +33,8 @@ https://rikcat012359.github.io/CoopResenha/
 ## Aplicativo Windows
 A branch `exe` contém o projeto Electron. O aplicativo abre o site do GitHub Pages, portanto alterações no site são disponibilizadas sem reconstruir o instalador. Só é necessário gerar um novo instalador quando o código do invólucro Electron ou suas dependências mudar.
 
-## Notificações push opcionais
-O envio automatizado usa GitHub Actions e Firebase Admin SDK. Para ativá-lo, é necessário configurar o segredo `FIREBASE_SERVICE_ACCOUNT` em **Settings > Secrets and variables > Actions**. Nunca publique o JSON da conta de serviço no repositório nem o envie em conversas. A execução agendada pode atrasar; não é um sistema instantâneo.
+## Notificações
+O site aberto em navegador não solicita permissões nem envia notificações do navegador. O aplicativo Windows (EXE) usa notificações nativas do Electron. No EXE, ative **Notificações nativas do Windows** em Configurações e use **Testar notificação** para conferir a integração. O instalador precisa ser reconstruído para incluir a nova ponte nativa.
 
 ## Login
 O nome de usuário é convertido internamente em um endereço técnico terminado em `.invalid` para usar Firebase Authentication. O usuário não precisa fornecer um e-mail real. Nunca compartilhe sua senha.
