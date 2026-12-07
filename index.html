@@ -259,6 +259,15 @@ body.light .tools-menu-divider{background:#e0e5ed}
   .tools-trigger{min-height:37px;padding:0 9px}
 }
 
+#privateNav .private-row{display:flex;align-items:stretch;gap:4px;width:100%;margin:3px 0}
+#privateNav .private-row .private-link{display:flex;flex:1 1 auto;width:auto;max-width:none;min-width:0;justify-content:space-between;margin:0}
+#privateNav .private-row .private-remove{flex:0 0 34px;width:34px;min-width:34px;padding:0;border:1px solid #3b4963;border-radius:9px;background:#202a3d;color:#aab5ca;font-size:18px;line-height:1}
+#privateNav .private-row .private-remove:hover{background:#462b3b;color:#ffb3bc}
+body.light #privateNav .private-row .private-remove{background:#f2f5fa;border-color:#d4dce8;color:#66738a}
+@media(max-width:640px){
+ #privateNav .private-row{width:100%;margin:0}
+ #privateNav .private-row .private-link{width:auto;max-width:none;margin:0}
+}
 </style>
 </head>
 <body>
@@ -907,13 +916,44 @@ async function openPrivate(conversationId,otherUid,otherName){
   listenToMessages(db.collection("conversations").doc(conversationId).collection("messages"));listenPins();listenTyping();markRoomRead(conversationId);updateHeaderStatus();
 }
 
-async function startPrivateChat(otherUid){if(!auth.currentUser||otherUid===auth.currentUser.uid)return;const profile=await db.collection("profiles").doc(otherUid).get();if(!profile.exists){alert("Não foi possível localizar esse usuário.");return}const otherName=profile.data().username||"Jogador";const ids=[auth.currentUser.uid,otherUid].sort();const conversationId=ids.join("_");const ref=db.collection("conversations").doc(conversationId);const existing=await ref.get();if(!existing.exists){await ref.set({participants:ids,createdAt:firebase.firestore.FieldValue.serverTimestamp()})}await openPrivate(conversationId,otherUid,otherName);$("messageMenu").classList.add("hidden")}
+async function startPrivateChat(otherUid){
+  if(!auth.currentUser||otherUid===auth.currentUser.uid)return;
+  const profile=await db.collection("profiles").doc(otherUid).get();
+  if(!profile.exists){alert("Não foi possível localizar esse usuário.");return}
+  const otherName=profile.data().username||"Jogador";
+  const ids=[auth.currentUser.uid,otherUid].sort();
+  const conversationId=ids.join("_");
+  const ref=db.collection("conversations").doc(conversationId);
+  const existing=await ref.get();
+  if(!existing.exists)await ref.set({participants:ids,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+  else await ref.update({hiddenFor:[]});
+  await openPrivate(conversationId,otherUid,otherName);
+  $("messageMenu").classList.add("hidden");
+}
+async function removePrivateChat(row){
+  if(!auth.currentUser||!row)return;
+  const name=displayName(row.uid,row.name);
+  if(!confirm("Remover o chat privado com @"+name+" da sua lista? As mensagens não serão apagadas e a outra pessoa continuará com o chat. Você ou ela poderão adicionar a conversa novamente."))return;
+  try{
+    await db.collection("conversations").doc(row.id).update({
+      hiddenFor:firebase.firestore.FieldValue.arrayUnion(auth.currentUser.uid)
+    });
+    if(activeConversationId===row.id)openGeneral();
+  }catch(err){
+    console.error(err);
+    alert("Não foi possível remover o chat. Publique as novas regras do Firestore e tente novamente.");
+  }
+}
 function renderPrivateNav(){
   const host=$("privateNav");host.innerHTML="";
   privateListRows.slice().sort((a,b)=>displayName(a.uid,a.name).localeCompare(displayName(b.uid,b.name))).forEach(row=>{
+    const rowEl=document.createElement("div");rowEl.className="private-row";
     const btn=document.createElement("button");btn.className="nav-item private-link"+(activeConversationId===row.id?" active":"");btn.dataset.id=row.id;
     const name=document.createElement("span");name.textContent="@ "+displayName(row.uid,row.name);const dot=document.createElement("span");dot.className="status-dot "+getPresenceStatus(row.uid);dot.title=statusLabel(getPresenceStatus(row.uid));btn.append(name,dot);
-    btn.onclick=()=>openPrivate(row.id,row.uid,row.name);host.appendChild(btn);
+    btn.onclick=()=>openPrivate(row.id,row.uid,row.name);
+    const remove=document.createElement("button");remove.type="button";remove.className="private-remove";remove.textContent="×";remove.title="Remover chat privado";remove.setAttribute("aria-label","Remover chat privado com "+displayName(row.uid,row.name));
+    remove.onclick=ev=>{ev.stopPropagation();removePrivateChat(row)};
+    rowEl.append(btn,remove);host.appendChild(rowEl);
   });
   if(!privateListRows.length)host.innerHTML='<p class="muted" style="font-size:12px;padding:0 9px">Nenhum chat privado.</p>';
   renderUnreadBadges();
@@ -921,9 +961,13 @@ function renderPrivateNav(){
 function listenToConversations(){
   if(stopConversations)stopConversations();
   stopConversations=db.collection("conversations").where("participants","array-contains",auth.currentUser.uid).onSnapshot(async snap=>{
-    const rows=await Promise.all(snap.docs.map(async doc=>{const data=doc.data(),other=(data.participants||[]).find(uid=>uid!==auth.currentUser.uid);if(!other)return null;const p=profileCache.get(other);if(p)return{id:doc.id,uid:other,name:p.username||"Usuário"};const profile=await db.collection("profiles").doc(other).get();return{id:doc.id,uid:other,name:profile.exists?profile.data().username:"Usuário"}}));
+    const visibleDocs=snap.docs.filter(doc=>{
+      const hiddenFor=doc.data().hiddenFor;
+      return !Array.isArray(hiddenFor)||!hiddenFor.includes(auth.currentUser.uid);
+    });
+    const rows=await Promise.all(visibleDocs.map(async doc=>{const data=doc.data(),other=(data.participants||[]).find(uid=>uid!==auth.currentUser.uid);if(!other)return null;const p=profileCache.get(other);if(p)return{id:doc.id,uid:other,name:p.username||"Usuário"};const profile=await db.collection("profiles").doc(other).get();return{id:doc.id,uid:other,name:profile.exists?profile.data().username:"Usuário"}}));
     privateListRows=rows.filter(Boolean);renderPrivateNav();refreshUnreadListeners();
-  },err=>{$("privateNav").textContent="Não foi possível carregar chats."});
+  },err=>$("privateNav").textContent="Não foi possível carregar chats.");
 }
 
 async function enterChat(user){
