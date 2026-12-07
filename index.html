@@ -347,7 +347,7 @@ function statusLabel(state){return state==="online"?"online":state==="away"?"aus
 function updateHeaderStatus(){const count=[...presenceCache.keys()].filter(uid=>getPresenceStatus(uid)==="online").length;const sub=$("roomSubtitle");if(sub)sub.textContent=count+" online · sala de conversa"}
 function profileAvatarData(uid){const p=profileCache.get(uid);return p&&p.avatarData?"data:"+(p.avatarType||"image/jpeg")+";base64,"+p.avatarData:null}
 let mode="login",stopMessages=null,stopConversations=null,stopProfiles=null,stopPresence=null,stopPins=null,stopTyping=null,currentName="",activeConversationId=null,activeGroupRoomId=null,pendingPrivateUid=null;
-let currentRoomKey="general",currentMessagesCollection=null,profileCache=new Map(),presenceCache=new Map(),privateListRows=[],allPrivateListRows=[],hiddenPrivateChatIds=new Set(),activePins=[],menuTarget=null,lastRenderedMessageDocs=[],lastMessageDocs=[],searchModeActive=false,avatarDraft=null,avatarRemoved=false,lastInteraction=Date.now(),lastPresenceWrite=0,lastPresenceState="",presenceInterval=null,typingActive=false,lastTypingWrite=0,typingStopTimer=null,activityListenersStarted=false;
+let currentRoomKey="general",currentMessagesCollection=null,profileCache=new Map(),presenceCache=new Map(),privateListRows=[],allPrivateListRows=[],activePins=[],menuTarget=null,lastRenderedMessageDocs=[],lastMessageDocs=[],searchModeActive=false,avatarDraft=null,avatarRemoved=false,lastInteraction=Date.now(),lastPresenceWrite=0,lastPresenceState="",presenceInterval=null,typingActive=false,lastTypingWrite=0,typingStopTimer=null,activityListenersStarted=false;
 
 let userSettings={theme:"dark",soundEnabled:false,desktopNotificationsEnabled:false,batterySaverEnabled:false};
 let unreadCounts=new Map(),unreadReadAt=new Map(),unreadStops=new Map(),unreadStarting=new Map(),unreadDesiredRoomIds=new Set(),unreadRefreshGeneration=0,stopBanWatch=null,featureModalRoot=null,featureModalContent=null,messageAudio=null,batteryRealtimePaused=false;
@@ -925,28 +925,31 @@ async function startPrivateChat(otherUid){
   const conversationId=ids.join("_");
   const ref=db.collection("conversations").doc(conversationId);
   const existing=await ref.get();
-  if(!existing.exists){await ref.set({participants:ids,createdAt:firebase.firestore.FieldValue.serverTimestamp()})}
-  hiddenPrivateChatIds.delete(conversationId);saveHiddenPrivateChats();privateListRows=allPrivateListRows.filter(row=>!hiddenPrivateChatIds.has(row.id));renderPrivateNav();refreshUnreadListeners();
+  if(!existing.exists){
+    await ref.set({participants:ids,createdAt:firebase.firestore.FieldValue.serverTimestamp(),hiddenFor:[]});
+  }else{
+    await ref.update({hiddenFor:[]});
+  }
+  allPrivateListRows=allPrivateListRows.map(row=>row.id===conversationId?{...row,hiddenFor:[]}:row);
+  privateListRows=allPrivateListRows.filter(row=>!(row.hiddenFor||[]).includes(auth.currentUser.uid));
+  renderPrivateNav();refreshUnreadListeners();
   await openPrivate(conversationId,otherUid,otherName);$("messageMenu").classList.add("hidden");
 }
-function hiddenPrivateChatsStorageKey(){return auth.currentUser?"coopresenha_hidden_private_"+auth.currentUser.uid:""}
-function loadHiddenPrivateChats(){
-  hiddenPrivateChatIds=new Set();const key=hiddenPrivateChatsStorageKey();if(!key)return;
-  try{const saved=JSON.parse(localStorage.getItem(key)||"[]");if(Array.isArray(saved))hiddenPrivateChatIds=new Set(saved.filter(x=>typeof x==="string"))}
-  catch(e){console.warn("Não foi possível carregar a lista de chats removidos.",e)}
-}
-function saveHiddenPrivateChats(){
-  const key=hiddenPrivateChatsStorageKey();if(!key)return;
-  try{localStorage.setItem(key,JSON.stringify([...hiddenPrivateChatIds]))}
-  catch(e){console.warn("Não foi possível salvar a lista de chats removidos.",e)}
-}
-function removePrivateChat(conversationId){
+async function removePrivateChat(conversationId){
   if(!auth.currentUser||!conversationId)return;
   if(!confirm("Remover este chat privado da sua lista? A conversa e as mensagens não serão apagadas."))return;
-  hiddenPrivateChatIds.add(conversationId);saveHiddenPrivateChats();
-  privateListRows=allPrivateListRows.filter(row=>!hiddenPrivateChatIds.has(row.id));
-  if(activeConversationId===conversationId)openGeneral();
-  renderPrivateNav();refreshUnreadListeners();
+  try{
+    await db.collection("conversations").doc(conversationId).update({
+      hiddenFor:firebase.firestore.FieldValue.arrayUnion(auth.currentUser.uid)
+    });
+    allPrivateListRows=allPrivateListRows.map(row=>row.id===conversationId?{...row,hiddenFor:[auth.currentUser.uid]}:row);
+    privateListRows=allPrivateListRows.filter(row=>!(row.hiddenFor||[]).includes(auth.currentUser.uid));
+    if(activeConversationId===conversationId)openGeneral();
+    renderPrivateNav();refreshUnreadListeners();
+  }catch(error){
+    console.error("Não foi possível remover o chat privado:",error);
+    alert("Não foi possível remover o chat. Verifique se as regras atualizadas do Firestore já foram publicadas.");
+  }
 }
 function renderPrivateNav(){
   const host=$("privateNav");host.innerHTML="";
@@ -968,8 +971,8 @@ function listenToConversations(){
       const hiddenFor=doc.data().hiddenFor;
       return !Array.isArray(hiddenFor)||!hiddenFor.includes(auth.currentUser.uid);
     });
-    const rows=await Promise.all(visibleDocs.map(async doc=>{const data=doc.data(),other=(data.participants||[]).find(uid=>uid!==auth.currentUser.uid);if(!other)return null;const p=profileCache.get(other);if(p)return{id:doc.id,uid:other,name:p.username||"Usuário"};const profile=await db.collection("profiles").doc(other).get();return{id:doc.id,uid:other,name:profile.exists?profile.data().username:"Usuário"}}));
-    allPrivateListRows=rows.filter(Boolean);privateListRows=allPrivateListRows.filter(row=>!hiddenPrivateChatIds.has(row.id));renderPrivateNav();refreshUnreadListeners();
+    const rows=await Promise.all(visibleDocs.map(async doc=>{const data=doc.data(),other=(data.participants||[]).find(uid=>uid!==auth.currentUser.uid);if(!other)return null;const p=profileCache.get(other);if(p)return{id:doc.id,uid:other,name:p.username||"Usuário",hiddenFor:data.hiddenFor||[]};const profile=await db.collection("profiles").doc(other).get();return{id:doc.id,uid:other,name:profile.exists?profile.data().username:"Usuário",hiddenFor:data.hiddenFor||[]}}));
+    allPrivateListRows=rows.filter(Boolean);privateListRows=allPrivateListRows.filter(row=>!(row.hiddenFor||[]).includes(auth.currentUser.uid));renderPrivateNav();refreshUnreadListeners();
   },err=>$("privateNav").textContent="Não foi possível carregar chats.");
 }
 
@@ -981,7 +984,7 @@ async function enterChat(user){
   stopBanWatch=db.collection("bans").doc(user.uid).onSnapshot(snap=>{if(snap.exists){alert("Esta conta foi restringida pela moderação.");auth.signOut()}},err=>console.warn("Verificação de moderação indisponível até publicar as novas regras.",err));
   const p=await db.collection("profiles").doc(user.uid).get();
   if(!p.exists){await auth.signOut();show("welcome");return}
-  currentName=p.data().username;profileCache.set(user.uid,p.data());loadHiddenPrivateChats();
+  currentName=p.data().username;profileCache.set(user.uid,p.data());
   $("myName").textContent=displayName(user.uid,currentName);
   document.querySelectorAll(".role-badge").forEach(x=>x.remove());
   if(isModerator(user))$("myName").insertAdjacentHTML("afterend"," <span class=\"role-badge\">MODERADOR</span>");
@@ -990,7 +993,7 @@ async function enterChat(user){
   listenProfiles();listenPresence();listenToConversations();startPresence();openGeneral();refreshUnreadListeners();if(shouldPauseRealtimeForBattery())pauseRealtimeForBattery();
 }
 
-auth.onAuthStateChanged(user=>{if(user)enterChat(user).catch(err=>{console.error(err);show("welcome")});else{stopCurrentMessages();stopUnreadListeners();if(stopBanWatch){stopBanWatch();stopBanWatch=null}if(stopConversations){stopConversations();stopConversations=null}if(stopProfiles){stopProfiles();stopProfiles=null}if(stopPresence){stopPresence();stopPresence=null}if(stopPins){stopPins();stopPins=null}if(stopTyping){stopTyping();stopTyping=null}if(presenceInterval){clearInterval(presenceInterval);presenceInterval=null}typingActive=false;closeFeatureModal();$("viewProfileModal").classList.add("hidden");$("messageMenu").classList.add("hidden");profileCache.clear();presenceCache.clear();privateListRows=[];allPrivateListRows=[];hiddenPrivateChatIds.clear();activePins=[];unreadCounts.clear();unreadReadAt.clear();userSettings={theme:"dark",soundEnabled:false,desktopNotificationsEnabled:false,batterySaverEnabled:false};batteryRealtimePaused=false;document.body.classList.remove("light");show("welcome")}});
+auth.onAuthStateChanged(user=>{if(user)enterChat(user).catch(err=>{console.error(err);show("welcome")});else{stopCurrentMessages();stopUnreadListeners();if(stopBanWatch){stopBanWatch();stopBanWatch=null}if(stopConversations){stopConversations();stopConversations=null}if(stopProfiles){stopProfiles();stopProfiles=null}if(stopPresence){stopPresence();stopPresence=null}if(stopPins){stopPins();stopPins=null}if(stopTyping){stopTyping();stopTyping=null}if(presenceInterval){clearInterval(presenceInterval);presenceInterval=null}typingActive=false;closeFeatureModal();$("viewProfileModal").classList.add("hidden");$("messageMenu").classList.add("hidden");profileCache.clear();presenceCache.clear();privateListRows=[];allPrivateListRows=[];activePins=[];unreadCounts.clear();unreadReadAt.clear();userSettings={theme:"dark",soundEnabled:false,desktopNotificationsEnabled:false,batterySaverEnabled:false};batteryRealtimePaused=false;document.body.classList.remove("light");show("welcome")}});
 let pendingAttachment=null;
 $("attachBtn").onclick=()=>$("fileInput").click();
 $("fileInput").addEventListener("change",()=>{const file=$("fileInput").files[0];if(!file){pendingAttachment=null;$("attachmentPreview").classList.add("hidden");return}if(file.size>500*1024){alert("O limite por arquivo é 500 KB.");$("fileInput").value="";return}pendingAttachment=file;$("attachmentPreview").textContent="Anexo selecionado: "+file.name+" ("+Math.ceil(file.size/1024)+" KB)";$("attachmentPreview").classList.remove("hidden")});
