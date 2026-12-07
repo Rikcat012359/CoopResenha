@@ -10,7 +10,7 @@ Chat em tempo real para a comunidade SM64CoopDX.
 - Perfis com apelido, descrição e foto.
 - Indicadores de presença, digitação e mensagens não lidas.
 - Mensagens fixadas e ferramentas de moderação.
-- Configurações pessoais: tema, sons, notificações nativas do Windows no EXE e economia de bateria.
+- Configurações pessoais: tema, sons, notificações nativas do Windows no EXE e economia de bateria. Com notificações nativas ligadas, o recebimento em segundo plano permanece conectado.
 - Versão desktop para Windows (Electron), que carrega o site publicado.
 
 ## Arquivos principais
@@ -34,7 +34,7 @@ https://rikcat012359.github.io/CoopResenha/
 A branch `exe` contém o projeto Electron. O aplicativo abre o site do GitHub Pages, portanto alterações no site são disponibilizadas sem reconstruir o instalador. Só é necessário gerar um novo instalador quando o código do invólucro Electron ou suas dependências mudar.
 
 ## Notificações
-O site aberto em navegador não solicita permissões nem envia notificações do navegador. O aplicativo Windows (EXE) usa notificações nativas do Electron. No EXE, ative **Notificações nativas do Windows** em Configurações e use **Testar notificação** para conferir a integração. O instalador precisa ser reconstruído para incluir a nova ponte nativa.
+O site aberto em navegador não solicita permissões nem envia notificações do navegador. O aplicativo Windows (EXE) usa notificações nativas do Electron. No EXE, ative **Notificações nativas do Windows** em Configurações e use **Testar notificação** para conferir a integração. A economia de bateria não pausa o recebimento enquanto essa opção estiver ligada. O EXE carrega o site publicado, então correções em `index.html` não exigem reconstruir o instalador.
 
 ## Login
 O nome de usuário é convertido internamente em um endereço técnico terminado em `.invalid` para usar Firebase Authentication. O usuário não precisa fornecer um e-mail real. Nunca compartilhe sua senha.
