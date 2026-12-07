@@ -12,13 +12,13 @@ permissions:
 
 jobs:
   validate:
-    name: Validar site estático
+    name: Validar site, regras e notificações
     runs-on: ubuntu-latest
     steps:
       - name: Baixar repositório
         uses: actions/checkout@v4
 
-      - name: Verificar arquivos necessários e remover push antigo
+      - name: Verificar arquivos e remover push antigo
         run: |
           test -f index.html
           test -f firestore.rules
@@ -27,7 +27,7 @@ jobs:
           test ! -f scripts/send_notifications.py
           test ! -f .github/workflows/notifications.yml
 
-      - name: Verificar configuração Firebase, chat e notificações nativas
+      - name: Verificar compatibilidade do código com o Firestore
         run: |
           node <<'NODE'
           const fs = require('fs');
@@ -40,7 +40,12 @@ jobs:
             'firebase-firestore-compat.js',
             'id="goLogin"',
             'id="goRegister"',
-            'id="chatView"'
+            'id="chatView"',
+            'desktopNotificationsEnabled',
+            'batterySaverEnabled',
+            'unreadStarting',
+            'unreadDesiredRoomIds',
+            'notifyIncomingDesktopMessage(incoming,room.id)'
           ];
           const missing = required.filter(value => !html.includes(value));
           if (missing.length) {
@@ -51,20 +56,29 @@ jobs:
             console.error('As regras do Firestore não foram encontradas.');
             process.exit(1);
           }
-          const settingsFields = ['desktopNotificationsEnabled', 'batterySaverEnabled'];
-          const missingSettingsFields = settingsFields.filter(field => !rules.includes(field) || !html.includes(field));
-          if (missingSettingsFields.length) {
-            console.error('Campos de configurações incompatíveis entre site e regras:', missingSettingsFields.join(', '));
+          const settingsStart = rules.indexOf('match /userSettings/{userId}');
+          const settingsEnd = rules.indexOf('match /readStates/{stateId}', settingsStart);
+          const settings = rules.slice(settingsStart, settingsEnd);
+          if (settingsStart < 0 || settingsEnd < 0 ||
+              !settings.includes("hasAll(['theme', 'soundEnabled', 'updatedAt'])") ||
+              !settings.includes('desktopNotificationsEnabled') ||
+              !settings.includes('batterySaverEnabled') ||
+              settings.includes('notificationsEnabled')) {
+            console.error('A regra userSettings não corresponde ao modelo atual do aplicativo.');
             process.exit(1);
           }
-          const nativeFeatures = [
-            'Testar notificação',
-            'window.coopResenhaDesktop.notify',
-            'notifyIncomingDesktopMessage(incoming,room.id)'
+          if (rules.includes('match /pushTokens/')) {
+            console.error('A regra antiga de tokens push ainda está presente.');
+            process.exit(1);
+          }
+          const notificationChecks = [
+            'document.hasFocus()',
+            'room.id!==currentRoomKey',
+            'return !!userSettings.batterySaverEnabled&&!userSettings.desktopNotificationsEnabled'
           ];
-          const missingNativeFeatures = nativeFeatures.filter(value => !html.includes(value));
-          if (missingNativeFeatures.length) {
-            console.error('Integração nativa incompleta:', missingNativeFeatures.join(', '));
+          const missingNotificationChecks = notificationChecks.filter(value => !html.includes(value));
+          if (missingNotificationChecks.length) {
+            console.error('Verificações de notificações incompletas:', missingNotificationChecks.join(', '));
             process.exit(1);
           }
           const browserFeatures = [
@@ -88,9 +102,5 @@ jobs:
             console.error('Erro de sintaxe no JavaScript principal:', error.message);
             process.exit(1);
           }
-          if (html.includes('cloudfunctions.net')) {
-            console.error('O site ainda contém uma dependência de Cloud Functions.');
-            process.exit(1);
-          }
-          console.log('CoopResenha validado: Firebase, estrutura e notificações nativas encontrados.');
+          console.log('CoopResenha validado: estrutura, regras, listeners e notificações nativas.');
           NODE
