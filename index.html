@@ -39,7 +39,7 @@ input:focus{border-color:#9488ff;box-shadow:0 0 0 3px #8172f522}
 .side-title{font-size:11px;color:#8391aa;font-weight:800;text-transform:uppercase;letter-spacing:.1em;padding:4px 10px 9px}
 .nav-item{display:block;width:100%;text-align:left;background:transparent;color:#c8d1e2;padding:11px 12px;border-radius:10px;margin:3px 0;font-weight:650}
 #privateNav{display:flex;flex-wrap:wrap;gap:5px;align-items:flex-start}
-#privateNav .private-link{display:inline-flex;width:auto;max-width:100%;flex:0 1 auto;white-space:normal;overflow-wrap:anywhere;margin:0}
+#privateNav .private-row{display:flex;align-items:center;gap:3px;max-width:100%;margin:0 0 3px}\n#privateNav .private-link{display:inline-flex;width:auto;max-width:100%;flex:0 1 auto;white-space:normal;overflow-wrap:anywhere;margin:0}\n#privateNav .private-remove{background:transparent;color:#9ca9c0;border:0;border-radius:7px;padding:5px 7px;font-size:14px;line-height:1;flex:none}\n#privateNav .private-remove:hover{background:#3a2634;color:#ffb5c0}
 .nav-item.active,.nav-item:hover{background:#2b3450;color:#fff}
 .chat-main{min-width:0;flex:1;display:flex;flex-direction:column;background:linear-gradient(180deg,#1a2232,#171e2c)}
 .chat-main .chathead,.chat-main .composer{flex:none}
@@ -347,7 +347,7 @@ function statusLabel(state){return state==="online"?"online":state==="away"?"aus
 function updateHeaderStatus(){const count=[...presenceCache.keys()].filter(uid=>getPresenceStatus(uid)==="online").length;const sub=$("roomSubtitle");if(sub)sub.textContent=count+" online · sala de conversa"}
 function profileAvatarData(uid){const p=profileCache.get(uid);return p&&p.avatarData?"data:"+(p.avatarType||"image/jpeg")+";base64,"+p.avatarData:null}
 let mode="login",stopMessages=null,stopConversations=null,stopProfiles=null,stopPresence=null,stopPins=null,stopTyping=null,currentName="",activeConversationId=null,activeGroupRoomId=null,pendingPrivateUid=null;
-let currentRoomKey="general",currentMessagesCollection=null,profileCache=new Map(),presenceCache=new Map(),privateListRows=[],activePins=[],menuTarget=null,lastRenderedMessageDocs=[],lastMessageDocs=[],searchModeActive=false,avatarDraft=null,avatarRemoved=false,lastInteraction=Date.now(),lastPresenceWrite=0,lastPresenceState="",presenceInterval=null,typingActive=false,lastTypingWrite=0,typingStopTimer=null,activityListenersStarted=false;
+let currentRoomKey="general",currentMessagesCollection=null,profileCache=new Map(),presenceCache=new Map(),privateListRows=[],allPrivateListRows=[],hiddenPrivateChatIds=new Set(),activePins=[],menuTarget=null,lastRenderedMessageDocs=[],lastMessageDocs=[],searchModeActive=false,avatarDraft=null,avatarRemoved=false,lastInteraction=Date.now(),lastPresenceWrite=0,lastPresenceState="",presenceInterval=null,typingActive=false,lastTypingWrite=0,typingStopTimer=null,activityListenersStarted=false;
 
 let userSettings={theme:"dark",soundEnabled:false,desktopNotificationsEnabled:false,batterySaverEnabled:false};
 let unreadCounts=new Map(),unreadReadAt=new Map(),unreadStops=new Map(),unreadStarting=new Map(),unreadDesiredRoomIds=new Set(),unreadRefreshGeneration=0,stopBanWatch=null,featureModalRoot=null,featureModalContent=null,messageAudio=null,batteryRealtimePaused=false;
@@ -925,35 +925,38 @@ async function startPrivateChat(otherUid){
   const conversationId=ids.join("_");
   const ref=db.collection("conversations").doc(conversationId);
   const existing=await ref.get();
-  if(!existing.exists)await ref.set({participants:ids,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
-  else await ref.update({hiddenFor:[]});
-  await openPrivate(conversationId,otherUid,otherName);
-  $("messageMenu").classList.add("hidden");
+  if(!existing.exists){await ref.set({participants:ids,createdAt:firebase.firestore.FieldValue.serverTimestamp()})}
+  hiddenPrivateChatIds.delete(conversationId);saveHiddenPrivateChats();
+  await openPrivate(conversationId,otherUid,otherName);$("messageMenu").classList.add("hidden");
 }
-async function removePrivateChat(row){
-  if(!auth.currentUser||!row)return;
-  const name=displayName(row.uid,row.name);
-  if(!confirm("Remover o chat privado com @"+name+" da sua lista? As mensagens não serão apagadas e a outra pessoa continuará com o chat. Você ou ela poderão adicionar a conversa novamente."))return;
-  try{
-    await db.collection("conversations").doc(row.id).update({
-      hiddenFor:firebase.firestore.FieldValue.arrayUnion(auth.currentUser.uid)
-    });
-    if(activeConversationId===row.id)openGeneral();
-  }catch(err){
-    console.error(err);
-    alert("Não foi possível remover o chat. Publique as novas regras do Firestore e tente novamente.");
-  }
+function hiddenPrivateChatsStorageKey(){return auth.currentUser?"coopresenha_hidden_private_"+auth.currentUser.uid:""}
+function loadHiddenPrivateChats(){
+  hiddenPrivateChatIds=new Set();const key=hiddenPrivateChatsStorageKey();if(!key)return;
+  try{const saved=JSON.parse(localStorage.getItem(key)||"[]");if(Array.isArray(saved))hiddenPrivateChatIds=new Set(saved.filter(x=>typeof x==="string"))}
+  catch(e){console.warn("Não foi possível carregar a lista de chats removidos.",e)}
+}
+function saveHiddenPrivateChats(){
+  const key=hiddenPrivateChatsStorageKey();if(!key)return;
+  try{localStorage.setItem(key,JSON.stringify([...hiddenPrivateChatIds]))}
+  catch(e){console.warn("Não foi possível salvar a lista de chats removidos.",e)}
+}
+function removePrivateChat(conversationId){
+  if(!auth.currentUser||!conversationId)return;
+  if(!confirm("Remover este chat privado da sua lista? A conversa e as mensagens não serão apagadas."))return;
+  hiddenPrivateChatIds.add(conversationId);saveHiddenPrivateChats();
+  privateListRows=allPrivateListRows.filter(row=>!hiddenPrivateChatIds.has(row.id));
+  if(activeConversationId===conversationId)openGeneral();
+  renderPrivateNav();refreshUnreadListeners();
 }
 function renderPrivateNav(){
   const host=$("privateNav");host.innerHTML="";
   privateListRows.slice().sort((a,b)=>displayName(a.uid,a.name).localeCompare(displayName(b.uid,b.name))).forEach(row=>{
-    const rowEl=document.createElement("div");rowEl.className="private-row";
+    const wrap=document.createElement("div");wrap.className="private-row";
     const btn=document.createElement("button");btn.className="nav-item private-link"+(activeConversationId===row.id?" active":"");btn.dataset.id=row.id;
     const name=document.createElement("span");name.textContent="@ "+displayName(row.uid,row.name);const dot=document.createElement("span");dot.className="status-dot "+getPresenceStatus(row.uid);dot.title=statusLabel(getPresenceStatus(row.uid));btn.append(name,dot);
     btn.onclick=()=>openPrivate(row.id,row.uid,row.name);
-    const remove=document.createElement("button");remove.type="button";remove.className="private-remove";remove.textContent="×";remove.title="Remover chat privado";remove.setAttribute("aria-label","Remover chat privado com "+displayName(row.uid,row.name));
-    remove.onclick=ev=>{ev.stopPropagation();removePrivateChat(row)};
-    rowEl.append(btn,remove);host.appendChild(rowEl);
+    const remove=document.createElement("button");remove.className="private-remove";remove.type="button";remove.textContent="×";remove.title="Remover chat da minha lista";remove.setAttribute("aria-label","Remover chat com "+displayName(row.uid,row.name));remove.onclick=()=>removePrivateChat(row.id);
+    wrap.append(btn,remove);host.appendChild(wrap);
   });
   if(!privateListRows.length)host.innerHTML='<p class="muted" style="font-size:12px;padding:0 9px">Nenhum chat privado.</p>';
   renderUnreadBadges();
@@ -966,7 +969,7 @@ function listenToConversations(){
       return !Array.isArray(hiddenFor)||!hiddenFor.includes(auth.currentUser.uid);
     });
     const rows=await Promise.all(visibleDocs.map(async doc=>{const data=doc.data(),other=(data.participants||[]).find(uid=>uid!==auth.currentUser.uid);if(!other)return null;const p=profileCache.get(other);if(p)return{id:doc.id,uid:other,name:p.username||"Usuário"};const profile=await db.collection("profiles").doc(other).get();return{id:doc.id,uid:other,name:profile.exists?profile.data().username:"Usuário"}}));
-    privateListRows=rows.filter(Boolean);renderPrivateNav();refreshUnreadListeners();
+    allPrivateListRows=rows.filter(Boolean);privateListRows=allPrivateListRows.filter(row=>!hiddenPrivateChatIds.has(row.id));renderPrivateNav();refreshUnreadListeners();
   },err=>$("privateNav").textContent="Não foi possível carregar chats.");
 }
 
@@ -978,7 +981,7 @@ async function enterChat(user){
   stopBanWatch=db.collection("bans").doc(user.uid).onSnapshot(snap=>{if(snap.exists){alert("Esta conta foi restringida pela moderação.");auth.signOut()}},err=>console.warn("Verificação de moderação indisponível até publicar as novas regras.",err));
   const p=await db.collection("profiles").doc(user.uid).get();
   if(!p.exists){await auth.signOut();show("welcome");return}
-  currentName=p.data().username;profileCache.set(user.uid,p.data());
+  currentName=p.data().username;profileCache.set(user.uid,p.data());loadHiddenPrivateChats();
   $("myName").textContent=displayName(user.uid,currentName);
   document.querySelectorAll(".role-badge").forEach(x=>x.remove());
   if(isModerator(user))$("myName").insertAdjacentHTML("afterend"," <span class=\"role-badge\">MODERADOR</span>");
@@ -987,7 +990,7 @@ async function enterChat(user){
   listenProfiles();listenPresence();listenToConversations();startPresence();openGeneral();refreshUnreadListeners();if(shouldPauseRealtimeForBattery())pauseRealtimeForBattery();
 }
 
-auth.onAuthStateChanged(user=>{if(user)enterChat(user).catch(err=>{console.error(err);show("welcome")});else{stopCurrentMessages();stopUnreadListeners();if(stopBanWatch){stopBanWatch();stopBanWatch=null}if(stopConversations){stopConversations();stopConversations=null}if(stopProfiles){stopProfiles();stopProfiles=null}if(stopPresence){stopPresence();stopPresence=null}if(stopPins){stopPins();stopPins=null}if(stopTyping){stopTyping();stopTyping=null}if(presenceInterval){clearInterval(presenceInterval);presenceInterval=null}typingActive=false;closeFeatureModal();$("viewProfileModal").classList.add("hidden");$("messageMenu").classList.add("hidden");profileCache.clear();presenceCache.clear();privateListRows=[];activePins=[];unreadCounts.clear();unreadReadAt.clear();userSettings={theme:"dark",soundEnabled:false,desktopNotificationsEnabled:false,batterySaverEnabled:false};batteryRealtimePaused=false;document.body.classList.remove("light");show("welcome")}});
+auth.onAuthStateChanged(user=>{if(user)enterChat(user).catch(err=>{console.error(err);show("welcome")});else{stopCurrentMessages();stopUnreadListeners();if(stopBanWatch){stopBanWatch();stopBanWatch=null}if(stopConversations){stopConversations();stopConversations=null}if(stopProfiles){stopProfiles();stopProfiles=null}if(stopPresence){stopPresence();stopPresence=null}if(stopPins){stopPins();stopPins=null}if(stopTyping){stopTyping();stopTyping=null}if(presenceInterval){clearInterval(presenceInterval);presenceInterval=null}typingActive=false;closeFeatureModal();$("viewProfileModal").classList.add("hidden");$("messageMenu").classList.add("hidden");profileCache.clear();presenceCache.clear();privateListRows=[];allPrivateListRows=[];hiddenPrivateChatIds.clear();activePins=[];unreadCounts.clear();unreadReadAt.clear();userSettings={theme:"dark",soundEnabled:false,desktopNotificationsEnabled:false,batterySaverEnabled:false};batteryRealtimePaused=false;document.body.classList.remove("light");show("welcome")}});
 let pendingAttachment=null;
 $("attachBtn").onclick=()=>$("fileInput").click();
 $("fileInput").addEventListener("change",()=>{const file=$("fileInput").files[0];if(!file){pendingAttachment=null;$("attachmentPreview").classList.add("hidden");return}if(file.size>500*1024){alert("O limite por arquivo é 500 KB.");$("fileInput").value="";return}pendingAttachment=file;$("attachmentPreview").textContent="Anexo selecionado: "+file.name+" ("+Math.ceil(file.size/1024)+" KB)";$("attachmentPreview").classList.remove("hidden")});
