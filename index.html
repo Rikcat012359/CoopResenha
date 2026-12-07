@@ -926,7 +926,7 @@ async function startPrivateChat(otherUid){
   const ref=db.collection("conversations").doc(conversationId);
   const existing=await ref.get();
   if(!existing.exists){await ref.set({participants:ids,createdAt:firebase.firestore.FieldValue.serverTimestamp()})}
-  hiddenPrivateChatIds.delete(conversationId);saveHiddenPrivateChats();
+  hiddenPrivateChatIds.delete(conversationId);saveHiddenPrivateChats();privateListRows=allPrivateListRows.filter(row=>!hiddenPrivateChatIds.has(row.id));renderPrivateNav();refreshUnreadListeners();
   await openPrivate(conversationId,otherUid,otherName);$("messageMenu").classList.add("hidden");
 }
 function hiddenPrivateChatsStorageKey(){return auth.currentUser?"coopresenha_hidden_private_"+auth.currentUser.uid:""}
