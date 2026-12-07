@@ -109,23 +109,6 @@ service cloud.firestore {
     }
 
 
-    match /pushTokens/{tokenId} {
-      allow get, list: if false;
-      allow create: if activeUser()
-        && request.resource.data.keys().hasOnly(['uid', 'token', 'updatedAt'])
-        && request.resource.data.uid == request.auth.uid
-        && request.resource.data.token == tokenId
-        && request.resource.data.token is string
-        && request.resource.data.updatedAt == request.time;
-      allow update: if activeUser()
-        && resource.data.uid == request.auth.uid
-        && request.resource.data.keys().hasOnly(['uid', 'token', 'updatedAt'])
-        && request.resource.data.uid == request.auth.uid
-        && request.resource.data.token == tokenId
-        && request.resource.data.updatedAt == request.time;
-      allow delete: if activeUser() && resource.data.uid == request.auth.uid;
-    }
-
     match /messages/{messageId} {
       allow read: if activeUser();
       allow create: if activeUser() && validChatMessage();
@@ -164,11 +147,10 @@ service cloud.firestore {
       allow read: if activeUser() && request.auth.uid == userId;
       allow create, update: if activeUser()
         && request.auth.uid == userId
-        && request.resource.data.keys().hasOnly(['theme', 'soundEnabled', 'notificationsEnabled', 'desktopNotificationsEnabled', 'batterySaverEnabled', 'updatedAt'])
-        && request.resource.data.keys().hasAll(['theme', 'soundEnabled', 'notificationsEnabled', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['theme', 'soundEnabled', 'desktopNotificationsEnabled', 'batterySaverEnabled', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['theme', 'soundEnabled', 'updatedAt'])
         && request.resource.data.theme in ['dark', 'light']
         && request.resource.data.soundEnabled is bool
-        && request.resource.data.notificationsEnabled is bool
         && (!('desktopNotificationsEnabled' in request.resource.data) || request.resource.data.desktopNotificationsEnabled is bool)
         && (!('batterySaverEnabled' in request.resource.data) || request.resource.data.batterySaverEnabled is bool)
         && request.resource.data.updatedAt == request.time;
