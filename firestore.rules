@@ -250,13 +250,27 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time
         && request.resource.data.hiddenFor is list
         && request.resource.data.hiddenFor.size() == 0;
-      allow update: if activeUser()
-        && request.auth.uid in resource.data.participants
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hiddenFor'])
-        && request.resource.data.hiddenFor is list
-        && request.resource.data.hiddenFor.size() <= 1
-        && (request.resource.data.hiddenFor.size() == 0
-          || request.resource.data.hiddenFor[0] == request.auth.uid);
+      function canUpdateHiddenFor() {
+        let oldHiddenFor = resource.data.get('hiddenFor', []);
+        let newHiddenFor = request.resource.data.get('hiddenFor', []);
+        return activeUser()
+          && request.auth.uid in resource.data.participants
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hiddenFor'])
+          && request.resource.data.participants == resource.data.participants
+          && oldHiddenFor is list
+          && newHiddenFor is list
+          && newHiddenFor.size() <= 2
+          && newHiddenFor.hasOnly(resource.data.participants)
+          && newHiddenFor.toSet().size() == newHiddenFor.size()
+          && (
+            newHiddenFor.size() == 0
+            || (
+              newHiddenFor.toSet().difference(oldHiddenFor.toSet()).hasOnly([request.auth.uid])
+              && oldHiddenFor.toSet().difference(newHiddenFor.toSet()).size() == 0
+            )
+          );
+      }
+      allow update: if canUpdateHiddenFor();
       allow delete: if false;
 
       match /messages/{messageId} {
