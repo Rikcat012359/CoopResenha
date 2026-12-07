@@ -355,7 +355,7 @@ let currentRoomKey="general",currentMessagesCollection=null,profileCache=new Map
 
 let userSettings={theme:"dark",soundEnabled:false,desktopNotificationsEnabled:false,batterySaverEnabled:false};
 let unreadCounts=new Map(),unreadReadAt=new Map(),unreadStops=new Map(),unreadStarting=new Map(),unreadDesiredRoomIds=new Set(),unreadRefreshGeneration=0,stopBanWatch=null,featureModalRoot=null,featureModalContent=null,messageAudio=null,batteryRealtimePaused=false;
-function applyTheme(){document.body.classList.toggle("light",userSettings.theme==="light");const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=userSettings.theme==="light"?"#e9edf5":"#10131c"}
+function applyTheme(){document.body.classList.toggle("light",userSettings.theme==="light");const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=userSettings.theme==="light"?"#e9edf5":"#10131c";if(lastRenderedMessageDocs.length)renderMessageDocs(lastRenderedMessageDocs)}
 async function setAppFullscreen(enabled){
   if(enabled){
     if(document.fullscreenElement)return;
@@ -773,6 +773,11 @@ try{
 finally{$("authSubmit").disabled=false}
 });
 function renderMessages(snap){const docs=[];snap.forEach(doc=>docs.push(doc));renderMessageDocs(docs)}
+function mixProfileTone(color,base,accentWeight){
+  const a=[1,3,5].map(i=>parseInt(color.slice(i,i+2),16));
+  const b=[1,3,5].map(i=>parseInt(base.slice(i,i+2),16));
+  return "#"+a.map((value,index)=>Math.round(value*accentWeight+b[index]*(1-accentWeight)).toString(16).padStart(2,"0")).join("");
+}
 function renderMessageDocs(docs){
   lastRenderedMessageDocs=docs.slice();
   const box=$("messages"),wasNearBottom=box.scrollHeight-box.scrollTop-box.clientHeight<90;
@@ -781,6 +786,11 @@ function renderMessageDocs(docs){
   docs.forEach(doc=>{
     const d=doc.data(),el=document.createElement("div");
     el.className="msg"+(d.uid===auth.currentUser.uid?" mine":"");
+    const senderProfile=profileCache.get(d.uid)||{};
+    const profileAccent=["#8b7cff","#4da3ff","#43c99a","#ff9b52","#ed6b9b","#e0bd55"].includes(senderProfile.profileColor)?senderProfile.profileColor:"#8b7cff";
+    const lightTheme=document.body.classList.contains("light");
+    el.style.backgroundColor=mixProfileTone(profileAccent,lightTheme?"#ffffff":"#171e2c",lightTheme?0.2:0.38);
+    el.style.borderColor=mixProfileTone(profileAccent,lightTheme?"#cbd6e5":"#35425b",lightTheme?0.42:0.58);
     const more=document.createElement("button");more.className="message-more";more.type="button";more.textContent="⋯";more.title="Opções da mensagem";
     more.addEventListener("click",ev=>{ev.stopPropagation();showMessageMenu(ev,doc.id,d)});
     el.appendChild(more);
