@@ -37,7 +37,7 @@ jobs:
           generate_release_notes: true
           files: exe/*.exe
           fail_on_unmatched_files: true
-          target_commitish: ${{ github.sha }}
+          target_commitish: exe
       - name: Guardar instalador como artefato
         uses: actions/upload-artifact@v4
         with:
