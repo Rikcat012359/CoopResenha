@@ -18,19 +18,21 @@ jobs:
       - name: Baixar repositório
         uses: actions/checkout@v4
 
-      - name: Verificar arquivos necessários
+      - name: Verificar arquivos necessários e remover push antigo
         run: |
           test -f index.html
           test -f firestore.rules
           test -f README.md
+          test ! -f firebase-messaging-sw.js
+          test ! -f scripts/send_notifications.py
+          test ! -f .github/workflows/notifications.yml
 
-      - name: Verificar configuração Firebase e estrutura do site
+      - name: Verificar configuração Firebase, chat e notificações nativas
         run: |
           node <<'NODE'
           const fs = require('fs');
           const html = fs.readFileSync('index.html', 'utf8');
           const rules = fs.readFileSync('firestore.rules', 'utf8');
-          const dispatcher = fs.readFileSync('scripts/send_notifications.py', 'utf8');
           const required = [
             'coopresenha-1aee8.firebaseapp.com',
             '1:745350586091:web:d2b3e60bfecfe5ffa5a8ae',
@@ -55,6 +57,27 @@ jobs:
             console.error('Campos de configurações incompatíveis entre site e regras:', missingSettingsFields.join(', '));
             process.exit(1);
           }
+          const nativeFeatures = [
+            'Testar notificação',
+            'window.coopResenhaDesktop.notify',
+            'notifyIncomingDesktopMessage(incoming,room.id)'
+          ];
+          const missingNativeFeatures = nativeFeatures.filter(value => !html.includes(value));
+          if (missingNativeFeatures.length) {
+            console.error('Integração nativa incompleta:', missingNativeFeatures.join(', '));
+            process.exit(1);
+          }
+          const browserFeatures = [
+            'firebase-messaging-compat.js',
+            'firebase.messaging',
+            'Notification.requestPermission',
+            'new Notification('
+          ];
+          const remainingBrowserFeatures = browserFeatures.filter(value => html.includes(value));
+          if (remainingBrowserFeatures.length) {
+            console.error('Notificações de navegador ainda presentes:', remainingBrowserFeatures.join(', '));
+            process.exit(1);
+          }
           const moduleScript = html.match(/<script type="module">([\s\S]*?)<\/script>/);
           if (!moduleScript) {
             console.error('Script principal não encontrado.');
@@ -65,15 +88,9 @@ jobs:
             console.error('Erro de sintaxe no JavaScript principal:', error.message);
             process.exit(1);
           }
-          if (!dispatcher.includes('parts[0] == "groups"') || !dispatcher.includes('"smwcoopdx"')) {
-            console.error('O dispatcher de notificações não cobre os grupos públicos.');
-            process.exit(1);
-          }
           if (html.includes('cloudfunctions.net')) {
             console.error('O site ainda contém uma dependência de Cloud Functions.');
             process.exit(1);
           }
-          console.log('CoopResenha validado: arquivos, Firebase e estrutura encontrados.');
+          console.log('CoopResenha validado: Firebase, estrutura e notificações nativas encontrados.');
           NODE
-      - name: Verificar sintaxe do dispatcher Python
-        run: python -m py_compile scripts/send_notifications.py
