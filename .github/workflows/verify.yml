@@ -1,10 +1,10 @@
-name: Verificar CoopResenha
+name: Verificar CoopResenha EXE
 
 on:
   push:
-    branches: [main]
+    branches: [exe]
   pull_request:
-    branches: [main]
+    branches: [exe]
   workflow_dispatch:
 
 permissions:
@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   validate:
-    name: Validar site estático
+    name: Validar site e integração Electron
     runs-on: ubuntu-latest
     steps:
       - name: Baixar repositório
@@ -23,34 +23,63 @@ jobs:
           test -f index.html
           test -f firestore.rules
           test -f README.md
+          test -f files/main.js
+          test -f files/preload.js
+          test -f files/package.json
 
-      - name: Verificar configuração Firebase e estrutura do site
+      - name: Verificar compatibilidade Firebase e notificações nativas
         run: |
           node <<'NODE'
           const fs = require('fs');
           const html = fs.readFileSync('index.html', 'utf8');
           const rules = fs.readFileSync('firestore.rules', 'utf8');
+          const main = fs.readFileSync('files/main.js', 'utf8');
+          const preload = fs.readFileSync('files/preload.js', 'utf8');
+          const pkg = JSON.parse(fs.readFileSync('files/package.json', 'utf8'));
           const required = [
             'coopresenha-1aee8.firebaseapp.com',
             '1:745350586091:web:d2b3e60bfecfe5ffa5a8ae',
             'firebase-auth-compat.js',
             'firebase-firestore-compat.js',
-            'id="goLogin"',
-            'id="goRegister"',
-            'id="chatView"'
+            'desktopNotificationsEnabled',
+            'unreadStarting',
+            'unreadDesiredRoomIds',
+            'notifyIncomingDesktopMessage(incoming,room.id)'
           ];
           const missing = required.filter(value => !html.includes(value));
           if (missing.length) {
             console.error('Itens ausentes em index.html:', missing.join(', '));
             process.exit(1);
           }
-          if (!rules.includes('service cloud.firestore')) {
-            console.error('As regras do Firestore não foram encontradas.');
+          const settingsStart = rules.indexOf('match /userSettings/{userId}');
+          const settingsEnd = rules.indexOf('match /readStates/{stateId}', settingsStart);
+          const settings = rules.slice(settingsStart, settingsEnd);
+          if (settingsStart < 0 || settingsEnd < 0 ||
+              !settings.includes("hasAll(['theme', 'soundEnabled', 'updatedAt'])") ||
+              settings.includes('notificationsEnabled') ||
+              rules.includes('match /pushTokens/')) {
+            console.error('Regras do Firestore desatualizadas ou incompatíveis.');
             process.exit(1);
           }
-          if (html.includes('cloudfunctions.net')) {
-            console.error('O site ainda contém uma dependência de Cloud Functions.');
+          if (!main.includes('Notification.isSupported()') || !main.includes('notice.show()') ||
+              !preload.includes('contextBridge.exposeInMainWorld') ||
+              !preload.includes('ipcRenderer.invoke') ||
+              !pkg.devDependencies || !pkg.devDependencies.electron) {
+            console.error('Ponte de notificações do Electron incompleta.');
             process.exit(1);
           }
-          console.log('CoopResenha validado: arquivos, Firebase e estrutura encontrados.');
+          const browserFeatures = [
+            'firebase-messaging-compat.js',
+            'firebase.messaging',
+            'Notification.requestPermission',
+            'new Notification('
+          ];
+          if (browserFeatures.some(value => html.includes(value))) {
+            console.error('Notificações de navegador ainda presentes no site.');
+            process.exit(1);
+          }
+          const moduleScript = html.match(/<script type="module">([\s\S]*?)<\/script>/);
+          if (!moduleScript) throw new Error('Script principal não encontrado.');
+          new Function(moduleScript[1]);
+          console.log('CoopResenha EXE validado: Firebase, regras e ponte nativa.');
           NODE
