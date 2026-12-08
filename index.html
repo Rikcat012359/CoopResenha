@@ -176,6 +176,7 @@ input:focus{border-color:var(--profile-theme-3bb875,#463bb8);box-shadow:0 0 0 3p
 #featureModalRoot.sticker-picker-open .modal-card{display:flex;flex-direction:column;gap:8px;width:min(760px,96vw);height:min(700px,calc(100dvh - 32px));max-height:calc(100dvh - 32px);overflow:hidden;padding:clamp(10px,1.5vw,16px);animation:sticker-panel-in .28s cubic-bezier(.2,.75,.25,1) both}
 #featureModalRoot.sticker-picker-open #featureModalTitle{margin:0;font-size:18px}
 #featureModalRoot.sticker-picker-open #featureModalContent{display:flex;flex:1;flex-direction:column;gap:5px;min-height:0}
+#featureModalRoot.sticker-picker-open .sticker-size-info{flex:none;text-align:center;font-size:11px;line-height:1.3;color:var(--profile-theme-c7d8c8,#c7ccd8);font-variant-numeric:tabular-nums;white-space:nowrap}
 #featureModalRoot.sticker-picker-open .sticker-grid{flex:1;align-content:stretch;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:7px;margin:0;max-height:none;overflow:visible;padding:0}
 #featureModalRoot.sticker-picker-open .sticker-card{display:flex;min-width:0;min-height:0;padding:4px;border:1px solid var(--profile-theme-34533b,#343953);border-radius:13px;background:var(--profile-theme-1d3323,#1d1f33);animation:sticker-card-in .26s ease-out both}
 #featureModalRoot.sticker-picker-open .sticker-choice{display:flex;flex:1;width:100%;height:100%;min-height:0;align-items:center;justify-content:center;padding:0;border:0;border-radius:9px;background:transparent;transition:background .18s ease,transform .18s ease}
@@ -200,6 +201,7 @@ input:focus{border-color:var(--profile-theme-3bb875,#463bb8);box-shadow:0 0 0 3p
  #featureModalRoot.sticker-picker-open .modal-card{padding:8px;border-radius:14px;gap:5px}
  #featureModalRoot.sticker-picker-open #featureModalTitle{font-size:17px}
  #featureModalRoot.sticker-picker-open #featureModalContent{gap:4px}
+ #featureModalRoot.sticker-picker-open .sticker-size-info{font-size:10px}
  #featureModalRoot.sticker-picker-open .sticker-grid{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:5px;align-content:stretch}
  #featureModalRoot.sticker-picker-open .sticker-choice img{width:88%;height:88%}
  #featureModalRoot.sticker-picker-open .sticker-skeleton-image{width:88%;height:88%}
@@ -1072,12 +1074,13 @@ async function openStickerPicker(){
   openFeatureModal("Escolha uma imagem");
   featureModalRoot.classList.add("sticker-picker-open");
   const grid=document.createElement("div");grid.className="sticker-grid";
+  const sizeInfo=document.createElement("div");sizeInfo.className="sticker-size-info";sizeInfo.setAttribute("aria-live","polite");sizeInfo.textContent="Dimensão da miniatura: calculando...";
   const pagination=document.createElement("div");pagination.className="sticker-pagination";
   const previous=document.createElement("button");previous.type="button";previous.className="secondary";previous.textContent="← Voltar";
   const pageLabel=document.createElement("span");pageLabel.className="sticker-page-label";
   const next=document.createElement("button");next.type="button";next.textContent="Avançar →";
   pagination.append(previous,pageLabel,next);
-  featureModalContent.append(grid,pagination);
+  featureModalContent.append(grid,sizeInfo,pagination);
   const pageSize=window.matchMedia("(max-width:520px)").matches?9:12;
   let currentPage=0,loading=false,recentDocs=[],libraryDocs=[],libraryIds=new Set(),libraryCursor=null,libraryHasMore=true;
   grid.setAttribute("aria-busy","true");renderStickerSkeletons();
@@ -1112,7 +1115,7 @@ async function openStickerPicker(){
   }
   async function loadStickerPage(page){
     if(loading)return;
-    loading=true;grid.setAttribute("aria-busy","true");previous.disabled=true;next.disabled=true;renderStickerSkeletons();
+    loading=true;grid.setAttribute("aria-busy","true");previous.disabled=true;next.disabled=true;sizeInfo.textContent="Dimensão da miniatura: calculando...";renderStickerSkeletons();
     try{
       const end=(page+1)*pageSize;
       const requiredLibrary=Math.max(0,end+1-recentDocs.length);
@@ -1131,6 +1134,13 @@ async function openStickerPicker(){
         card.style.animationDelay=Math.min(index*24,240)+"ms";
         grid.appendChild(card);
       });
+      const sampleImage=grid.querySelector(".sticker-choice img");
+      if(sampleImage){
+        requestAnimationFrame(()=>{
+          const width=sampleImage.offsetWidth,height=sampleImage.offsetHeight;
+          sizeInfo.textContent=width&&height?"Tamanho exibido por GIF: X: "+width+" px · Y: "+height+" px":"Tamanho exibido por GIF: indisponível";
+        });
+      }else sizeInfo.textContent="Tamanho exibido por GIF: indisponível";
       grid.setAttribute("aria-busy","false");
       pageLabel.textContent="Página "+(page+1)+" · "+docs.length+" imagens";
       previous.disabled=page===0;
