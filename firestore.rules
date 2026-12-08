@@ -164,6 +164,50 @@ service cloud.firestore {
     }
 
 
+    match /notifications/{notificationId} {
+      allow get, list: if activeUser() && resource.data.toUid == request.auth.uid;
+      allow create: if activeUser()
+        && request.resource.data.keys().hasOnly(['toUid', 'fromUid', 'fromUsername', 'roomId', 'messageId', 'preview', 'read', 'createdAt'])
+        && request.resource.data.keys().hasAll(['toUid', 'fromUid', 'fromUsername', 'roomId', 'messageId', 'preview', 'read', 'createdAt'])
+        && request.resource.data.toUid is string
+        && request.resource.data.toUid != request.auth.uid
+        && exists(/databases/$(database)/documents/profiles/$(request.resource.data.toUid))
+        && request.resource.data.fromUid == request.auth.uid
+        && request.resource.data.fromUsername == get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.username
+        && request.resource.data.roomId is string
+        && request.resource.data.roomId.size() <= 100
+        && request.resource.data.messageId is string
+        && request.resource.data.messageId.size() <= 100
+        && notificationId == request.resource.data.messageId + '_' + request.resource.data.toUid
+        && request.resource.data.preview is string
+        && request.resource.data.preview.size() <= 160
+        && request.resource.data.read == false
+        && request.resource.data.createdAt == request.time
+        && (
+          (
+            request.resource.data.roomId == 'general'
+            && getAfter(/databases/$(database)/documents/messages/$(request.resource.data.messageId)).data.uid == request.auth.uid
+          )
+          || (
+            request.resource.data.roomId in ['mods', 'smwcoopdx']
+            && getAfter(/databases/$(database)/documents/groups/$(request.resource.data.roomId)/messages/$(request.resource.data.messageId)).data.uid == request.auth.uid
+          )
+          || (
+            !(request.resource.data.roomId in ['general', 'mods', 'smwcoopdx'])
+            && isConversationParticipant(request.resource.data.roomId)
+            && request.resource.data.toUid in get(/databases/$(database)/documents/conversations/$(request.resource.data.roomId)).data.participants
+            && getAfter(/databases/$(database)/documents/conversations/$(request.resource.data.roomId)/messages/$(request.resource.data.messageId)).data.uid == request.auth.uid
+          )
+        );
+      allow update: if activeUser()
+        && resource.data.toUid == request.auth.uid
+        && resource.data.read == false
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read', 'readAt'])
+        && request.resource.data.read == true
+        && request.resource.data.readAt == request.time;
+      allow delete: if activeUser() && resource.data.toUid == request.auth.uid;
+    }
+
     match /userSettings/{userId} {
       allow read: if activeUser() && request.auth.uid == userId;
       allow create, update: if activeUser()
