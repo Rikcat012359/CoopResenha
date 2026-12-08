@@ -182,7 +182,7 @@ input:focus{border-color:var(--profile-theme-3bb875,#463bb8);box-shadow:0 0 0 3p
 #featureModalRoot.sticker-picker-open .sticker-grid{flex:1;align-content:start;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;margin-top:2px;max-height:none;overflow:visible;padding:0}
 #featureModalRoot.sticker-picker-open .sticker-card{gap:5px;padding:6px;animation:sticker-card-in .26s ease-out both}
 #featureModalRoot.sticker-picker-open .sticker-choice{padding:2px}
-#featureModalRoot.sticker-picker-open .sticker-choice img{height:clamp(72px,11dvh,112px);opacity:.72;transition:opacity .2s ease}
+#featureModalRoot.sticker-picker-open .sticker-choice img{height:clamp(100px,14dvh,150px);opacity:.72;transition:opacity .2s ease}
 #featureModalRoot.sticker-picker-open .sticker-choice img.is-loaded{opacity:1}
 #featureModalRoot.sticker-picker-open .sticker-card-actions{gap:5px}
 #featureModalRoot.sticker-picker-open .sticker-card-actions button{padding:6px 5px!important;font-size:11px!important}
@@ -190,14 +190,15 @@ input:focus{border-color:var(--profile-theme-3bb875,#463bb8);box-shadow:0 0 0 3p
 #featureModalRoot.sticker-picker-open .sticker-pagination button{padding:9px 13px;font-size:12px}
 #featureModalRoot.sticker-picker-open .modal-actions{margin-top:2px;flex:none}
 #featureModalRoot.sticker-picker-open .sticker-skeleton{min-width:0;padding:6px;border:1px solid var(--profile-theme-34533b,#343953);border-radius:12px;background:var(--profile-theme-1d3323,#1d1f33)}
-#featureModalRoot.sticker-picker-open .sticker-skeleton-image{height:clamp(72px,11dvh,112px);border-radius:8px;background:linear-gradient(100deg,var(--profile-theme-263f2b,#262a43) 20%,var(--profile-theme-34533b,#343953) 40%,var(--profile-theme-263f2b,#262a43) 60%);background-size:200% 100%;animation:sticker-shimmer 1.25s ease-in-out infinite}
+#featureModalRoot.sticker-picker-open .sticker-skeleton-image{height:clamp(100px,14dvh,150px);border-radius:8px;background:linear-gradient(100deg,var(--profile-theme-263f2b,#262a43) 20%,var(--profile-theme-34533b,#343953) 40%,var(--profile-theme-263f2b,#262a43) 60%);background-size:200% 100%;animation:sticker-shimmer 1.25s ease-in-out infinite}
 #featureModalRoot.sticker-picker-open .sticker-skeleton-actions{height:25px;margin-top:7px;border-radius:7px;background:linear-gradient(100deg,var(--profile-theme-263f2b,#262a43) 20%,var(--profile-theme-34533b,#343953) 40%,var(--profile-theme-263f2b,#262a43) 60%);background-size:200% 100%;animation:sticker-shimmer 1.25s ease-in-out infinite}
 @keyframes sticker-shimmer{to{background-position:-200% 0}}
 @keyframes sticker-panel-in{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
 @keyframes sticker-card-in{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:760px){
  #featureModalRoot.sticker-picker-open .sticker-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
- #featureModalRoot.sticker-picker-open .sticker-choice img{height:clamp(64px,9dvh,92px)}
+ #featureModalRoot.sticker-picker-open .sticker-choice img{height:clamp(88px,13dvh,128px)}
+ #featureModalRoot.sticker-picker-open .sticker-skeleton-image{height:clamp(88px,13dvh,128px)}
 }
 @media(max-width:520px){
  #featureModalRoot.sticker-picker-open .modal-card{padding:11px;border-radius:16px;gap:7px}
@@ -206,7 +207,8 @@ input:focus{border-color:var(--profile-theme-3bb875,#463bb8);box-shadow:0 0 0 3p
  #featureModalRoot.sticker-picker-open .sticker-filter-bar{gap:5px}
  #featureModalRoot.sticker-picker-open .sticker-filter-btn{padding:7px 9px!important;font-size:10px!important}
  #featureModalRoot.sticker-picker-open .sticker-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
- #featureModalRoot.sticker-picker-open .sticker-choice img{height:clamp(52px,8dvh,74px)}
+ #featureModalRoot.sticker-picker-open .sticker-choice img{height:clamp(76px,12dvh,104px)}
+ #featureModalRoot.sticker-picker-open .sticker-skeleton-image{height:clamp(76px,12dvh,104px)}
  #featureModalRoot.sticker-picker-open .sticker-card-actions button{padding:5px 3px!important;font-size:10px!important}
  #featureModalRoot.sticker-picker-open .modal-actions{margin-top:0}
 }
@@ -1036,11 +1038,7 @@ async function openStickerPicker(){
   const filters=[
     {id:"all",label:"Todas"},
     {id:"recent",label:"Recentes"},
-    {id:"favorites",label:"Favoritos"},
-    {id:"gif",label:"GIF"},
-    {id:"png",label:"PNG"},
-    {id:"jpeg",label:"JPG/JPEG"},
-    {id:"webp",label:"WebP"}
+    {id:"favorites",label:"Favoritos"}
   ];
   function resetLibraryCache(){
     libraryDocs=[];libraryIds=new Set();libraryCursor=null;libraryHasMore=true;
