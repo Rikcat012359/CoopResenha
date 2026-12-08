@@ -658,7 +658,13 @@ function listenMentionNotifications(){
     if(firstSnapshot){
       firstSnapshot=false;
       const unread=mentionNotifications.filter(item=>!item.data.read);
-      unread.filter(item=>isMentionRoomVisible(item.data.roomId)).forEach(markMentionNotificationRead);
+      const inCurrentRoom=unread.filter(item=>isMentionRoomVisible(item.data.roomId));
+      if(inCurrentRoom.length){
+        const latest=inCurrentRoom[0];
+        pendingMentionJump={roomId:latest.data.roomId,messageId:latest.data.messageId};
+        scrollToPendingMention();
+        inCurrentRoom.forEach(markMentionNotificationRead);
+      }
       const pending=unread.find(item=>!isMentionRoomVisible(item.data.roomId));
       if(pending)showMentionToast(pending);
       return;
