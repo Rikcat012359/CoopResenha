@@ -56,9 +56,9 @@ service cloud.firestore {
       && data.attachment.type.size() <= 150
           && data.attachment.size is int
           && data.attachment.size > 0
-          && data.attachment.size <= 512000
+          && data.attachment.size <= 780000
           && data.attachment.data is string
-          && data.attachment.data.size() <= 700000
+          && data.attachment.data.size() <= 1040000
         ));
     }
 
@@ -73,10 +73,10 @@ service cloud.firestore {
         && request.resource.data.type in ['image/png', 'image/jpeg', 'image/webp', 'image/gif']
         && request.resource.data.size is int
         && request.resource.data.size > 0
-        && request.resource.data.size <= 512000
+        && request.resource.data.size <= 780000
         && request.resource.data.data is string
         && request.resource.data.data.size() >= 1
-        && request.resource.data.data.size() <= 700000
+        && request.resource.data.data.size() <= 1040000
         && request.resource.data.createdBy == request.auth.uid
         && request.resource.data.createdAt == request.time;
       allow update: if false;
