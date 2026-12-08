@@ -503,7 +503,7 @@ function addFeaturePerson(host,uid,p,moderation){
 }
 function getMentionToken(input){
   const caret=typeof input.selectionStart==="number"?input.selectionStart:input.value.length;
-  const before=input.value.slice(0,caret),match=/(^|[\\s([{,;:])@([a-zA-Z0-9_]*)$/.exec(before);
+  const before=input.value.slice(0,caret),match=/(^|[\s([{,;:])@([a-zA-Z0-9_]*)$/.exec(before);
   if(!match)return null;
   return{start:before.length-match[0].length+match[1].length,end:caret,query:match[2]};
 }
