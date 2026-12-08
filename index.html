@@ -66,9 +66,11 @@ input:focus{border-color:var(--profile-theme-3bb875,#463bb8);box-shadow:0 0 0 3p
 .attachment-preview img{max-width:min(240px,100%);max-height:190px;object-fit:contain;border-radius:10px;border:1px solid var(--profile-theme-3b5a43,#3b3f5a)}
 .attachment-preview a{color:var(--profile-theme-9de3b6,#9d9ee3);font-size:13px;text-decoration:underline;overflow-wrap:anywhere}
 .audio-attachment{display:flex;flex-direction:column;justify-content:space-between;gap:8px;width:375px;height:200px;max-width:100%;overflow:hidden;padding:14px 16px;border:1px solid var(--profile-theme-3b5a43,#3b3f5a);border-radius:14px;background:var(--profile-theme-12231a,#141223)}
-.audio-attachment-heading{display:flex;align-items:center;gap:12px;min-width:0}
-.audio-attachment-icon{display:grid;place-items:center;width:42px;height:42px;flex:none;border-radius:10px;background:var(--profile-theme-2b4933,#2b2e49);color:var(--profile-theme-b9ebca,#b9bbeb);font-size:23px;font-weight:900}
-.audio-attachment-name{min-width:0;overflow-wrap:anywhere;color:var(--profile-theme-e7f1e7,#e7ebf1);font-size:14px;font-weight:700}
+.audio-attachment-heading{display:flex;align-items:center;gap:14px;min-width:0}
+.audio-attachment-icon{display:grid;place-items:center;width:48px;height:48px;flex:none;border-radius:10px;background:var(--profile-theme-2b4933,#2b2e49);color:var(--profile-theme-b9ebca,#b9bbeb);font-size:26px;font-weight:900}
+.audio-attachment-details{display:flex;flex-direction:column;justify-content:center;gap:3px;min-width:0}
+.audio-attachment-name{min-width:0;overflow-wrap:anywhere;color:var(--profile-theme-e7f1e7,#e7ebf1);font-size:16px;font-weight:700;line-height:1.25}
+.audio-attachment-description{color:var(--profile-theme-c7d8c8,#c7ccd8);font-size:12px;line-height:1.3;overflow-wrap:anywhere}
 .audio-player{display:block;width:100%;max-width:100%;height:80px;flex:none}
 .role-badge{display:inline-block;margin-left:5px;padding:4px 7px;border-radius:7px;background:var(--profile-theme-286344,#2e2863);color:var(--profile-theme-fff,#fff);font-size:10px;font-weight:800;vertical-align:middle}
 .message-menu{position:fixed;z-index:20;background:var(--profile-theme-1b3021,#1b1d30);border:1px solid var(--profile-theme-3b5a43,#3b3f5a);border-radius:12px;padding:6px;box-shadow:0 12px 36px var(--profile-theme-0009,#0009);min-width:190px}
@@ -1517,7 +1519,13 @@ function renderMessageDocs(docs){
          const playerCard=document.createElement("div");playerCard.className="audio-attachment";
          const heading=document.createElement("div");heading.className="audio-attachment-heading";
          const icon=document.createElement("span");icon.className="audio-attachment-icon";icon.setAttribute("aria-hidden","true");icon.textContent="♫";
-         const label=document.createElement("span");label.className="audio-attachment-name";label.textContent=fileName;heading.append(icon,label);
+         const details=document.createElement("div");details.className="audio-attachment-details";
+         const label=document.createElement("span");label.className="audio-attachment-name";label.textContent=fileName;
+         const description=document.createElement("span");description.className="audio-attachment-description";
+         const audioFormat=(fileName.includes(".")?fileName.split(".").pop():audioInfo.mime.split("/").pop()).toUpperCase();
+         const fileSize=Number(d.attachment.size)||0;
+         description.textContent=["Áudio "+audioFormat,fileSize?Math.max(1,Math.round(fileSize/1024))+" KB":""].filter(Boolean).join(" · ");
+         details.append(label,description);heading.append(icon,details);
          const player=document.createElement("audio");player.className="audio-player";player.controls=true;player.preload="none";player.src=url;player.setAttribute("aria-label","Reproduzir "+fileName);
          player.addEventListener("play",()=>{document.querySelectorAll(".audio-player").forEach(other=>{if(other!==player)other.pause()})});
          playerCard.append(heading,player);att.appendChild(playerCard);
