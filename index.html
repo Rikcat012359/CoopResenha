@@ -54,6 +54,7 @@ input:focus{border-color:var(--profile-theme-3bb875,#463bb8);box-shadow:0 0 0 3p
 .messages{flex:1;overflow:auto;padding:22px;display:flex;flex-direction:column;gap:14px;scroll-behavior:smooth}
 .msg{max-width:min(78%,620px);align-self:flex-start;background:var(--profile-theme-1c3826,#1c1d38);border:1px solid var(--profile-theme-315039,#313550);padding:12px 15px;border-radius:5px 15px 15px 15px;overflow-wrap:anywhere;line-height:1.45}
 .msg.mine{align-self:flex-end;background:var(--profile-theme-28543c,#2b2854);border-color:var(--profile-theme-3b8058,#3e3b80);border-radius:15px 5px 15px 15px}
+.msg:has(.audio-attachment){max-width:min(96%,1040px)}
 .who{font-size:12px;color:var(--profile-theme-a1e5ba,#a1a2e5);font-weight:800;margin-bottom:5px}
 .when{font-size:10px;color:var(--profile-theme-a9bbaa,#a9afbb);margin-top:7px;text-align:right}
 .composer{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:15px 18px;border-top:1px solid var(--profile-theme-2c4934,#2c2f49);background:var(--profile-theme-101f16,#10101f)}
@@ -64,7 +65,7 @@ input:focus{border-color:var(--profile-theme-3bb875,#463bb8);box-shadow:0 0 0 3p
 .attachment-preview{margin-top:8px;display:grid;gap:6px}
 .attachment-preview img{max-width:min(240px,100%);max-height:190px;object-fit:contain;border-radius:10px;border:1px solid var(--profile-theme-3b5a43,#3b3f5a)}
 .attachment-preview a{color:var(--profile-theme-9de3b6,#9d9ee3);font-size:13px;text-decoration:underline;overflow-wrap:anywhere}
-.audio-attachment{display:flex;flex-direction:column;justify-content:space-between;gap:8px;width:min(510px,100%);height:208px;max-width:100%;padding:14px 16px;border:1px solid var(--profile-theme-3b5a43,#3b3f5a);border-radius:14px;background:var(--profile-theme-12231a,#141223)}
+.audio-attachment{display:flex;flex-direction:column;justify-content:space-between;gap:8px;width:min(1020px,100%);height:206px;max-width:100%;padding:14px 16px;border:1px solid var(--profile-theme-3b5a43,#3b3f5a);border-radius:14px;background:var(--profile-theme-12231a,#141223)}
 .audio-attachment-heading{display:flex;align-items:center;gap:12px;min-width:0}
 .audio-attachment-icon{display:grid;place-items:center;width:42px;height:42px;flex:none;border-radius:10px;background:var(--profile-theme-2b4933,#2b2e49);color:var(--profile-theme-b9ebca,#b9bbeb);font-size:23px;font-weight:900}
 .audio-attachment-name{min-width:0;overflow-wrap:anywhere;color:var(--profile-theme-e7f1e7,#e7ebf1);font-size:14px;font-weight:700}
