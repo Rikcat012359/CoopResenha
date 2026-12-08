@@ -906,7 +906,7 @@ function selectStickerForSending(sticker,stickerId){
 async function openStickerPicker(){
   if(!auth.currentUser)return;
   openFeatureModal("GIF · Figurinhas PNG");
-  const note=document.createElement("p");note.className="hint";note.textContent="Selecione uma imagem para anexá-la à mensagem. Ela só será enviada quando você apertar Enviar. As imagens usadas recentemente aparecem primeiro na biblioteca.";
+  const note=document.createElement("p");note.className="hint";note.textContent="Selecione uma imagem para anexá-la à mensagem. Ela só será enviada quando você apertar Enviar. Use os botões para alternar entre seções da biblioteca.";
   const grid=document.createElement("div");grid.className="sticker-grid feature-scroll";
   const pagination=document.createElement("div");pagination.className="sticker-pagination";
   const previous=document.createElement("button");previous.type="button";previous.className="secondary";previous.textContent="← Anterior";
