@@ -816,7 +816,7 @@ async function refreshStickerManagerList(host){
 async function openStickerManager(){
   if(!isModerator(auth.currentUser))return;
   openFeatureModal("Anexar arquivos · Biblioteca GIF");
-  const note=document.createElement("p");note.className="hint";note.textContent="Adicione imagens PNG, JPG/JPEG, WebP ou GIF para todos os usuários selecionarem no botão GIF do chat. GIFs animados mantêm a animação. Limite: 500 KB por imagem.";
+  const note=document.createElement("p");note.className="hint";note.textContent="Adicione imagens PNG, JPG/JPEG, WebP ou GIF para todos os usuários selecionarem no botão GIF do chat. GIFs animados mantêm a animação. Limite: 700 KB por imagem.";
   const controls=document.createElement("div");controls.className="feature-actions";
   const choose=document.createElement("button");choose.type="button";choose.textContent="Selecionar imagens";
   const input=document.createElement("input");input.type="file";input.accept="image/png,image/jpeg,image/webp,image/gif,.jpg,.jpeg,.png,.webp,.gif";input.multiple=true;input.className="hidden";
@@ -829,7 +829,7 @@ async function openStickerManager(){
     choose.disabled=true;let uploaded=0;const failures=[];
     for(const file of files){
       try{
-        if(file.size<1||file.size>500*1024)throw new Error("limite de 500 KB excedido");
+        if(file.size<1||file.size>700*1024)throw new Error("limite de 700 KB excedido");
         const ext=(file.name.split(".").pop()||"").toLowerCase();
         const extensions={png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",webp:"image/webp",gif:"image/gif"};
         const allowedTypes=["image/png","image/jpeg","image/webp","image/gif"];
