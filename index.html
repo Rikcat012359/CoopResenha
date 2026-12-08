@@ -955,7 +955,7 @@ async function refreshStickerManagerList(host){
 async function openStickerManager(){
   if(!isModerator(auth.currentUser))return;
   openFeatureModal("Anexar arquivos · Biblioteca GIF");
-  const note=document.createElement("p");note.className="hint";note.textContent="Adicione imagens PNG, JPG/JPEG, WebP ou GIF para todos os usuários selecionarem no botão GIF do chat. GIFs animados mantêm a animação. Limite: 500 KB por imagem.";
+  const note=document.createElement("p");note.className="hint";note.textContent="Adicione imagens PNG, JPG/JPEG, WebP ou GIF para todos os usuários selecionarem no botão GIF do chat. GIFs animados mantêm a animação. Limite: 780 KB por imagem.";
   const controls=document.createElement("div");controls.className="feature-actions";
   const choose=document.createElement("button");choose.type="button";choose.textContent="Selecionar imagens";
   const input=document.createElement("input");input.type="file";input.accept="image/png,image/jpeg,image/webp,image/gif,.jpg,.jpeg,.png,.webp,.gif";input.multiple=true;input.className="hidden";
@@ -968,7 +968,7 @@ async function openStickerManager(){
     choose.disabled=true;let uploaded=0;const failures=[];
     for(const file of files){
       try{
-        if(file.size<1||file.size>500*1024)throw new Error("limite de 500 KB excedido");
+        if(file.size<1||file.size>780000)throw new Error("limite de 780 KB excedido");
         const ext=(file.name.split(".").pop()||"").toLowerCase();
         const extensions={png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",webp:"image/webp",gif:"image/gif"};
         const allowedTypes=["image/png","image/jpeg","image/webp","image/gif"];
@@ -1841,7 +1841,7 @@ function getAudioAttachmentInfo(attachment){
 let pendingAttachment=null;
 $("attachBtn").onclick=()=>$("fileInput").click();
 $("gifBtn").onclick=openStickerPicker;
-$("fileInput").addEventListener("change",()=>{const file=$("fileInput").files[0];if(!file){pendingAttachment=null;$("attachmentPreview").classList.add("hidden");return}const audioInfo=getAudioAttachmentInfo(file),maxSize=audioInfo.isAudio?512000:700*1024;if(file.size<1||file.size>maxSize){alert(audioInfo.isAudio?"O limite para arquivos de áudio é 500 KB (512.000 bytes).":"O limite por anexo é 700 KB.");$("fileInput").value="";return}pendingAttachment=file;$("attachmentPreview").textContent=(audioInfo.isAudio?"Áudio selecionado: ":"Anexo selecionado: ")+file.name+" ("+Math.ceil(file.size/1024)+" KB)";$("attachmentPreview").classList.remove("hidden")});
+$("fileInput").addEventListener("change",()=>{const file=$("fileInput").files[0];if(!file){pendingAttachment=null;$("attachmentPreview").classList.add("hidden");return}const audioInfo=getAudioAttachmentInfo(file),maxSize=780000;if(file.size<1||file.size>maxSize){alert(audioInfo.isAudio?"O limite por anexo é 780 KB (780.000 bytes).":"O limite por anexo é 780 KB (780.000 bytes).");$("fileInput").value="";return}pendingAttachment=file;$("attachmentPreview").textContent=(audioInfo.isAudio?"Áudio selecionado: ":"Anexo selecionado: ")+file.name+" ("+Math.ceil(file.size/1024)+" KB)";$("attachmentPreview").classList.remove("hidden")});
 mentionSuggestionBox=document.createElement("div");mentionSuggestionBox.id="mentionSuggestions";mentionSuggestionBox.className="mention-suggestions hidden";$("sendForm").appendChild(mentionSuggestionBox);
 $("message").addEventListener("input",()=>{publishTyping();renderMentionSuggestions()});
 $("message").addEventListener("keydown",handleMentionKeydown);
