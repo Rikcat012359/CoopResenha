@@ -172,36 +172,36 @@ input:focus{border-color:var(--profile-theme-3bb875,#463bb8);box-shadow:0 0 0 3p
 .feature-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 #featureModalRoot .modal-card{width:min(560px,100%)}
 #featureModalRoot .feature-scroll{max-height:58dvh;overflow:auto;padding-right:3px}
-#featureModalRoot.sticker-picker-open{padding:10px}
-#featureModalRoot.sticker-picker-open .modal-card{display:flex;flex-direction:column;gap:8px;width:min(960px,100%);height:min(920px,calc(100dvh - 16px));max-height:calc(100dvh - 16px);overflow:hidden;padding:clamp(12px,2vw,20px);animation:sticker-panel-in .28s ease-out both}
-#featureModalRoot.sticker-picker-open #featureModalTitle{margin:0;font-size:21px}
+#featureModalRoot.sticker-picker-open{padding:8px}
+#featureModalRoot.sticker-picker-open .modal-card{display:flex;flex-direction:column;gap:8px;width:min(760px,96vw);height:min(700px,calc(100dvh - 32px));max-height:calc(100dvh - 32px);overflow:hidden;padding:clamp(10px,1.5vw,16px);animation:sticker-panel-in .28s cubic-bezier(.2,.75,.25,1) both}
+#featureModalRoot.sticker-picker-open #featureModalTitle{margin:0;font-size:18px}
 #featureModalRoot.sticker-picker-open #featureModalContent{display:flex;flex:1;flex-direction:column;gap:5px;min-height:0}
-#featureModalRoot.sticker-picker-open .sticker-grid{flex:1;align-content:space-evenly;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:0;max-height:none;overflow:visible;padding:0}
-#featureModalRoot.sticker-picker-open .sticker-card{display:flex;min-width:0;min-height:0;padding:5px;border:1px solid var(--profile-theme-34533b,#343953);border-radius:13px;background:var(--profile-theme-1d3323,#1d1f33);animation:sticker-card-in .26s ease-out both}
+#featureModalRoot.sticker-picker-open .sticker-grid{flex:1;align-content:space-evenly;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:0;max-height:none;overflow:visible;padding:0}
+#featureModalRoot.sticker-picker-open .sticker-card{display:flex;min-width:0;min-height:0;padding:4px;border:1px solid var(--profile-theme-34533b,#343953);border-radius:13px;background:var(--profile-theme-1d3323,#1d1f33);animation:sticker-card-in .26s ease-out both}
 #featureModalRoot.sticker-picker-open .sticker-choice{display:flex;width:100%;height:100%;min-height:0;align-items:center;justify-content:center;padding:0;border:0;border-radius:9px;background:transparent;transition:background .18s ease,transform .18s ease}
 #featureModalRoot.sticker-picker-open .sticker-choice:hover{background:var(--profile-theme-2b4933,#2b304b);transform:scale(1.025)}
-#featureModalRoot.sticker-picker-open .sticker-choice img{display:block;width:100%;height:clamp(145px,19dvh,205px);object-fit:contain;border-radius:8px;opacity:.72;transition:opacity .2s ease}
+#featureModalRoot.sticker-picker-open .sticker-choice img{display:block;width:100%;height:clamp(105px,15dvh,155px);object-fit:contain;border-radius:8px;opacity:.72;transition:opacity .2s ease}
 #featureModalRoot.sticker-picker-open .sticker-choice img.is-loaded{opacity:1}
 #featureModalRoot.sticker-picker-open .sticker-pagination{margin-top:1px;flex:none}
-#featureModalRoot.sticker-picker-open .sticker-pagination button{padding:9px 13px;font-size:12px}
+#featureModalRoot.sticker-picker-open .sticker-pagination button{padding:7px 10px;font-size:11px}
 #featureModalRoot.sticker-picker-open .modal-actions{margin-top:1px;flex:none}
 #featureModalRoot.sticker-picker-open .sticker-skeleton{min-width:0;min-height:0;padding:5px;border:1px solid var(--profile-theme-34533b,#343953);border-radius:13px;background:var(--profile-theme-1d3323,#1d1f33)}
-#featureModalRoot.sticker-picker-open .sticker-skeleton-image{height:clamp(145px,19dvh,205px);border-radius:8px;background:linear-gradient(100deg,var(--profile-theme-263f2b,#262a43) 20%,var(--profile-theme-34533b,#343953) 40%,var(--profile-theme-263f2b,#262a43) 60%);background-size:200% 100%;animation:sticker-shimmer 1.25s ease-in-out infinite}
+#featureModalRoot.sticker-picker-open .sticker-skeleton-image{height:clamp(105px,15dvh,155px);border-radius:8px;background:linear-gradient(100deg,var(--profile-theme-263f2b,#262a43) 20%,var(--profile-theme-34533b,#343953) 40%,var(--profile-theme-263f2b,#262a43) 60%);background-size:200% 100%;animation:sticker-shimmer 1.25s ease-in-out infinite}
 @keyframes sticker-shimmer{to{background-position:-200% 0}}
 @keyframes sticker-panel-in{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
 @keyframes sticker-card-in{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:760px){
- #featureModalRoot.sticker-picker-open .sticker-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
- #featureModalRoot.sticker-picker-open .sticker-choice img{height:clamp(115px,17dvh,165px)}
- #featureModalRoot.sticker-picker-open .sticker-skeleton-image{height:clamp(115px,17dvh,165px)}
+ #featureModalRoot.sticker-picker-open .sticker-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+ #featureModalRoot.sticker-picker-open .sticker-choice img{height:clamp(95px,13dvh,135px)}
+ #featureModalRoot.sticker-picker-open .sticker-skeleton-image{height:clamp(95px,13dvh,135px)}
 }
 @media(max-width:520px){
- #featureModalRoot.sticker-picker-open .modal-card{padding:10px;border-radius:16px;gap:6px}
- #featureModalRoot.sticker-picker-open #featureModalTitle{font-size:19px}
+ #featureModalRoot.sticker-picker-open .modal-card{padding:8px;border-radius:14px;gap:5px}
+ #featureModalRoot.sticker-picker-open #featureModalTitle{font-size:17px}
  #featureModalRoot.sticker-picker-open #featureModalContent{gap:4px}
  #featureModalRoot.sticker-picker-open .sticker-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;align-content:space-evenly}
- #featureModalRoot.sticker-picker-open .sticker-choice img{height:clamp(92px,15dvh,132px)}
- #featureModalRoot.sticker-picker-open .sticker-skeleton-image{height:clamp(92px,15dvh,132px)}
+ #featureModalRoot.sticker-picker-open .sticker-choice img{height:clamp(78px,12dvh,112px)}
+ #featureModalRoot.sticker-picker-open .sticker-skeleton-image{height:clamp(78px,12dvh,112px)}
  #featureModalRoot.sticker-picker-open .modal-actions{margin-top:0}
 }
 @media(prefers-reduced-motion:reduce){
@@ -352,76 +352,76 @@ body.light #privateNav .private-row .private-remove:hover{background:#f8dfe5;col
 .mention-target{outline:2px solid var(--profile-theme-80dca7,#8480dc);outline-offset:3px;box-shadow:0 0 0 5px var(--profile-theme-248c5722,#30248c22)}
 @media(max-width:640px){.mention-suggestions{left:5px;right:5px;max-height:38vh}.mention-toast{right:10px;bottom:10px;width:calc(100vw - 20px)}}
 
-/* Animações gerais do CoopResenha */
-button,.tools-trigger,.msg-person,.avatar,.brand-mark,.nav-item,.menu-action,.mention-suggestion,a,.file-card,.feature-row,.pin-item,.message-more,.private-remove,.sticker-choice{
-  transition:background-color .22s ease,border-color .22s ease,color .22s ease,box-shadow .22s ease,transform .22s ease,opacity .22s ease,filter .22s ease;
+/* Sistema unificado de animações do CoopResenha */
+:where(button,a,summary,input,textarea,select,[role="button"],.tools-trigger,.msg-person,.avatar,.brand-mark,.nav-item,.menu-action,.mention-suggestion,.file-card,.feature-row,.pin-item,.message-more,.private-remove,.sticker-card,.sticker-choice,.profile-preview,.status-dot,.badge-count,.role-badge){
+  transition:background-color .22s ease,border-color .22s ease,color .22s ease,box-shadow .22s ease,transform .22s cubic-bezier(.2,.75,.25,1),opacity .22s ease,filter .22s ease;
 }
-button{transition:background .22s ease,background-color .22s ease,color .22s ease,border-color .22s ease,transform .22s cubic-bezier(.2,.75,.25,1),box-shadow .22s ease,opacity .22s ease,filter .22s ease}
-:where(button,.tools-trigger,.msg-person,.nav-item,.message-more,.menu-action,.mention-suggestion,.private-remove,.feature-row,.pin-item,.file-card,.sticker-choice){
+:where(button,a,summary,.tools-trigger,.msg-person,.nav-item,.menu-action,.mention-suggestion,.file-card,.feature-row,.pin-item,.message-more,.private-remove,.sticker-card,.sticker-choice){
   position:relative;
 }
-:where(button,.tools-trigger,.msg-person,.nav-item,.message-more,.menu-action,.mention-suggestion,.private-remove,.feature-row,.pin-item,.file-card,.sticker-choice)::after{
+:where(button,a,summary,.tools-trigger,.msg-person,.nav-item,.menu-action,.mention-suggestion,.file-card,.feature-row,.pin-item,.message-more,.private-remove,.sticker-card,.sticker-choice)::after{
   content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
   background:rgba(255,255,255,.075);opacity:0;transition:opacity .22s ease;
 }
 @media(hover:hover){
-  :where(button,.tools-trigger,.msg-person,.nav-item,.message-more,.menu-action,.mention-suggestion,.private-remove,.feature-row,.pin-item,.file-card,.sticker-choice):hover::after{opacity:1}
-}
-body.light :where(button,.tools-trigger,.msg-person,.nav-item,.message-more,.menu-action,.mention-suggestion,.private-remove,.feature-row,.pin-item,.file-card,.sticker-choice)::after{
-  background:rgba(0,0,0,.045);
-}
-input,textarea,select{transition:border-color .18s ease,box-shadow .18s ease,background-color .18s ease}
-.panel,.sidebar,.chat-main,.chathead,.composer,.modal-card,.tools-menu{
-  transition:background-color .2s ease,border-color .2s ease,box-shadow .2s ease;
-}
-@media(hover:hover){
-  button:not(:disabled):not(.sticker-choice):hover{transform:translateY(-1px);box-shadow:0 5px 14px #0002}
-  button:not(:disabled):active{transform:scale(.975);box-shadow:none}
+  :where(button,a,summary,.tools-trigger,.msg-person,.nav-item,.menu-action,.mention-suggestion,.file-card,.feature-row,.pin-item,.message-more,.private-remove,.sticker-card,.sticker-choice):hover::after{opacity:1}
+  button:not(:disabled):not(.sticker-choice):hover,a:hover,.tools-trigger:hover{transform:translateY(-1px);box-shadow:0 5px 14px #0002}
+  button:not(:disabled):active,.tools-trigger:active{transform:scale(.975);box-shadow:none}
   .nav-item:not(.active):hover{transform:translateX(3px)}
   .msg-person:hover{background:var(--profile-theme-ffffff10,#ffffff10)}
   .msg-person .avatar:hover,.profile-preview:hover{transform:scale(1.055)}
   .brand-mark:hover{transform:rotate(-5deg) scale(1.06)}
-  .feature-row:hover,.pin-item:hover,.file-card:hover{border-color:var(--profile-theme-607b65,#60657b);box-shadow:0 5px 16px #0002}
-  .attachment-preview img:hover{transform:scale(1.025)}
+  .feature-row:hover,.pin-item:hover,.file-card:hover,.sticker-card:hover{transform:translateY(-2px);border-color:var(--profile-theme-607b65,#607b65);box-shadow:0 7px 18px #0002}
+  .attachment-preview img:hover,.sticker-choice img:hover{transform:scale(1.025)}
 }
-button:focus-visible,.tools-trigger:focus-visible,a:focus-visible{
+body.light :where(button,a,summary,.tools-trigger,.msg-person,.nav-item,.menu-action,.mention-suggestion,.file-card,.feature-row,.pin-item,.message-more,.private-remove,.sticker-card,.sticker-choice)::after{background:rgba(0,0,0,.045)}
+input,textarea,select{
+  transition:border-color .2s ease,box-shadow .2s ease,background-color .2s ease,transform .2s ease;
+}
+input:focus,textarea:focus,select:focus{border-color:var(--profile-theme-64c78e,#6964c7);box-shadow:0 0 0 3px var(--profile-theme-248c5722,#30248c22)}
+.panel,.sidebar,.chat-main,.chathead,.composer,.modal-card,.tools-menu,.mention-toast,.message-menu{
+  transition:background-color .22s ease,border-color .22s ease,box-shadow .22s ease;
+}
+button:focus-visible,.tools-trigger:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{
   outline:2px solid var(--profile-theme-80dca7,#8480dc);outline-offset:3px;
 }
-.tools-trigger .trigger-chevron{transition:transform .2s ease}
+.tools-trigger .trigger-chevron{transition:transform .22s cubic-bezier(.2,.75,.25,1)}
 #toolsDropdown[open] .trigger-chevron{transform:rotate(180deg)}
 #toolsDropdown[open] .tools-trigger{background:var(--profile-theme-234b38,#29234b)}
-#welcome:not(.hidden) .panel.welcome,#authView:not(.hidden) .panel.welcome{
-  animation:coop-view-enter .34s cubic-bezier(.2,.75,.25,1) both;
-}
+#welcome:not(.hidden) .panel.welcome,#authView:not(.hidden) .panel.welcome{animation:coop-view-enter .34s cubic-bezier(.2,.75,.25,1) both}
 #chatView:not(.hidden)>.panel.chat{animation:coop-view-enter .32s cubic-bezier(.2,.75,.25,1) both}
 #chatView:not(.hidden) .sidebar{animation:coop-slide-from-left .32s ease-out both}
 #chatView:not(.hidden) .chathead{animation:coop-slide-from-top .3s ease-out both}
 #chatView:not(.hidden) .composer{animation:coop-slide-from-bottom .3s ease-out both}
-.modal-backdrop:not(.hidden){animation:coop-backdrop-enter .18s ease-out both}
-.modal-backdrop:not(.hidden)>.modal-card{animation:coop-modal-enter .26s cubic-bezier(.2,.75,.25,1) both}
-.message-menu:not(.hidden){transform-origin:top left;animation:coop-menu-fade-scale .24s cubic-bezier(.2,.75,.25,1) both}
-.tools-dropdown[open] .tools-menu{transform-origin:top right;animation:coop-menu-fade-scale .24s cubic-bezier(.2,.75,.25,1) both}
-.mention-suggestions:not(.hidden){transform-origin:bottom center;animation:coop-menu-fade-scale .24s cubic-bezier(.2,.75,.25,1) both}
-.search-panel:not(.hidden),.search-status:not(.hidden),.pin-bar:not(.hidden),#attachmentPreview:not(.hidden){
-  animation:coop-slide-from-top .2s ease-out both;
+.modal-backdrop:not(.hidden){animation:coop-backdrop-enter .2s ease-out both}
+.modal-backdrop:not(.hidden)>.modal-card{animation:coop-modal-enter .28s cubic-bezier(.2,.75,.25,1) both}
+.message-menu:not(.hidden){transform-origin:top left;animation:coop-menu-fade-scale .25s cubic-bezier(.2,.75,.25,1) both}
+.tools-dropdown[open] .tools-menu{transform-origin:top right;animation:coop-menu-fade-scale .25s cubic-bezier(.2,.75,.25,1) both}
+.mention-suggestions:not(.hidden){transform-origin:bottom center;animation:coop-menu-fade-scale .25s cubic-bezier(.2,.75,.25,1) both}
+.search-panel:not(.hidden),.search-status:not(.hidden),.pin-bar:not(.hidden),#attachmentPreview:not(.hidden){animation:coop-slide-from-top .22s ease-out both}
+.mention-toast:not(.hidden){animation:coop-toast-enter .26s cubic-bezier(.2,.75,.25,1) both}
+#featureModalContent>*{animation:coop-section-enter .24s cubic-bezier(.2,.75,.25,1)}
+.feature-row,.pin-item,.file-card,.mention-suggestion,.private-row,.sticker-card,.sticker-skeleton{
+  animation:coop-card-enter .24s cubic-bezier(.2,.75,.25,1);
 }
-.mention-toast:not(.hidden){animation:coop-toast-enter .24s cubic-bezier(.2,.75,.25,1) both}
-.feature-row,.pin-item,.file-card,.mention-suggestion{animation:coop-card-enter .2s ease-out both}
-.badge-count{animation:coop-badge-pop .22s cubic-bezier(.2,.75,.25,1) both}
+#typingIndicator:not(:empty){animation:coop-fade-up .2s ease-out}
+.badge-count,.role-badge{animation:coop-badge-pop .24s cubic-bezier(.2,.75,.25,1)}
 .status-dot.online{animation:coop-online-pulse 2.6s ease-in-out infinite}
-.brand-mark{transition:transform .2s ease,box-shadow .2s ease}
-.msg.coop-message-enter{animation:coop-message-enter .25s cubic-bezier(.2,.75,.25,1) both;transform-origin:bottom left}
+.brand-mark{transition:transform .22s ease,box-shadow .22s ease}
+.msg.coop-message-enter{animation:coop-message-enter .26s cubic-bezier(.2,.75,.25,1) both;transform-origin:bottom left}
 .msg.mine.coop-message-enter{transform-origin:bottom right}
-@keyframes coop-view-enter{from{opacity:0;transform:translateY(13px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes coop-view-enter{from{opacity:0;transform:translateY(13px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
 @keyframes coop-slide-from-left{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:translateX(0)}}
 @keyframes coop-slide-from-top{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
 @keyframes coop-slide-from-bottom{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
 @keyframes coop-backdrop-enter{from{opacity:0}to{opacity:1}}
-@keyframes coop-modal-enter{from{opacity:0;transform:translateY(10px) scale(.90)}to{opacity:1;transform:translateY(0) scale(1)}}
-@keyframes coop-menu-fade-scale{0%{opacity:0;transform:translateY(7px) scale(.86)}100%{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes coop-modal-enter{from{opacity:0;transform:translateY(10px) scale(.94)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes coop-menu-fade-scale{0%{opacity:0;transform:translateY(7px) scale(.88)}100%{opacity:1;transform:translateY(0) scale(1)}}
 @keyframes coop-toast-enter{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
-@keyframes coop-card-enter{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
-@keyframes coop-badge-pop{0%{opacity:0;transform:scale(.65)}70%{opacity:1;transform:scale(1.12)}100%{transform:scale(1)}}
+@keyframes coop-section-enter{from{opacity:0;transform:translateY(7px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes coop-card-enter{from{opacity:0;transform:translateY(8px) scale(.975)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes coop-fade-up{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+@keyframes coop-badge-pop{0%{opacity:0;transform:scale(.65)}70%{opacity:1;transform:scale(1.12)}100%{opacity:1;transform:scale(1)}}
 @keyframes coop-online-pulse{0%,100%{box-shadow:0 0 0 2px #43d18b18}50%{box-shadow:0 0 0 4px #43d18b30}}
 @keyframes coop-message-enter{from{opacity:0;transform:translateY(8px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(prefers-reduced-motion:reduce){
@@ -1076,7 +1076,7 @@ async function openStickerPicker(){
   const next=document.createElement("button");next.type="button";next.textContent="Avançar →";
   pagination.append(previous,pageLabel,next);
   featureModalContent.append(grid,pagination);
-  const pageSize=window.matchMedia("(max-width:520px)").matches?9:window.matchMedia("(max-width:760px)").matches?12:15;
+  const pageSize=window.matchMedia("(max-width:520px)").matches?9:12;
   let currentPage=0,loading=false,recentDocs=[],libraryDocs=[],libraryIds=new Set(),libraryCursor=null,libraryHasMore=true;
   grid.setAttribute("aria-busy","true");renderStickerSkeletons();
   try{recentDocs=await loadStickerDocsForIds(getRecentStickerIds(),"recent")}
