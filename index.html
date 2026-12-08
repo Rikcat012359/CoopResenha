@@ -1807,6 +1807,7 @@ function renderPrivateNav(){
     return;
   }
   const empty=host.querySelector(".private-empty");if(empty)empty.remove();
+  Array.from(host.children).forEach(child=>{if(!child.classList.contains("private-row"))child.remove()});
   const existing=new Map(Array.from(host.querySelectorAll(".private-row")).map(wrap=>[wrap.dataset.id,wrap]));
   rows.forEach((row,index)=>{
     let wrap=existing.get(row.id);
