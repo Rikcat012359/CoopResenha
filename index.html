@@ -557,7 +557,7 @@ async function refreshStickerManagerList(host){
     if(snap.empty){const empty=document.createElement("p");empty.className="muted";empty.textContent="Ainda não há imagens na biblioteca.";host.appendChild(empty);return}
     snap.forEach(doc=>{
       const data=doc.data(),row=document.createElement("div");row.className="feature-row sticker-manager-row";
-      const img=document.createElement("img");img.className="sticker-manager-image";img.alt=data.name||"Imagem PNG";img.src="data:image/png;base64,"+data.data;
+      const img=document.createElement("img");img.className="sticker-manager-image";img.alt=data.name||"Imagem PNG";img.src="data:"+(data.type||"image/png")+";base64,"+data.data;
       const name=document.createElement("span");name.className="sticker-manager-name";name.textContent=data.name||"Imagem PNG";
       const remove=document.createElement("button");remove.className="secondary";remove.type="button";remove.textContent="Excluir";
       remove.addEventListener("click",async()=>{
@@ -573,10 +573,10 @@ async function refreshStickerManagerList(host){
 async function openStickerManager(){
   if(!isModerator(auth.currentUser))return;
   openFeatureModal("Anexar arquivos · Biblioteca GIF");
-  const note=document.createElement("p");note.className="hint";note.textContent="Adicione imagens PNG para todos os usuários selecionarem no botão GIF do chat. Limite: 500 KB por imagem.";
+  const note=document.createElement("p");note.className="hint";note.textContent="Adicione imagens PNG, JPG/JPEG, WebP ou GIF para todos os usuários selecionarem no botão GIF do chat. GIFs animados mantêm a animação. Limite: 500 KB por imagem.";
   const controls=document.createElement("div");controls.className="feature-actions";
-  const choose=document.createElement("button");choose.type="button";choose.textContent="Selecionar arquivos PNG";
-  const input=document.createElement("input");input.type="file";input.accept="image/png";input.multiple=true;input.className="hidden";
+  const choose=document.createElement("button");choose.type="button";choose.textContent="Selecionar imagens";
+  const input=document.createElement("input");input.type="file";input.accept="image/png,image/jpeg,image/webp,image/gif,.jpg,.jpeg,.png,.webp,.gif";input.multiple=true;input.className="hidden";
   const status=document.createElement("p");status.className="hint";status.setAttribute("aria-live","polite");
   const list=document.createElement("div");list.className="feature-list feature-scroll";
   choose.addEventListener("click",()=>input.click());
@@ -587,12 +587,15 @@ async function openStickerManager(){
     for(const file of files){
       try{
         if(file.size<1||file.size>500*1024)throw new Error("limite de 500 KB excedido");
-        if(file.type&&file.type!=="image/png"&&file.type!=="application/octet-stream")throw new Error("o arquivo não é PNG");
-        if(!file.name.toLowerCase().endsWith(".png"))throw new Error("selecione arquivos com extensão .png");
+        const ext=(file.name.split(".").pop()||"").toLowerCase();
+        const formats={png:{mime:"image/png",signature:"iVBORw0KGgo"},jpg:{mime:"image/jpeg",signature:"/9j/"},jpeg:{mime:"image/jpeg",signature:"/9j/"},webp:{mime:"image/webp",signature:"UklGR"},gif:{mime:"image/gif",signature:"R0lGOD"}};
+        const format=formats[ext];
+        if(!format)throw new Error("formato não suportado. Use PNG, JPG/JPEG, WebP ou GIF");
+        if(file.type&&file.type!==format.mime&&file.type!=="application/octet-stream")throw new Error("o tipo do arquivo não corresponde à extensão");
         const dataUrl=await readStickerFile(file),encoded=dataUrl.split(",")[1]||"";
-        if(!encoded.startsWith("iVBORw0KGgo"))throw new Error("o conteúdo do arquivo não corresponde a um PNG");
+        if(!encoded.startsWith(format.signature))throw new Error("o conteúdo do arquivo não corresponde ao formato informado");
         await db.collection("stickers").add({
-          name:file.name.slice(0,120),type:"image/png",size:file.size,data:encoded,
+          name:file.name.slice(0,120),type:format.mime,size:file.size,data:encoded,
           createdBy:auth.currentUser.uid,createdAt:firebase.firestore.FieldValue.serverTimestamp()
         });
         uploaded++;
@@ -611,7 +614,7 @@ async function sendStickerToCurrentChat(sticker){
   await target.add({
     uid:auth.currentUser.uid,username:currentName,text:"",
     createdAt:firebase.firestore.FieldValue.serverTimestamp(),
-    attachment:{name:String(sticker.name||"figurinha.png").slice(0,120),type:"image/png",size:sticker.size,data:sticker.data}
+    attachment:{name:String(sticker.name||"figurinha").slice(0,120),type:sticker.type||"image/png",size:sticker.size,data:sticker.data}
   });
 }
 async function openStickerPicker(){
@@ -640,7 +643,7 @@ async function openStickerPicker(){
       }
       docs.forEach(doc=>{
         const sticker=doc.data(),button=document.createElement("button");button.type="button";button.className="sticker-choice";button.title=sticker.name||"Enviar imagem";
-        const img=document.createElement("img");img.src="data:image/png;base64,"+sticker.data;img.alt=sticker.name||"Figurinha PNG";
+        const img=document.createElement("img");img.src="data:"+(sticker.type||"image/png")+";base64,"+sticker.data;img.alt=sticker.name||"Figurinha PNG";
         const label=document.createElement("span");label.textContent=sticker.name||"Figurinha";
         button.append(img,label);
         button.addEventListener("click",async()=>{
