@@ -146,6 +146,21 @@ input:focus{border-color:var(--profile-theme-3bb875,#463bb8);box-shadow:0 0 0 3p
 .sticker-choice{min-width:0;padding:8px;display:flex;flex-direction:column;align-items:center;gap:6px;background:var(--profile-theme-1d3323,#1d1f33);border:1px solid var(--profile-theme-34533b,#343953)}
 .sticker-choice:hover{background:var(--profile-theme-2b4933,#2b304b)}
 .sticker-choice img{width:100%;height:100px;object-fit:contain;background:var(--profile-theme-12231a,#141223);border-radius:8px}
+.sticker-filter-bar{display:flex;gap:6px;overflow-x:auto;padding:3px 0 8px;scrollbar-width:thin}
+.sticker-filter-btn{flex:none;white-space:nowrap;padding:8px 11px!important;font-size:11px!important}
+.sticker-filter-btn.active{background:var(--profile-theme-248c57,#30248c);border:1px solid var(--profile-theme-3bb875,#463bb8)}
+.sticker-card{display:grid;gap:6px;min-width:0;padding:6px;border:1px solid var(--profile-theme-34533b,#343953);border-radius:12px;background:var(--profile-theme-1d3323,#1d1f33)}
+.sticker-choice{width:100%;min-width:0;padding:5px;display:flex;align-items:center;justify-content:center;background:transparent;border:0}
+.sticker-choice:hover{background:transparent}
+.sticker-choice img{height:104px}
+.sticker-card-actions{display:flex;gap:5px;min-width:0}
+.sticker-card-actions button{flex:1;min-width:0;padding:6px 5px!important;font-size:10px!important;border-radius:8px}
+.sticker-card-actions .sticker-recent-remove{flex:0 0 30px;font-size:15px!important}
+.sticker-preview-panel{display:grid;justify-items:center;gap:10px;margin:8px 0 12px;padding:12px;border:1px solid var(--profile-theme-34533b,#343953);border-radius:13px;background:var(--profile-theme-1d3323,#1d1f33)}
+.sticker-preview-panel img{display:block;max-width:100%;max-height:48dvh;object-fit:contain;border-radius:9px;background:var(--profile-theme-12231a,#141223)}
+.sticker-preview-actions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+.sticker-preview-actions button{padding:8px 12px;font-size:11px}
+
 .sticker-choice span{display:block;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
 .sticker-manager-image{width:64px;height:64px;flex:none;object-fit:contain;border-radius:9px;background:var(--profile-theme-12231a,#141223);border:1px solid var(--profile-theme-34533b,#343953)}
 .sticker-manager-name{min-width:0;flex:1;overflow-wrap:anywhere;font-size:12px}
@@ -852,48 +867,97 @@ async function openStickerManager(){
   controls.append(choose,input);featureModalContent.append(note,controls,status,list);
   await refreshStickerManagerList(list);
 }
-function getRecentStickerIds(){
+function stickerStorageKey(kind){
+  return "coopresenha_"+kind+"_stickers_v1_"+(auth.currentUser?auth.currentUser.uid:"");
+}
+function readStickerIds(kind,maxItems){
   if(!auth.currentUser)return [];
   try{
-    const raw=localStorage.getItem("coopresenha_recent_stickers_v1_"+auth.currentUser.uid),parsed=JSON.parse(raw||"[]");
-    return Array.isArray(parsed)?Array.from(new Set(parsed.filter(id=>typeof id==="string"&&id.length>0))).slice(0,24):[];
-  }catch(error){console.warn("Não foi possível ler o histórico de GIFs.",error);return []}
+    const parsed=JSON.parse(localStorage.getItem(stickerStorageKey(kind))||"[]");
+    return Array.isArray(parsed)?Array.from(new Set(parsed.filter(id=>typeof id==="string"&&id.length>0))).slice(0,maxItems):[];
+  }catch(error){console.warn("Não foi possível ler a lista de GIFs.",error);return []}
 }
+function saveStickerIds(kind,ids){
+  if(!auth.currentUser)return;
+  try{localStorage.setItem(stickerStorageKey(kind),JSON.stringify(Array.from(new Set(ids)).filter(id=>typeof id==="string"&&id.length>0)))}
+  catch(error){console.warn("Não foi possível salvar a lista de GIFs.",error)}
+}
+function getRecentStickerIds(){return readStickerIds("recent",24)}
+function getFavoriteStickerIds(){return readStickerIds("favorite",Number.MAX_SAFE_INTEGER)}
 function rememberStickerUse(stickerId){
   if(!auth.currentUser||typeof stickerId!=="string"||!stickerId)return;
-  try{
-    const ids=getRecentStickerIds().filter(id=>id!==stickerId);
-    localStorage.setItem("coopresenha_recent_stickers_v1_"+auth.currentUser.uid,JSON.stringify([stickerId,...ids].slice(0,24)));
-  }catch(error){console.warn("Não foi possível salvar o histórico de GIFs.",error)}
+  const ids=getRecentStickerIds().filter(id=>id!==stickerId);
+  saveStickerIds("recent",[stickerId,...ids].slice(0,24));
 }
-function createStickerChoice(sticker,stickerId){
-  const button=document.createElement("button");button.type="button";button.className="sticker-choice";button.title="Selecionar imagem";
-  const img=document.createElement("img");img.src="data:"+(sticker.type||"image/png")+";base64,"+sticker.data;img.alt="Prévia da imagem";
-  button.appendChild(img);
-  button.addEventListener("click",()=>{
-    try{selectStickerForSending(sticker,stickerId);closeFeatureModal()}
-    catch(error){console.error(error);alert("Não foi possível selecionar a imagem.")}
-  });
-  return button;
+function removeRecentSticker(stickerId){
+  if(!auth.currentUser||!stickerId)return;
+  saveStickerIds("recent",getRecentStickerIds().filter(id=>id!==stickerId));
 }
-async function loadRecentStickerDocs(){
-  const ids=getRecentStickerIds();
+function toggleFavoriteSticker(stickerId){
+  if(!auth.currentUser||!stickerId)return false;
+  const ids=getFavoriteStickerIds(),exists=ids.includes(stickerId);
+  saveStickerIds("favorite",exists?ids.filter(id=>id!==stickerId):[stickerId,...ids]);
+  return !exists;
+}
+async function loadStickerDocsForIds(ids,kind){
   if(!ids.length)return [];
   const results=await Promise.all(ids.map(async id=>{
     try{
       const snap=await db.collection("stickers").doc(id).get();
       return snap.exists?{id,data:snap.data(),status:"ok"}:{id,status:"missing"};
     }catch(error){
-      console.warn("Não foi possível carregar um GIF recente.",error);
+      console.warn("Não foi possível carregar uma imagem salva.",error);
       return {id,status:"error"};
     }
   }));
-  const recent=results.filter(item=>item.status==="ok");
   const keepIds=results.filter(item=>item.status!=="missing").map(item=>item.id);
-  if(keepIds.length!==ids.length){
-    try{localStorage.setItem("coopresenha_recent_stickers_v1_"+auth.currentUser.uid,JSON.stringify(keepIds))}catch(error){console.warn("Não foi possível atualizar o histórico de GIFs.",error)}
+  if(keepIds.length!==ids.length)saveStickerIds(kind,keepIds);
+  return results.filter(item=>item.status==="ok").map(item=>({id:item.id,data:item.data,isRecent:kind==="recent"}));
+}
+function getStickerFormat(sticker){
+  const type=String(sticker&&sticker.type||"").toLowerCase();
+  const name=String(sticker&&sticker.name||"").toLowerCase();
+  if(type==="image/gif"||name.endsWith(".gif"))return "gif";
+  if(type==="image/png"||name.endsWith(".png"))return "png";
+  if(type==="image/jpeg"||name.endsWith(".jpg")||name.endsWith(".jpeg"))return "jpeg";
+  if(type==="image/webp"||name.endsWith(".webp"))return "webp";
+  return "other";
+}
+function matchesStickerFilter(sticker,filter){
+  if(filter==="all"||filter==="recent"||filter==="favorites")return true;
+  return getStickerFormat(sticker)===filter;
+}
+function createStickerChoice(item,actions){
+  const card=document.createElement("div");card.className="sticker-card";
+  const button=document.createElement("button");button.type="button";button.className="sticker-choice";button.title="Selecionar imagem";
+  const img=document.createElement("img");img.src="data:"+(item.data.type||"image/png")+";base64,"+item.data.data;img.alt="Prévia da imagem";
+  button.appendChild(img);
+  button.addEventListener("click",()=>{
+    try{selectStickerForSending(item.data,item.id);closeFeatureModal()}
+    catch(error){console.error(error);alert("Não foi possível selecionar a imagem.")}
+  });
+  const tools=document.createElement("div");tools.className="sticker-card-actions";
+  const favorite=document.createElement("button");favorite.type="button";favorite.className="secondary sticker-favorite-btn";
+  const updateFavorite=enabled=>{
+    favorite.textContent=enabled?"★":"☆";
+    favorite.title=enabled?"Remover dos favoritos":"Adicionar aos favoritos";
+    favorite.setAttribute("aria-label",favorite.title);
+  };
+  updateFavorite(actions.isFavorite);
+  favorite.addEventListener("click",()=>{
+    const enabled=actions.onFavorite();
+    updateFavorite(enabled);
+  });
+  const preview=document.createElement("button");preview.type="button";preview.className="secondary";preview.textContent="Ampliar";preview.title="Ver imagem ampliada";
+  preview.addEventListener("click",()=>actions.onPreview(item));
+  tools.append(favorite,preview);
+  if(item.isRecent){
+    const remove=document.createElement("button");remove.type="button";remove.className="secondary sticker-recent-remove";remove.textContent="×";remove.title="Remover do histórico recente";remove.setAttribute("aria-label","Remover do histórico recente");
+    remove.addEventListener("click",()=>actions.onRemoveRecent(item));
+    tools.appendChild(remove);
   }
-  return recent;
+  card.append(button,tools);
+  return card;
 }
 function selectStickerForSending(sticker,stickerId){
   if(!auth.currentUser)throw new Error("Entre na sua conta para selecionar uma imagem.");
@@ -904,20 +968,51 @@ function selectStickerForSending(sticker,stickerId){
 }
 async function openStickerPicker(){
   if(!auth.currentUser)return;
-  openFeatureModal("GIF · Figurinhas PNG");
-  const note=document.createElement("p");note.className="hint";note.textContent="Selecione uma imagem para anexá-la à mensagem. Ela só será enviada quando você apertar Enviar. Use os botões para alternar entre seções da biblioteca.";
+  openFeatureModal("GIF · Biblioteca de imagens");
+  const note=document.createElement("p");note.className="hint";note.textContent="Escolha uma imagem para anexar à mensagem. Ela só será enviada quando você apertar Enviar. Use as categorias, salve favoritos ou amplie uma prévia.";
+  const previewPanel=document.createElement("div");previewPanel.className="sticker-preview-panel hidden";
+  const filterBar=document.createElement("div");filterBar.className="sticker-filter-bar";
   const grid=document.createElement("div");grid.className="sticker-grid feature-scroll";
   const pagination=document.createElement("div");pagination.className="sticker-pagination";
   const previous=document.createElement("button");previous.type="button";previous.className="secondary";previous.textContent="← Anterior";
   const pageLabel=document.createElement("span");pageLabel.className="sticker-page-label";
   const next=document.createElement("button");next.type="button";next.textContent="Próxima →";
   pagination.append(previous,pageLabel,next);
-  featureModalContent.append(note,grid,pagination);
-  const pageSize=12;let currentPage=0,loading=false,recentDocs=[],libraryDocs=[],libraryCursor=null,libraryHasMore=true;
-  try{recentDocs=await loadRecentStickerDocs()}catch(error){console.warn("O histórico de GIFs não pôde ser carregado; exibindo a biblioteca normal.",error)}
-  const recentIds=new Set(recentDocs.map(item=>item.id));
-  async function ensureLibraryItems(count){
-    while(libraryDocs.length<count&&libraryHasMore){
+  featureModalContent.append(note,previewPanel,filterBar,grid,pagination);
+  const pageSize=12;
+  let activeFilter="all",currentPage=0,loading=false,recentDocs=[],favoriteDocs=[],libraryDocs=[],libraryIds=new Set(),libraryCursor=null,libraryHasMore=true;
+  try{recentDocs=await loadStickerDocsForIds(getRecentStickerIds(),"recent")}catch(error){console.warn("O histórico de GIFs não pôde ser carregado.",error)}
+  try{favoriteDocs=await loadStickerDocsForIds(getFavoriteStickerIds(),"favorite")}catch(error){console.warn("Os favoritos não puderam ser carregados.",error)}
+  let recentIds=new Set(recentDocs.map(item=>item.id));
+  let favoriteIds=new Set(favoriteDocs.map(item=>item.id));
+  const filters=[
+    {id:"all",label:"Todas"},
+    {id:"recent",label:"Recentes"},
+    {id:"favorites",label:"Favoritos"},
+    {id:"gif",label:"GIF"},
+    {id:"png",label:"PNG"},
+    {id:"jpeg",label:"JPG/JPEG"},
+    {id:"webp",label:"WebP"}
+  ];
+  function resetLibraryCache(){
+    libraryDocs=[];libraryIds=new Set();libraryCursor=null;libraryHasMore=true;
+  }
+  function showStickerPreview(item){
+    previewPanel.innerHTML="";
+    const heading=document.createElement("strong");heading.textContent="Prévia ampliada";
+    const image=document.createElement("img");image.src="data:"+(item.data.type||"image/png")+";base64,"+item.data.data;image.alt="Imagem ampliada";
+    const actions=document.createElement("div");actions.className="sticker-preview-actions";
+    const use=document.createElement("button");use.type="button";use.textContent="Usar esta imagem";
+    use.addEventListener("click",()=>{
+      try{selectStickerForSending(item.data,item.id);closeFeatureModal()}
+      catch(error){console.error(error);alert("Não foi possível selecionar a imagem.")}
+    });
+    const close=document.createElement("button");close.type="button";close.className="secondary";close.textContent="Fechar prévia";
+    close.addEventListener("click",()=>previewPanel.classList.add("hidden"));
+    actions.append(use,close);previewPanel.append(heading,image,actions);previewPanel.classList.remove("hidden");
+  }
+  async function ensureLibraryItems(count,filter){
+    while(libraryDocs.filter(item=>matchesStickerFilter(item.data,filter)).length<count&&libraryHasMore){
       let query=db.collection("stickers").orderBy("createdAt","desc").limit(24);
       if(libraryCursor)query=query.startAfter(libraryCursor);
       const snap=await query.get();
@@ -925,9 +1020,24 @@ async function openStickerPicker(){
       libraryCursor=snap.docs[snap.docs.length-1];
       if(snap.docs.length<24)libraryHasMore=false;
       snap.docs.forEach(doc=>{
-        if(!recentIds.has(doc.id))libraryDocs.push({id:doc.id,data:doc.data()});
+        if(!recentIds.has(doc.id)&&!libraryIds.has(doc.id)){
+          libraryIds.add(doc.id);libraryDocs.push({id:doc.id,data:doc.data(),isRecent:false});
+        }
       });
     }
+  }
+  function renderFilterButtons(){
+    filterBar.innerHTML="";
+    filters.forEach(filter=>{
+      const button=document.createElement("button");button.type="button";
+      button.className="sticker-filter-btn "+(activeFilter===filter.id?"active":"secondary");
+      button.textContent=filter.label;button.setAttribute("aria-pressed",activeFilter===filter.id?"true":"false");
+      button.addEventListener("click",()=>{
+        if(activeFilter===filter.id)return;
+        activeFilter=filter.id;currentPage=0;previewPanel.classList.add("hidden");renderFilterButtons();loadStickerPage(0);
+      });
+      filterBar.appendChild(button);
+    });
   }
   async function loadStickerPage(page){
     if(loading)return;
@@ -935,28 +1045,51 @@ async function openStickerPicker(){
     const loadingText=document.createElement("p");loadingText.className="muted";loadingText.textContent="Carregando imagens...";grid.appendChild(loadingText);
     try{
       const end=(page+1)*pageSize;
-      const requiredLibrary=Math.max(0,end+1-recentDocs.length);
-      await ensureLibraryItems(requiredLibrary);
-      const orderedDocs=recentDocs.concat(libraryDocs);
+      let orderedDocs=[];
+      if(activeFilter==="recent")orderedDocs=recentDocs;
+      else if(activeFilter==="favorites")orderedDocs=favoriteDocs;
+      else{
+        const matchingRecent=recentDocs.filter(item=>matchesStickerFilter(item.data,activeFilter));
+        const requiredLibrary=Math.max(0,end+1-matchingRecent.length);
+        await ensureLibraryItems(requiredLibrary,activeFilter);
+        orderedDocs=matchingRecent.concat(libraryDocs.filter(item=>matchesStickerFilter(item.data,activeFilter)));
+      }
       const docs=orderedDocs.slice(page*pageSize,end);
       const hasNext=orderedDocs.length>end;
       currentPage=page;grid.innerHTML="";
       if(!docs.length){
-        const empty=document.createElement("p");empty.className="muted";empty.textContent=page===0?"Nenhuma imagem disponível. Um moderador pode adicionar PNGs em Ações → Anexar arquivos.":"Não há mais imagens nesta seção.";grid.appendChild(empty);
+        const empty=document.createElement("p");empty.className="muted";
+        empty.textContent=activeFilter==="recent"?"Você ainda não usou imagens recentemente.":activeFilter==="favorites"?"Você ainda não salvou imagens favoritas.":page===0?"Nenhuma imagem disponível nesta categoria.":"Não há mais imagens nesta categoria.";
+        grid.appendChild(empty);
       }
-      docs.forEach(item=>grid.appendChild(createStickerChoice(item.data,item.id)));
-      pageLabel.textContent="Seção "+(page+1)+" · "+docs.length+" imagens";
+      docs.forEach(item=>grid.appendChild(createStickerChoice(item,{
+        isFavorite:favoriteIds.has(item.id),
+        onFavorite:()=>{
+          const enabled=toggleFavoriteSticker(item.id);
+          if(enabled){favoriteIds.add(item.id);favoriteDocs=[{id:item.id,data:item.data,isRecent:false},...favoriteDocs.filter(saved=>saved.id!==item.id)]}
+          else{favoriteIds.delete(item.id);favoriteDocs=favoriteDocs.filter(saved=>saved.id!==item.id)}
+          if(activeFilter==="favorites")loadStickerPage(0);
+          return enabled;
+        },
+        onPreview:showStickerPreview,
+        onRemoveRecent:()=>{
+          removeRecentSticker(item.id);recentDocs=recentDocs.filter(saved=>saved.id!==item.id);recentIds.delete(item.id);
+          resetLibraryCache();currentPage=0;loadStickerPage(0);
+        }
+      })));
+      pageLabel.textContent="Página "+(page+1)+" · "+docs.length+" imagens";
       previous.disabled=page===0;
       next.disabled=!hasNext;
     }catch(error){
       console.error(error);grid.innerHTML="";
       const fail=document.createElement("p");fail.className="hint";fail.textContent="Não foi possível carregar esta seção. Confira se as regras atualizadas do Firestore foram publicadas.";grid.appendChild(fail);
-      pageLabel.textContent="Seção "+(page+1);
+      pageLabel.textContent="Página "+(page+1);
       previous.disabled=page===0;next.disabled=true;
     }finally{loading=false}
   }
   previous.addEventListener("click",()=>{if(currentPage>0)loadStickerPage(currentPage-1)});
   next.addEventListener("click",()=>{if(!next.disabled)loadStickerPage(currentPage+1)});
+  renderFilterButtons();
   await loadStickerPage(0);
 }
 function renderUnreadBadges(){
