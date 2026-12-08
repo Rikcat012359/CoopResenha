@@ -173,43 +173,35 @@ input:focus{border-color:var(--profile-theme-3bb875,#463bb8);box-shadow:0 0 0 3p
 #featureModalRoot .modal-card{width:min(560px,100%)}
 #featureModalRoot .feature-scroll{max-height:58dvh;overflow:auto;padding-right:3px}
 #featureModalRoot.sticker-picker-open{padding:10px}
-#featureModalRoot.sticker-picker-open .modal-card{display:flex;flex-direction:column;gap:9px;width:min(920px,100%);height:min(900px,calc(100dvh - 20px));max-height:calc(100dvh - 20px);overflow:hidden;padding:clamp(14px,2.5vw,22px);animation:sticker-panel-in .28s ease-out both}
-#featureModalRoot.sticker-picker-open #featureModalTitle{margin:0;font-size:22px}
-#featureModalRoot.sticker-picker-open #featureModalContent{display:flex;flex:1;flex-direction:column;gap:9px;min-height:0}
-#featureModalRoot.sticker-picker-open #featureModalContent>.hint{margin:0;font-size:13px;line-height:1.4}
-#featureModalRoot.sticker-picker-open .sticker-filter-bar{flex-wrap:wrap;overflow:visible;gap:7px;padding:2px 0}
-#featureModalRoot.sticker-picker-open .sticker-filter-btn{padding:8px 12px!important;font-size:11px!important}
-#featureModalRoot.sticker-picker-open .sticker-grid{flex:1;align-content:start;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;margin-top:2px;max-height:none;overflow:visible;padding:0}
-#featureModalRoot.sticker-picker-open .sticker-card{gap:5px;padding:6px;animation:sticker-card-in .26s ease-out both}
-#featureModalRoot.sticker-picker-open .sticker-choice{padding:2px}
-#featureModalRoot.sticker-picker-open .sticker-choice img{height:clamp(100px,14dvh,150px);opacity:.72;transition:opacity .2s ease}
+#featureModalRoot.sticker-picker-open .modal-card{display:flex;flex-direction:column;gap:8px;width:min(960px,100%);height:min(920px,calc(100dvh - 16px));max-height:calc(100dvh - 16px);overflow:hidden;padding:clamp(12px,2vw,20px);animation:sticker-panel-in .28s ease-out both}
+#featureModalRoot.sticker-picker-open #featureModalTitle{margin:0;font-size:21px}
+#featureModalRoot.sticker-picker-open #featureModalContent{display:flex;flex:1;flex-direction:column;gap:5px;min-height:0}
+#featureModalRoot.sticker-picker-open .sticker-grid{flex:1;align-content:space-evenly;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:0;max-height:none;overflow:visible;padding:0}
+#featureModalRoot.sticker-picker-open .sticker-card{display:flex;min-width:0;min-height:0;padding:5px;border:1px solid var(--profile-theme-34533b,#343953);border-radius:13px;background:var(--profile-theme-1d3323,#1d1f33);animation:sticker-card-in .26s ease-out both}
+#featureModalRoot.sticker-picker-open .sticker-choice{display:flex;width:100%;height:100%;min-height:0;align-items:center;justify-content:center;padding:0;border:0;border-radius:9px;background:transparent;transition:background .18s ease,transform .18s ease}
+#featureModalRoot.sticker-picker-open .sticker-choice:hover{background:var(--profile-theme-2b4933,#2b304b);transform:scale(1.025)}
+#featureModalRoot.sticker-picker-open .sticker-choice img{display:block;width:100%;height:clamp(145px,19dvh,205px);object-fit:contain;border-radius:8px;opacity:.72;transition:opacity .2s ease}
 #featureModalRoot.sticker-picker-open .sticker-choice img.is-loaded{opacity:1}
-#featureModalRoot.sticker-picker-open .sticker-card-actions{gap:5px}
-#featureModalRoot.sticker-picker-open .sticker-card-actions button{padding:6px 5px!important;font-size:11px!important}
-#featureModalRoot.sticker-picker-open .sticker-pagination{margin-top:2px;flex:none}
+#featureModalRoot.sticker-picker-open .sticker-pagination{margin-top:1px;flex:none}
 #featureModalRoot.sticker-picker-open .sticker-pagination button{padding:9px 13px;font-size:12px}
-#featureModalRoot.sticker-picker-open .modal-actions{margin-top:2px;flex:none}
-#featureModalRoot.sticker-picker-open .sticker-skeleton{min-width:0;padding:6px;border:1px solid var(--profile-theme-34533b,#343953);border-radius:12px;background:var(--profile-theme-1d3323,#1d1f33)}
-#featureModalRoot.sticker-picker-open .sticker-skeleton-image{height:clamp(100px,14dvh,150px);border-radius:8px;background:linear-gradient(100deg,var(--profile-theme-263f2b,#262a43) 20%,var(--profile-theme-34533b,#343953) 40%,var(--profile-theme-263f2b,#262a43) 60%);background-size:200% 100%;animation:sticker-shimmer 1.25s ease-in-out infinite}
-#featureModalRoot.sticker-picker-open .sticker-skeleton-actions{height:25px;margin-top:7px;border-radius:7px;background:linear-gradient(100deg,var(--profile-theme-263f2b,#262a43) 20%,var(--profile-theme-34533b,#343953) 40%,var(--profile-theme-263f2b,#262a43) 60%);background-size:200% 100%;animation:sticker-shimmer 1.25s ease-in-out infinite}
+#featureModalRoot.sticker-picker-open .modal-actions{margin-top:1px;flex:none}
+#featureModalRoot.sticker-picker-open .sticker-skeleton{min-width:0;min-height:0;padding:5px;border:1px solid var(--profile-theme-34533b,#343953);border-radius:13px;background:var(--profile-theme-1d3323,#1d1f33)}
+#featureModalRoot.sticker-picker-open .sticker-skeleton-image{height:clamp(145px,19dvh,205px);border-radius:8px;background:linear-gradient(100deg,var(--profile-theme-263f2b,#262a43) 20%,var(--profile-theme-34533b,#343953) 40%,var(--profile-theme-263f2b,#262a43) 60%);background-size:200% 100%;animation:sticker-shimmer 1.25s ease-in-out infinite}
 @keyframes sticker-shimmer{to{background-position:-200% 0}}
 @keyframes sticker-panel-in{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
 @keyframes sticker-card-in{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:760px){
  #featureModalRoot.sticker-picker-open .sticker-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
- #featureModalRoot.sticker-picker-open .sticker-choice img{height:clamp(88px,13dvh,128px)}
- #featureModalRoot.sticker-picker-open .sticker-skeleton-image{height:clamp(88px,13dvh,128px)}
+ #featureModalRoot.sticker-picker-open .sticker-choice img{height:clamp(115px,17dvh,165px)}
+ #featureModalRoot.sticker-picker-open .sticker-skeleton-image{height:clamp(115px,17dvh,165px)}
 }
 @media(max-width:520px){
- #featureModalRoot.sticker-picker-open .modal-card{padding:11px;border-radius:16px;gap:7px}
+ #featureModalRoot.sticker-picker-open .modal-card{padding:10px;border-radius:16px;gap:6px}
  #featureModalRoot.sticker-picker-open #featureModalTitle{font-size:19px}
- #featureModalRoot.sticker-picker-open #featureModalContent{gap:7px}
- #featureModalRoot.sticker-picker-open .sticker-filter-bar{gap:5px}
- #featureModalRoot.sticker-picker-open .sticker-filter-btn{padding:7px 9px!important;font-size:10px!important}
- #featureModalRoot.sticker-picker-open .sticker-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
- #featureModalRoot.sticker-picker-open .sticker-choice img{height:clamp(76px,12dvh,104px)}
- #featureModalRoot.sticker-picker-open .sticker-skeleton-image{height:clamp(76px,12dvh,104px)}
- #featureModalRoot.sticker-picker-open .sticker-card-actions button{padding:5px 3px!important;font-size:10px!important}
+ #featureModalRoot.sticker-picker-open #featureModalContent{gap:4px}
+ #featureModalRoot.sticker-picker-open .sticker-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;align-content:space-evenly}
+ #featureModalRoot.sticker-picker-open .sticker-choice img{height:clamp(92px,15dvh,132px)}
+ #featureModalRoot.sticker-picker-open .sticker-skeleton-image{height:clamp(92px,15dvh,132px)}
  #featureModalRoot.sticker-picker-open .modal-actions{margin-top:0}
 }
 @media(prefers-reduced-motion:reduce){
@@ -971,8 +963,8 @@ function matchesStickerFilter(sticker,filter){
 }
 function createStickerChoice(item,actions){
   const card=document.createElement("div");card.className="sticker-card";
-  const button=document.createElement("button");button.type="button";button.className="sticker-choice";button.title="Selecionar imagem";
-  const img=document.createElement("img");img.alt="Prévia da imagem";img.decoding="async";
+  const button=document.createElement("button");button.type="button";button.className="sticker-choice";button.title="Selecionar imagem";button.setAttribute("aria-label","Selecionar imagem");
+  const img=document.createElement("img");img.alt="";img.decoding="async";
   img.addEventListener("load",()=>img.classList.add("is-loaded"),{once:true});
   img.addEventListener("error",()=>img.classList.add("is-loaded"),{once:true});
   img.src="data:"+(item.data.type||"image/png")+";base64,"+item.data.data;
@@ -981,25 +973,7 @@ function createStickerChoice(item,actions){
     try{selectStickerForSending(item.data,item.id);closeFeatureModal()}
     catch(error){console.error(error);alert("Não foi possível selecionar a imagem.")}
   });
-  const tools=document.createElement("div");tools.className="sticker-card-actions";
-  const favorite=document.createElement("button");favorite.type="button";favorite.className="secondary sticker-favorite-btn";
-  const updateFavorite=enabled=>{
-    favorite.textContent=enabled?"★":"☆";
-    favorite.title=enabled?"Remover dos favoritos":"Adicionar aos favoritos";
-    favorite.setAttribute("aria-label",favorite.title);
-  };
-  updateFavorite(actions.isFavorite);
-  favorite.addEventListener("click",()=>{
-    const enabled=actions.onFavorite();
-    updateFavorite(enabled);
-  });
-  tools.appendChild(favorite);
-  if(item.isRecent){
-    const remove=document.createElement("button");remove.type="button";remove.className="secondary sticker-recent-remove";remove.textContent="×";remove.title="Remover do histórico recente";remove.setAttribute("aria-label","Remover do histórico recente");
-    remove.addEventListener("click",()=>actions.onRemoveRecent(item));
-    tools.appendChild(remove);
-  }
-  card.append(button,tools);
+  card.appendChild(button);
   return card;
 }
 function selectStickerForSending(sticker,stickerId){
@@ -1011,40 +985,26 @@ function selectStickerForSending(sticker,stickerId){
 }
 async function openStickerPicker(){
   if(!auth.currentUser)return;
-  openFeatureModal("Biblioteca de imagens");
+  openFeatureModal("Escolha uma imagem");
   featureModalRoot.classList.add("sticker-picker-open");
-  const note=document.createElement("p");note.className="hint";note.textContent="Escolha uma imagem. Para compartilhá-la, toque em Enviar no chat.";
-  const filterBar=document.createElement("div");filterBar.className="sticker-filter-bar";
   const grid=document.createElement("div");grid.className="sticker-grid";
   const pagination=document.createElement("div");pagination.className="sticker-pagination";
   const previous=document.createElement("button");previous.type="button";previous.className="secondary";previous.textContent="← Voltar";
   const pageLabel=document.createElement("span");pageLabel.className="sticker-page-label";
   const next=document.createElement("button");next.type="button";next.textContent="Avançar →";
   pagination.append(previous,pageLabel,next);
-  featureModalContent.append(note,filterBar,grid,pagination);
+  featureModalContent.append(grid,pagination);
   const pageSize=window.matchMedia("(max-width:520px)").matches?9:window.matchMedia("(max-width:760px)").matches?12:15;
-  let activeFilter="all",currentPage=0,loading=false,recentDocs=[],favoriteDocs=[],libraryDocs=[],libraryIds=new Set(),libraryCursor=null,libraryHasMore=true;
+  let currentPage=0,loading=false,recentDocs=[],libraryDocs=[],libraryIds=new Set(),libraryCursor=null,libraryHasMore=true;
   grid.setAttribute("aria-busy","true");renderStickerSkeletons();
-  const savedLists=await Promise.allSettled([
-    loadStickerDocsForIds(getRecentStickerIds(),"recent"),
-    loadStickerDocsForIds(getFavoriteStickerIds(),"favorite")
-  ]);
-  if(savedLists[0].status==="fulfilled")recentDocs=savedLists[0].value;
-  else console.warn("O histórico de GIFs não pôde ser carregado.",savedLists[0].reason);
-  if(savedLists[1].status==="fulfilled")favoriteDocs=savedLists[1].value;
-  else console.warn("Os favoritos não puderam ser carregados.",savedLists[1].reason);
+  try{recentDocs=await loadStickerDocsForIds(getRecentStickerIds(),"recent")}
+  catch(error){console.warn("O histórico recente não pôde ser carregado.",error)}
   let recentIds=new Set(recentDocs.map(item=>item.id));
-  let favoriteIds=new Set(favoriteDocs.map(item=>item.id));
-  const filters=[
-    {id:"all",label:"Todas"},
-    {id:"recent",label:"Recentes"},
-    {id:"favorites",label:"Favoritos"}
-  ];
   function resetLibraryCache(){
     libraryDocs=[];libraryIds=new Set();libraryCursor=null;libraryHasMore=true;
   }
-  async function ensureLibraryItems(count,filter){
-    while(libraryDocs.filter(item=>matchesStickerFilter(item.data,filter)).length<count&&libraryHasMore){
+  async function ensureLibraryItems(count){
+    while(libraryDocs.length<count&&libraryHasMore){
       let query=db.collection("stickers").orderBy("createdAt","desc").limit(24);
       if(libraryCursor)query=query.startAfter(libraryCursor);
       const snap=await query.get();
@@ -1058,26 +1018,12 @@ async function openStickerPicker(){
       });
     }
   }
-  function renderFilterButtons(){
-    filterBar.innerHTML="";
-    filters.forEach(filter=>{
-      const button=document.createElement("button");button.type="button";
-      button.className="sticker-filter-btn "+(activeFilter===filter.id?"active":"secondary");
-      button.textContent=filter.label;button.setAttribute("aria-pressed",activeFilter===filter.id?"true":"false");
-      button.addEventListener("click",()=>{
-        if(activeFilter===filter.id)return;
-        activeFilter=filter.id;currentPage=0;renderFilterButtons();loadStickerPage(0);
-      });
-      filterBar.appendChild(button);
-    });
-  }
   function renderStickerSkeletons(){
     grid.innerHTML="";
     for(let i=0;i<pageSize;i++){
       const skeleton=document.createElement("div");skeleton.className="sticker-skeleton";skeleton.setAttribute("aria-hidden","true");
       const image=document.createElement("div");image.className="sticker-skeleton-image";
-      const actions=document.createElement("div");actions.className="sticker-skeleton-actions";
-      skeleton.append(image,actions);grid.appendChild(skeleton);
+      skeleton.appendChild(image);grid.appendChild(skeleton);
     }
   }
   async function loadStickerPage(page){
@@ -1085,38 +1031,19 @@ async function openStickerPicker(){
     loading=true;grid.setAttribute("aria-busy","true");previous.disabled=true;next.disabled=true;renderStickerSkeletons();
     try{
       const end=(page+1)*pageSize;
-      let orderedDocs=[];
-      if(activeFilter==="recent")orderedDocs=recentDocs;
-      else if(activeFilter==="favorites")orderedDocs=favoriteDocs;
-      else{
-        const matchingRecent=recentDocs.filter(item=>matchesStickerFilter(item.data,activeFilter));
-        const requiredLibrary=Math.max(0,end+1-matchingRecent.length);
-        await ensureLibraryItems(requiredLibrary,activeFilter);
-        orderedDocs=matchingRecent.concat(libraryDocs.filter(item=>matchesStickerFilter(item.data,activeFilter)));
-      }
+      const requiredLibrary=Math.max(0,end+1-recentDocs.length);
+      await ensureLibraryItems(requiredLibrary);
+      const orderedDocs=recentDocs.concat(libraryDocs);
       const docs=orderedDocs.slice(page*pageSize,end);
       const hasNext=orderedDocs.length>end;
       currentPage=page;grid.innerHTML="";
       if(!docs.length){
         const empty=document.createElement("p");empty.className="muted";
-        empty.textContent=activeFilter==="recent"?"Você ainda não usou imagens recentemente.":activeFilter==="favorites"?"Você ainda não salvou imagens favoritas.":page===0?"Nenhuma imagem disponível nesta categoria.":"Não há mais imagens nesta categoria.";
+        empty.textContent=page===0?"Nenhuma imagem disponível na biblioteca.":"Não há mais imagens na biblioteca.";
         grid.appendChild(empty);
       }
       docs.forEach((item,index)=>{
-        const card=createStickerChoice(item,{
-        isFavorite:favoriteIds.has(item.id),
-        onFavorite:()=>{
-          const enabled=toggleFavoriteSticker(item.id);
-          if(enabled){favoriteIds.add(item.id);favoriteDocs=[{id:item.id,data:item.data,isRecent:false},...favoriteDocs.filter(saved=>saved.id!==item.id)]}
-          else{favoriteIds.delete(item.id);favoriteDocs=favoriteDocs.filter(saved=>saved.id!==item.id)}
-          if(activeFilter==="favorites")loadStickerPage(0);
-          return enabled;
-        },
-        onRemoveRecent:()=>{
-          removeRecentSticker(item.id);recentDocs=recentDocs.filter(saved=>saved.id!==item.id);recentIds.delete(item.id);
-          resetLibraryCache();currentPage=0;loadStickerPage(0);
-        }
-        });
+        const card=createStickerChoice(item);
         card.style.animationDelay=Math.min(index*24,240)+"ms";
         grid.appendChild(card);
       });
@@ -1133,7 +1060,6 @@ async function openStickerPicker(){
   }
   previous.addEventListener("click",()=>{if(currentPage>0)loadStickerPage(currentPage-1)});
   next.addEventListener("click",()=>{if(!next.disabled)loadStickerPage(currentPage+1)});
-  renderFilterButtons();
   await loadStickerPage(0);
 }
 function renderUnreadBadges(){
