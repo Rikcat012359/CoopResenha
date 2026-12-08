@@ -54,7 +54,7 @@ input:focus{border-color:var(--profile-theme-3bb875,#463bb8);box-shadow:0 0 0 3p
 .messages{flex:1;overflow:auto;padding:22px;display:flex;flex-direction:column;gap:14px;scroll-behavior:smooth}
 .msg{max-width:min(78%,620px);align-self:flex-start;background:var(--profile-theme-1c3826,#1c1d38);border:1px solid var(--profile-theme-315039,#313550);padding:12px 15px;border-radius:5px 15px 15px 15px;overflow-wrap:anywhere;line-height:1.45}
 .msg.mine{align-self:flex-end;background:var(--profile-theme-28543c,#2b2854);border-color:var(--profile-theme-3b8058,#3e3b80);border-radius:15px 5px 15px 15px}
-.msg:has(.audio-attachment){max-width:min(96%,1040px)}
+.msg:has(.audio-attachment){max-width:min(98%,1400px)}
 .who{font-size:12px;color:var(--profile-theme-a1e5ba,#a1a2e5);font-weight:800;margin-bottom:5px}
 .when{font-size:10px;color:var(--profile-theme-a9bbaa,#a9afbb);margin-top:7px;text-align:right}
 .composer{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:15px 18px;border-top:1px solid var(--profile-theme-2c4934,#2c2f49);background:var(--profile-theme-101f16,#10101f)}
@@ -65,7 +65,10 @@ input:focus{border-color:var(--profile-theme-3bb875,#463bb8);box-shadow:0 0 0 3p
 .attachment-preview{margin-top:8px;display:grid;gap:6px}
 .attachment-preview img{max-width:min(240px,100%);max-height:190px;object-fit:contain;border-radius:10px;border:1px solid var(--profile-theme-3b5a43,#3b3f5a)}
 .attachment-preview a{color:var(--profile-theme-9de3b6,#9d9ee3);font-size:13px;text-decoration:underline;overflow-wrap:anywhere}
-.audio-attachment{display:flex;flex-direction:column;justify-content:space-between;gap:8px;width:min(1020px,100%);height:206px;max-width:100%;padding:14px 16px;border:1px solid var(--profile-theme-3b5a43,#3b3f5a);border-radius:14px;background:var(--profile-theme-12231a,#141223)}
+.audio-attachment{position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:8px;width:1020px;height:206px;min-width:min(260px,100%);min-height:200px;max-width:100%;max-height:800px;overflow:hidden;padding:14px 16px 36px;border:1px solid var(--profile-theme-3b5a43,#3b3f5a);border-radius:14px;background:var(--profile-theme-12231a,#141223)}
+.audio-size-readout{min-width:0;padding-right:30px;color:var(--profile-theme-a4b7a5,#a4aab7);font-size:11px;line-height:1.35;overflow-wrap:anywhere;user-select:none}
+.audio-size-grip{position:absolute;right:6px;bottom:6px;display:grid;place-items:center;width:25px;height:25px;border:1px solid var(--profile-theme-3b5a43,#3b3f5a);border-radius:7px;background:var(--profile-theme-2b4933,#2b2e49);color:var(--profile-theme-e4efe5,#e4e7ef);font-size:17px;line-height:1;cursor:nwse-resize;touch-action:none;user-select:none;z-index:2}
+.audio-size-grip:hover{background:var(--profile-theme-3a5942,#3a3e59)}
 .audio-attachment-heading{display:flex;align-items:center;gap:12px;min-width:0}
 .audio-attachment-icon{display:grid;place-items:center;width:42px;height:42px;flex:none;border-radius:10px;background:var(--profile-theme-2b4933,#2b2e49);color:var(--profile-theme-b9ebca,#b9bbeb);font-size:23px;font-weight:900}
 .audio-attachment-name{min-width:0;overflow-wrap:anywhere;color:var(--profile-theme-e7f1e7,#e7ebf1);font-size:14px;font-weight:700}
@@ -1475,6 +1478,7 @@ function applyOwnProfileHud(){
   if($("myName"))$("myName").style.color=document.body.classList.contains("light")?"#1d2920":"#f7f9fd";
   if(hud){const dot=hud.querySelector(".user-presence");if(dot)dot.style.boxShadow="0 0 0 3px "+accent+"33"}
 }
+const audioPreviewSizes=new Map();
 function renderMessageDocs(docs){
   lastRenderedMessageDocs=docs.slice();
   const box=$("messages"),wasNearBottom=box.scrollHeight-box.scrollTop-box.clientHeight<90;
@@ -1513,9 +1517,53 @@ function renderMessageDocs(docs){
     if(d.attachment&&typeof d.attachment.data==="string"){
       const att=document.createElement("div");att.className="attachment-preview";const audioInfo=getAudioAttachmentInfo(d.attachment),mime=d.attachment.type||"application/octet-stream",url="data:"+(audioInfo.isAudio?audioInfo.mime:mime)+";base64,"+d.attachment.data,fileName=d.attachment.name||"arquivo";
       if(["image/png","image/jpeg","image/gif","image/webp"].includes(mime)){const img=document.createElement("img");img.src=url;img.alt=fileName;att.appendChild(img)}
-      else if(audioInfo.isAudio){const playerCard=document.createElement("div");playerCard.className="audio-attachment";const heading=document.createElement("div");heading.className="audio-attachment-heading";const icon=document.createElement("span");icon.className="audio-attachment-icon";icon.setAttribute("aria-hidden","true");icon.textContent="♫";const label=document.createElement("span");label.className="audio-attachment-name";label.textContent=fileName;heading.append(icon,label);const player=document.createElement("audio");player.className="audio-player";player.controls=true;player.preload="none";player.src=url;player.setAttribute("aria-label","Reproduzir "+fileName);player.addEventListener("play",()=>{document.querySelectorAll(".audio-player").forEach(other=>{if(other!==player)other.pause()})});playerCard.append(heading,player);att.appendChild(playerCard)}
+      else if(audioInfo.isAudio){
+         const playerCard=document.createElement("div");playerCard.className="audio-attachment";
+         const sizeKey=currentRoomKey+"|"+doc.id,rememberedSize=audioPreviewSizes.get(sizeKey);
+         if(rememberedSize){playerCard.style.width=rememberedSize.width+"px";playerCard.style.height=rememberedSize.height+"px"}
+         const heading=document.createElement("div");heading.className="audio-attachment-heading";
+         const icon=document.createElement("span");icon.className="audio-attachment-icon";icon.setAttribute("aria-hidden","true");icon.textContent="♫";
+         const label=document.createElement("span");label.className="audio-attachment-name";label.textContent=fileName;heading.append(icon,label);
+         const player=document.createElement("audio");player.className="audio-player";player.controls=true;player.preload="none";player.src=url;player.setAttribute("aria-label","Reproduzir "+fileName);
+         player.addEventListener("play",()=>{document.querySelectorAll(".audio-player").forEach(other=>{if(other!==player)other.pause()})});
+         const sizeReadout=document.createElement("div");sizeReadout.className="audio-size-readout";sizeReadout.setAttribute("aria-live","polite");
+         const updateSizeReadout=()=>{const rect=playerCard.getBoundingClientRect();sizeReadout.textContent="Arraste o canto para ajustar X e Y · X: "+Math.round(rect.width)+" px · Y: "+Math.round(rect.height)+" px"};
+         const grip=document.createElement("div");grip.className="audio-size-grip";grip.textContent="↘";grip.title="Arraste para ajustar largura e altura";grip.setAttribute("role","button");grip.setAttribute("tabindex","0");grip.setAttribute("aria-label","Arraste para ajustar a largura e a altura do player");
+         grip.addEventListener("pointerdown",event=>{
+           if(event.pointerType==="mouse"&&event.button!==0)return;
+           event.preventDefault();event.stopPropagation();
+           const startX=event.clientX,startY=event.clientY,rect=playerCard.getBoundingClientRect(),startWidth=rect.width,startHeight=rect.height,pointerId=event.pointerId;
+           try{grip.setPointerCapture(pointerId)}catch(error){}
+           const getMaxWidth=()=>{
+             const messages=playerCard.closest(".messages"),message=playerCard.closest(".msg");
+             if(!messages||!message)return 1400;
+             const messagesStyle=getComputedStyle(messages),messageStyle=getComputedStyle(message);
+             const available=messages.clientWidth-parseFloat(messagesStyle.paddingLeft||0)-parseFloat(messagesStyle.paddingRight||0);
+             const messageMax=Math.min(1400,available*.98);
+             const innerMax=messageMax-parseFloat(messageStyle.paddingLeft||0)-parseFloat(messageStyle.paddingRight||0)-parseFloat(messageStyle.borderLeftWidth||0)-parseFloat(messageStyle.borderRightWidth||0);
+             return Math.max(140,innerMax);
+           };
+           const onMove=moveEvent=>{
+             if(moveEvent.pointerId!==pointerId)return;
+             const width=Math.max(140,Math.min(getMaxWidth(),startWidth+moveEvent.clientX-startX));
+             const height=Math.max(200,Math.min(800,startHeight+moveEvent.clientY-startY));
+             playerCard.style.width=Math.round(width)+"px";playerCard.style.height=Math.round(height)+"px";updateSizeReadout();
+           };
+           const onFinish=endEvent=>{
+             if(endEvent.pointerId!==pointerId)return;
+             grip.removeEventListener("pointermove",onMove);grip.removeEventListener("pointerup",onFinish);grip.removeEventListener("pointercancel",onFinish);
+             try{grip.releasePointerCapture(pointerId)}catch(error){}
+             const finalRect=playerCard.getBoundingClientRect();
+             audioPreviewSizes.set(sizeKey,{width:Math.round(finalRect.width),height:Math.round(finalRect.height)});
+             updateSizeReadout();
+           };
+           grip.addEventListener("pointermove",onMove);grip.addEventListener("pointerup",onFinish);grip.addEventListener("pointercancel",onFinish);
+         });
+         playerCard.append(heading,player,sizeReadout,grip);att.appendChild(playerCard);
+         updateAudioSizeReadout=updateSizeReadout;
+       }
       else{const card=document.createElement("div");card.className="file-card";const ext=(fileName.includes(".")?fileName.split(".").pop():"ARQ").slice(0,8).toUpperCase();const tag=document.createElement("span");tag.className="file-ext";tag.textContent="."+ext;const label=document.createElement("span");label.className="file-name";label.textContent=fileName;card.append(tag,label);att.appendChild(card)}
-      const link=document.createElement("a");link.href=url;link.download=fileName;link.textContent="Baixar arquivo";link.rel="noopener";att.appendChild(link);el.appendChild(att)
+      const link=document.createElement("a");link.href=url;link.download=fileName;link.textContent="Baixar arquivo";link.rel="noopener";att.appendChild(link);el.appendChild(att);if(updateAudioSizeReadout)requestAnimationFrame(updateAudioSizeReadout)
     }
     const when=document.createElement("div");when.className="when";when.textContent=d.createdAt&&d.createdAt.toDate?d.createdAt.toDate().toLocaleString("pt-BR"):"";el.appendChild(when);
     el.addEventListener("click",ev=>{if(ev.target===el)showMessageMenu(ev,doc.id,d)});
