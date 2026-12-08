@@ -409,7 +409,7 @@ button:focus-visible,.tools-trigger:focus-visible,a:focus-visible,input:focus-vi
 .search-panel:not(.hidden),.search-status:not(.hidden),.pin-bar:not(.hidden),#attachmentPreview:not(.hidden){animation:coop-slide-from-top .22s ease-out both}
 .mention-toast:not(.hidden){animation:coop-toast-enter .26s cubic-bezier(.2,.75,.25,1) both}
 #featureModalContent>*{animation:coop-section-enter .24s cubic-bezier(.2,.75,.25,1)}
-.feature-row,.pin-item,.file-card,.mention-suggestion,.private-row,.sticker-card,.sticker-skeleton{
+.feature-row,.pin-item,.file-card,.mention-suggestion,.sticker-card,.sticker-skeleton{
   animation:coop-card-enter .24s cubic-bezier(.2,.75,.25,1);
 }
 #typingIndicator:not(:empty){animation:coop-fade-up .2s ease-out}
@@ -1784,19 +1784,47 @@ async function removePrivateChat(conversationId){
     alert("Não foi possível remover o chat. Verifique se as regras atualizadas do Firestore já foram publicadas.");
   }
 }
+function createPrivateNavRow(row){
+  const wrap=document.createElement("div");wrap.className="private-row";wrap.dataset.id=row.id;
+  const btn=document.createElement("button");btn.className="nav-item private-link";btn.dataset.id=row.id;
+  const name=document.createElement("span");name.className="private-name";btn.append(name);
+  btn.onclick=()=>openPrivate(wrap.dataset.id,wrap.dataset.uid,wrap.dataset.name);
+  const side=document.createElement("div");side.className="private-side-actions";
+  const dot=document.createElement("span");dot.className="status-dot";side.appendChild(dot);
+  const remove=document.createElement("button");remove.className="private-remove";remove.type="button";remove.textContent="×";remove.title="Remover chat da minha lista";remove.onclick=()=>removePrivateChat(wrap.dataset.id);
+  side.appendChild(remove);wrap.append(btn,side);
+  return wrap;
+}
 function renderPrivateNav(){
-  const host=$("privateNav");host.innerHTML="";
-  privateListRows.slice().sort((a,b)=>displayName(a.uid,a.name).localeCompare(displayName(b.uid,b.name))).forEach(row=>{
-    const wrap=document.createElement("div");wrap.className="private-row";
-    const btn=document.createElement("button");btn.className="nav-item private-link"+(activeConversationId===row.id?" active":"");btn.dataset.id=row.id;
-    const name=document.createElement("span");name.textContent="@ "+displayName(row.uid,row.name);btn.append(name);
-    btn.onclick=()=>openPrivate(row.id,row.uid,row.name);
-    const side=document.createElement("div");side.className="private-side-actions";
-    const dot=document.createElement("span");dot.className="status-dot "+getPresenceStatus(row.uid);dot.title=statusLabel(getPresenceStatus(row.uid));dot.setAttribute("aria-label",statusLabel(getPresenceStatus(row.uid)));
-    const remove=document.createElement("button");remove.className="private-remove";remove.type="button";remove.textContent="×";remove.title="Remover chat da minha lista";remove.setAttribute("aria-label","Remover chat com "+displayName(row.uid,row.name));remove.onclick=()=>removePrivateChat(row.id);
-    side.append(dot,remove);wrap.append(btn,side);host.appendChild(wrap);
+  const host=$("privateNav");
+  const rows=privateListRows.slice().sort((a,b)=>displayName(a.uid,a.name).localeCompare(displayName(b.uid,b.name)));
+  if(!rows.length){
+    host.querySelectorAll(".private-row").forEach(row=>row.remove());
+    let empty=host.querySelector(".private-empty");
+    if(!empty){empty=document.createElement("p");empty.className="private-empty muted";empty.style.cssText="font-size:12px;padding:0 9px";empty.textContent="Nenhum chat privado."}
+    if(host.firstElementChild!==empty)host.replaceChildren(empty);
+    renderUnreadBadges();
+    return;
+  }
+  const empty=host.querySelector(".private-empty");if(empty)empty.remove();
+  const existing=new Map(Array.from(host.querySelectorAll(".private-row")).map(wrap=>[wrap.dataset.id,wrap]));
+  rows.forEach((row,index)=>{
+    let wrap=existing.get(row.id);
+    if(wrap)existing.delete(row.id);
+    else wrap=createPrivateNavRow(row);
+    wrap.dataset.uid=row.uid;wrap.dataset.name=row.name||"Usuário";
+    const btn=wrap.querySelector(".private-link");
+    btn.classList.toggle("active",activeConversationId===row.id);
+    btn.dataset.id=row.id;
+    wrap.querySelector(".private-name").textContent="@ "+displayName(row.uid,row.name);
+    const state=getPresenceStatus(row.uid),dot=wrap.querySelector(".status-dot");
+    dot.className="status-dot "+state;dot.title=statusLabel(state);dot.setAttribute("aria-label",statusLabel(state));
+    const remove=wrap.querySelector(".private-remove");
+    remove.setAttribute("aria-label","Remover chat com "+displayName(row.uid,row.name));
+    const currentAtPosition=host.children[index];
+    if(currentAtPosition!==wrap)host.insertBefore(wrap,currentAtPosition||null);
   });
-  if(!privateListRows.length)host.innerHTML='<p class="muted" style="font-size:12px;padding:0 9px">Nenhum chat privado.</p>';
+  existing.forEach(wrap=>wrap.remove());
   renderUnreadBadges();
 }
 function listenToConversations(){
