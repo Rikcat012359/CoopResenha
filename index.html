@@ -172,6 +172,7 @@ input:focus{border-color:var(--profile-theme-3bb875,#463bb8);box-shadow:0 0 0 3p
 .feature-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 #featureModalRoot .modal-card{width:min(560px,100%)}
 #featureModalRoot .feature-scroll{max-height:58dvh;overflow:auto;padding-right:3px}
+#featureModalRoot.sticker-picker-open{padding:10px}
 #featureModalRoot.sticker-picker-open .modal-card{display:flex;flex-direction:column;gap:9px;width:min(920px,100%);height:min(900px,calc(100dvh - 20px));max-height:calc(100dvh - 20px);overflow:hidden;padding:clamp(14px,2.5vw,22px);animation:sticker-panel-in .28s ease-out both}
 #featureModalRoot.sticker-picker-open #featureModalTitle{margin:0;font-size:22px}
 #featureModalRoot.sticker-picker-open #featureModalContent{display:flex;flex:1;flex-direction:column;gap:9px;min-height:0}
@@ -969,7 +970,10 @@ function matchesStickerFilter(sticker,filter){
 function createStickerChoice(item,actions){
   const card=document.createElement("div");card.className="sticker-card";
   const button=document.createElement("button");button.type="button";button.className="sticker-choice";button.title="Selecionar imagem";
-  const img=document.createElement("img");img.src="data:"+(item.data.type||"image/png")+";base64,"+item.data.data;img.alt="Prévia da imagem";
+  const img=document.createElement("img");img.alt="Prévia da imagem";img.decoding="async";
+  img.addEventListener("load",()=>img.classList.add("is-loaded"),{once:true});
+  img.addEventListener("error",()=>img.classList.add("is-loaded"),{once:true});
+  img.src="data:"+(item.data.type||"image/png")+";base64,"+item.data.data;
   button.appendChild(img);
   button.addEventListener("click",()=>{
     try{selectStickerForSending(item.data,item.id);closeFeatureModal()}
@@ -1018,6 +1022,7 @@ async function openStickerPicker(){
   featureModalContent.append(note,filterBar,grid,pagination);
   const pageSize=window.matchMedia("(max-width:520px)").matches?9:window.matchMedia("(max-width:760px)").matches?12:15;
   let activeFilter="all",currentPage=0,loading=false,recentDocs=[],favoriteDocs=[],libraryDocs=[],libraryIds=new Set(),libraryCursor=null,libraryHasMore=true;
+  grid.setAttribute("aria-busy","true");renderStickerSkeletons();
   const savedLists=await Promise.allSettled([
     loadStickerDocsForIds(getRecentStickerIds(),"recent"),
     loadStickerDocsForIds(getFavoriteStickerIds(),"favorite")
