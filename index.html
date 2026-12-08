@@ -1540,7 +1540,7 @@ function renderMessageDocs(docs){
       desiredElements.push(el);
       return;
     }
-    const isNew=!el;
+    const replacedElement=el,isNew=!el;
     el=document.createElement("div");
     el.id="message-"+doc.id;el.className="msg"+(d.uid===auth.currentUser.uid?" mine":"");
     el.dataset.coopAnimationKey=currentRoomKey+"|"+doc.id;
@@ -1583,6 +1583,7 @@ function renderMessageDocs(docs){
     const when=document.createElement("div");when.className="when";when.textContent=d.createdAt&&d.createdAt.toDate?d.createdAt.toDate().toLocaleString("pt-BR"):"";el.appendChild(when);
     el.addEventListener("click",ev=>{if(ev.target===el)showMessageMenu(ev,doc.id,d)});
     refreshMessageAppearance(el,d);
+    if(replacedElement)replacedElement.replaceWith(el);
     existingById.delete(doc.id);
     desiredElements.push(el);
   });
