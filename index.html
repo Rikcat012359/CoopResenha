@@ -609,19 +609,17 @@ async function openStickerManager(){
   controls.append(choose,input);featureModalContent.append(note,controls,status,list);
   await refreshStickerManagerList(list);
 }
-async function sendStickerToCurrentChat(sticker){
-  if(!auth.currentUser)throw new Error("Entre na sua conta para enviar uma imagem.");
-  const target=activeConversationId?db.collection("conversations").doc(activeConversationId).collection("messages"):(activeGroupRoomId?db.collection("groups").doc(activeGroupRoomId).collection("messages"):db.collection("messages"));
-  await target.add({
-    uid:auth.currentUser.uid,username:currentName,text:"",
-    createdAt:firebase.firestore.FieldValue.serverTimestamp(),
-    attachment:{name:String(sticker.name||"figurinha").slice(0,120),type:sticker.type||"image/png",size:sticker.size,data:sticker.data}
-  });
+function selectStickerForSending(sticker){
+  if(!auth.currentUser)throw new Error("Entre na sua conta para selecionar uma imagem.");
+  const name=String(sticker.name||"figurinha").slice(0,120),type=sticker.type||"image/png";
+  pendingAttachment={name,type,size:sticker.size,data:sticker.data};
+  $("attachmentPreview").textContent="Imagem selecionada: "+name+" ("+Math.ceil((sticker.size||0)/1024)+" KB)";
+  $("attachmentPreview").classList.remove("hidden");
 }
 async function openStickerPicker(){
   if(!auth.currentUser)return;
   openFeatureModal("GIF · Figurinhas PNG");
-  const note=document.createElement("p");note.className="hint";note.textContent="Selecione uma imagem para enviá-la nesta conversa. Use os botões para alternar entre seções da biblioteca.";
+  const note=document.createElement("p");note.className="hint";note.textContent="Selecione uma imagem para anexá-la à mensagem. Ela só será enviada quando você apertar Enviar. Use os botões para alternar entre seções da biblioteca.";
   const grid=document.createElement("div");grid.className="sticker-grid feature-scroll";
   const pagination=document.createElement("div");pagination.className="sticker-pagination";
   const previous=document.createElement("button");previous.type="button";previous.className="secondary";previous.textContent="← Anterior";
@@ -647,10 +645,9 @@ async function openStickerPicker(){
         const img=document.createElement("img");img.src="data:"+(sticker.type||"image/png")+";base64,"+sticker.data;img.alt=sticker.name||"Figurinha PNG";
         const label=document.createElement("span");label.textContent=sticker.name||"Figurinha";
         button.append(img,label);
-        button.addEventListener("click",async()=>{
-          button.disabled=true;
-          try{await sendStickerToCurrentChat(sticker);closeFeatureModal()}
-          catch(error){console.error(error);button.disabled=false;alert("Não foi possível enviar a imagem. Confira se as regras atualizadas do Firestore foram publicadas.")}
+        button.addEventListener("click",()=>{
+          try{selectStickerForSending(sticker);closeFeatureModal()}
+          catch(error){console.error(error);alert("Não foi possível selecionar a imagem.")}
         });
         grid.appendChild(button);
       });
@@ -1266,8 +1263,13 @@ $("sendForm").addEventListener("submit",async e=>{
     const target=activeConversationId?db.collection("conversations").doc(activeConversationId).collection("messages"):(activeGroupRoomId?db.collection("groups").doc(activeGroupRoomId).collection("messages"):db.collection("messages"));
     const payload={uid:auth.currentUser.uid,username:currentName,text:text.slice(0,500),createdAt:firebase.firestore.FieldValue.serverTimestamp()};
     if(pendingAttachment){
-      const file=pendingAttachment;const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error("Falha ao ler o arquivo."));reader.readAsDataURL(file)});
-      payload.attachment={name:file.name.slice(0,120),type:(file.type||"application/octet-stream").slice(0,150),size:file.size,data:String(dataUrl).split(",")[1]};
+      const file=pendingAttachment;
+      let encoded=file.data;
+      if(typeof encoded!=="string"){
+        const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error("Falha ao ler o arquivo."));reader.readAsDataURL(file)});
+        encoded=String(dataUrl).split(",")[1]||"";
+      }
+      payload.attachment={name:file.name.slice(0,120),type:(file.type||"application/octet-stream").slice(0,150),size:file.size,data:encoded};
     }
     await target.add(payload);$("message").value="";$("fileInput").value="";pendingAttachment=null;$("attachmentPreview").textContent="";$("attachmentPreview").classList.add("hidden");stopTypingIndicator();
   }catch(err){console.error(err);alert("Não foi possível enviar. Publique as novas regras do Firestore e tente novamente.")}
