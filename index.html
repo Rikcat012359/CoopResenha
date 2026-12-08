@@ -176,6 +176,29 @@ input:focus{border-color:var(--profile-theme-3bb875,#463bb8);box-shadow:0 0 0 3p
 .feature-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 #featureModalRoot .modal-card{width:min(560px,100%)}
 #featureModalRoot .feature-scroll{max-height:58dvh;overflow:auto;padding-right:3px}
+#featureModalRoot.sticker-picker-open .modal-card{display:flex;flex-direction:column;gap:8px;width:min(680px,100%);max-height:calc(100dvh - 24px);overflow:hidden;padding:clamp(12px,2.5vw,18px)}
+#featureModalRoot.sticker-picker-open #featureModalTitle{margin:0;font-size:19px}
+#featureModalRoot.sticker-picker-open #featureModalContent{display:flex;flex-direction:column;gap:7px;min-height:0}
+#featureModalRoot.sticker-picker-open #featureModalContent>.hint{margin:0;font-size:12px;line-height:1.4}
+#featureModalRoot.sticker-picker-open .sticker-filter-bar{flex-wrap:wrap;overflow:visible;gap:5px;padding:2px 0}
+#featureModalRoot.sticker-picker-open .sticker-filter-btn{padding:7px 9px!important;font-size:10px!important}
+#featureModalRoot.sticker-picker-open .sticker-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:2px;max-height:none;overflow:visible;padding:0}
+#featureModalRoot.sticker-picker-open .sticker-card{gap:4px;padding:5px}
+#featureModalRoot.sticker-picker-open .sticker-choice{padding:2px}
+#featureModalRoot.sticker-picker-open .sticker-choice img{height:clamp(52px,9dvh,80px)}
+#featureModalRoot.sticker-picker-open .sticker-card-actions{gap:4px}
+#featureModalRoot.sticker-picker-open .sticker-card-actions button{padding:5px 3px!important;font-size:10px!important}
+#featureModalRoot.sticker-picker-open .sticker-pagination{margin-top:2px;flex:none}
+#featureModalRoot.sticker-picker-open .sticker-pagination button{padding:8px 10px;font-size:11px}
+#featureModalRoot.sticker-picker-open .modal-actions{margin-top:3px;flex:none}
+#featureModalRoot.sticker-picker-open .sticker-preview-panel{max-height:72dvh;overflow:hidden;margin:2px 0;padding:10px}
+#featureModalRoot.sticker-picker-open .sticker-preview-panel img{max-height:42dvh}
+@media(max-width:520px){
+ #featureModalRoot.sticker-picker-open .modal-card{padding:12px;border-radius:16px}
+ #featureModalRoot.sticker-picker-open #featureModalTitle{font-size:17px}
+ #featureModalRoot.sticker-picker-open .sticker-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #featureModalRoot.sticker-picker-open .sticker-choice img{height:clamp(50px,9dvh,72px)}
+}
 body.light{background:var(--profile-theme-eaf3ea,#eaedf3);color:var(--profile-theme-1d3022,#1d1f30)}
 body.light .panel{background:var(--profile-theme-fff,#fff);border-color:var(--profile-theme-d0dfd1,#d0d5df);box-shadow:0 16px 50px var(--profile-theme-263f2b22,#262a3f22)}
 body.light .chat-main,body.light .chathead{background:var(--profile-theme-f5faf5,#f5f7fa)}
@@ -491,7 +514,7 @@ function ensureFeatureUi(){
   $("featureModalClose").onclick=closeFeatureModal;
   featureModalRoot.addEventListener("click",e=>{if(e.target===featureModalRoot)closeFeatureModal()});
 }
-function openFeatureModal(title){ensureFeatureUi();$("featureModalTitle").textContent=title;featureModalContent.innerHTML="";featureModalRoot.classList.remove("hidden")}
+function openFeatureModal(title){ensureFeatureUi();featureModalRoot.classList.remove("sticker-picker-open");$("featureModalTitle").textContent=title;featureModalContent.innerHTML="";featureModalRoot.classList.remove("hidden")}
 function closeFeatureModal(){if(featureModalRoot)featureModalRoot.classList.add("hidden")}
 function addFeaturePerson(host,uid,p,moderation){
   const row=document.createElement("div");row.className="feature-row";
@@ -968,18 +991,19 @@ function selectStickerForSending(sticker,stickerId){
 }
 async function openStickerPicker(){
   if(!auth.currentUser)return;
-  openFeatureModal("GIF · Biblioteca de imagens");
-  const note=document.createElement("p");note.className="hint";note.textContent="Escolha uma imagem para anexar à mensagem. Ela só será enviada quando você apertar Enviar. Use as categorias, salve favoritos ou amplie uma prévia.";
+  openFeatureModal("Biblioteca de imagens");
+  featureModalRoot.classList.add("sticker-picker-open");
+  const note=document.createElement("p");note.className="hint";note.textContent="Escolha uma imagem. Para compartilhá-la, toque em Enviar no chat.";
   const previewPanel=document.createElement("div");previewPanel.className="sticker-preview-panel hidden";
   const filterBar=document.createElement("div");filterBar.className="sticker-filter-bar";
-  const grid=document.createElement("div");grid.className="sticker-grid feature-scroll";
+  const grid=document.createElement("div");grid.className="sticker-grid";
   const pagination=document.createElement("div");pagination.className="sticker-pagination";
-  const previous=document.createElement("button");previous.type="button";previous.className="secondary";previous.textContent="← Anterior";
+  const previous=document.createElement("button");previous.type="button";previous.className="secondary";previous.textContent="← Voltar";
   const pageLabel=document.createElement("span");pageLabel.className="sticker-page-label";
-  const next=document.createElement("button");next.type="button";next.textContent="Próxima →";
+  const next=document.createElement("button");next.type="button";next.textContent="Avançar →";
   pagination.append(previous,pageLabel,next);
   featureModalContent.append(note,previewPanel,filterBar,grid,pagination);
-  const pageSize=12;
+  const pageSize=window.matchMedia("(max-width:520px)").matches?6:8;
   let activeFilter="all",currentPage=0,loading=false,recentDocs=[],favoriteDocs=[],libraryDocs=[],libraryIds=new Set(),libraryCursor=null,libraryHasMore=true;
   try{recentDocs=await loadStickerDocsForIds(getRecentStickerIds(),"recent")}catch(error){console.warn("O histórico de GIFs não pôde ser carregado.",error)}
   try{favoriteDocs=await loadStickerDocsForIds(getFavoriteStickerIds(),"favorite")}catch(error){console.warn("Os favoritos não puderam ser carregados.",error)}
@@ -1007,9 +1031,9 @@ async function openStickerPicker(){
       try{selectStickerForSending(item.data,item.id);closeFeatureModal()}
       catch(error){console.error(error);alert("Não foi possível selecionar a imagem.")}
     });
-    const close=document.createElement("button");close.type="button";close.className="secondary";close.textContent="Fechar prévia";
-    close.addEventListener("click",()=>previewPanel.classList.add("hidden"));
-    actions.append(use,close);previewPanel.append(heading,image,actions);previewPanel.classList.remove("hidden");
+    const close=document.createElement("button");close.type="button";close.className="secondary";close.textContent="Voltar à biblioteca";
+    close.addEventListener("click",()=>{previewPanel.classList.add("hidden");note.classList.remove("hidden");filterBar.classList.remove("hidden");grid.classList.remove("hidden");pagination.classList.remove("hidden")});
+    actions.append(use,close);previewPanel.append(heading,image,actions);note.classList.add("hidden");filterBar.classList.add("hidden");grid.classList.add("hidden");pagination.classList.add("hidden");previewPanel.classList.remove("hidden");
   }
   async function ensureLibraryItems(count,filter){
     while(libraryDocs.filter(item=>matchesStickerFilter(item.data,filter)).length<count&&libraryHasMore){
