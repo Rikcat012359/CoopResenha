@@ -866,10 +866,10 @@ function rememberStickerUse(stickerId){
     localStorage.setItem("coopresenha_recent_stickers_v1_"+auth.currentUser.uid,JSON.stringify([stickerId,...ids].slice(0,24)));
   }catch(error){console.warn("Não foi possível salvar o histórico de GIFs.",error)}
 }
-function createStickerChoice(sticker,stickerId,rank=null){
+function createStickerChoice(sticker,stickerId){
   const button=document.createElement("button");button.type="button";button.className="sticker-choice";button.title=sticker.name||"Enviar imagem";
   const img=document.createElement("img");img.src="data:"+(sticker.type||"image/png")+";base64,"+sticker.data;img.alt=sticker.name||"Figurinha PNG";
-  const label=document.createElement("span");label.textContent=(rank?rank+". ":"")+(sticker.name||"Figurinha");
+  const label=document.createElement("span");label.textContent=sticker.name||"Figurinha";
   button.append(img,label);
   button.addEventListener("click",()=>{
     try{selectStickerForSending(sticker,stickerId);closeFeatureModal()}
@@ -877,20 +877,24 @@ function createStickerChoice(sticker,stickerId,rank=null){
   });
   return button;
 }
-async function renderRecentStickers(host){
-  host.innerHTML="";
-  const ids=getRecentStickerIds().slice(0,12);
-  if(!ids.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="Os GIFs que você enviar aparecerão aqui, do mais recente ao mais antigo.";host.appendChild(empty);return}
-  const snapshots=await Promise.all(ids.map(async id=>{
-    try{const snap=await db.collection("stickers").doc(id).get();return snap.exists?{id,data:snap.data()}:null}
-    catch(error){console.warn("Não foi possível carregar um GIF recente.",error);return null}
+async function loadRecentStickerDocs(){
+  const ids=getRecentStickerIds();
+  if(!ids.length)return [];
+  const results=await Promise.all(ids.map(async id=>{
+    try{
+      const snap=await db.collection("stickers").doc(id).get();
+      return snap.exists?{id,data:snap.data(),status:"ok"}:{id,status:"missing"};
+    }catch(error){
+      console.warn("Não foi possível carregar um GIF recente.",error);
+      return {id,status:"error"};
+    }
   }));
-  const recent=snapshots.filter(Boolean);
-  if(recent.length!==ids.length){
-    try{localStorage.setItem("coopresenha_recent_stickers_v1_"+auth.currentUser.uid,JSON.stringify(recent.map(item=>item.id).concat(getRecentStickerIds().slice(12))))}catch(error){console.warn("Não foi possível atualizar o histórico de GIFs.",error)}
+  const recent=results.filter(item=>item.status==="ok");
+  const keepIds=results.filter(item=>item.status!=="missing").map(item=>item.id);
+  if(keepIds.length!==ids.length){
+    try{localStorage.setItem("coopresenha_recent_stickers_v1_"+auth.currentUser.uid,JSON.stringify(keepIds))}catch(error){console.warn("Não foi possível atualizar o histórico de GIFs.",error)}
   }
-  if(!recent.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="Ainda não há GIFs recentes.";host.appendChild(empty);return}
-  recent.forEach((item,index)=>host.appendChild(createStickerChoice(item.data,item.id,index+1)));
+  return recent;
 }
 function selectStickerForSending(sticker,stickerId){
   if(!auth.currentUser)throw new Error("Entre na sua conta para selecionar uma imagem.");
@@ -902,32 +906,46 @@ function selectStickerForSending(sticker,stickerId){
 async function openStickerPicker(){
   if(!auth.currentUser)return;
   openFeatureModal("GIF · Figurinhas PNG");
-  const note=document.createElement("p");note.className="hint";note.textContent="Selecione uma imagem para anexá-la à mensagem. Ela só será enviada quando você apertar Enviar. Os GIFs enviados recentemente aparecem primeiro.";
-  const recentTitle=document.createElement("p");recentTitle.className="hint";recentTitle.textContent="Usados recentemente · Mais novo primeiro";
-  const recentGrid=document.createElement("div");recentGrid.className="sticker-grid";
+  const note=document.createElement("p");note.className="hint";note.textContent="Selecione uma imagem para anexá-la à mensagem. Ela só será enviada quando você apertar Enviar. As imagens usadas recentemente aparecem primeiro na biblioteca.";
   const grid=document.createElement("div");grid.className="sticker-grid feature-scroll";
   const pagination=document.createElement("div");pagination.className="sticker-pagination";
   const previous=document.createElement("button");previous.type="button";previous.className="secondary";previous.textContent="← Anterior";
   const pageLabel=document.createElement("span");pageLabel.className="sticker-page-label";
   const next=document.createElement("button");next.type="button";next.textContent="Próxima →";
   pagination.append(previous,pageLabel,next);
-  featureModalContent.append(note,recentTitle,recentGrid,grid,pagination);
-  await renderRecentStickers(recentGrid);
-  const pageSize=12,pageCursors=[null];let currentPage=0,loading=false;
+  featureModalContent.append(note,grid,pagination);
+  const pageSize=12;let currentPage=0,loading=false,recentDocs=[],libraryDocs=[],libraryCursor=null,libraryHasMore=true;
+  try{recentDocs=await loadRecentStickerDocs()}catch(error){console.warn("O histórico de GIFs não pôde ser carregado; exibindo a biblioteca normal.",error)}
+  const recentIds=new Set(recentDocs.map(item=>item.id));
+  async function ensureLibraryItems(count){
+    while(libraryDocs.length<count&&libraryHasMore){
+      let query=db.collection("stickers").orderBy("createdAt","desc").limit(24);
+      if(libraryCursor)query=query.startAfter(libraryCursor);
+      const snap=await query.get();
+      if(snap.empty){libraryHasMore=false;break}
+      libraryCursor=snap.docs[snap.docs.length-1];
+      if(snap.docs.length<24)libraryHasMore=false;
+      snap.docs.forEach(doc=>{
+        if(!recentIds.has(doc.id))libraryDocs.push({id:doc.id,data:doc.data()});
+      });
+    }
+  }
   async function loadStickerPage(page){
     if(loading)return;
     loading=true;previous.disabled=true;next.disabled=true;grid.innerHTML="";
     const loadingText=document.createElement("p");loadingText.className="muted";loadingText.textContent="Carregando imagens...";grid.appendChild(loadingText);
     try{
-      let query=db.collection("stickers").orderBy("createdAt","desc").limit(pageSize+1);
-      if(pageCursors[page])query=query.startAfter(pageCursors[page]);
-      const snap=await query.get(),docs=snap.docs.slice(0,pageSize),hasNext=snap.docs.length>pageSize;
+      const end=(page+1)*pageSize;
+      const requiredLibrary=Math.max(0,end+1-recentDocs.length);
+      await ensureLibraryItems(requiredLibrary);
+      const orderedDocs=recentDocs.concat(libraryDocs);
+      const docs=orderedDocs.slice(page*pageSize,end);
+      const hasNext=orderedDocs.length>end;
       currentPage=page;grid.innerHTML="";
       if(!docs.length){
         const empty=document.createElement("p");empty.className="muted";empty.textContent=page===0?"Nenhuma imagem disponível. Um moderador pode adicionar PNGs em Ações → Anexar arquivos.":"Não há mais imagens nesta seção.";grid.appendChild(empty);
       }
-      docs.forEach(doc=>grid.appendChild(createStickerChoice(doc.data(),doc.id)));
-      if(hasNext&&docs.length)pageCursors[page+1]=docs[docs.length-1];
+      docs.forEach(item=>grid.appendChild(createStickerChoice(item.data,item.id)));
       pageLabel.textContent="Seção "+(page+1)+" · "+docs.length+" imagens";
       previous.disabled=page===0;
       next.disabled=!hasNext;
