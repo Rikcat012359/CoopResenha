@@ -140,6 +140,9 @@ input:focus{border-color:var(--profile-theme-3bb875,#463bb8);box-shadow:0 0 0 3p
 .badge-count{display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;padding:0 6px;margin-left:7px;border-radius:20px;background:#f06b83;color:var(--profile-theme-fff,#fff);font-size:10px;font-weight:900}
 .feature-list{display:grid;gap:9px;margin-top:14px}
 .sticker-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:10px;margin-top:12px}
+.sticker-pagination{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}
+.sticker-pagination button{min-width:0;padding:9px 12px;font-size:12px}
+.sticker-page-label{flex:1;text-align:center;font-size:12px;color:var(--profile-theme-c7d8c8,#c7ccd8)}
 .sticker-choice{min-width:0;padding:8px;display:flex;flex-direction:column;align-items:center;gap:6px;background:var(--profile-theme-1d3323,#1d1f33);border:1px solid var(--profile-theme-34533b,#343953)}
 .sticker-choice:hover{background:var(--profile-theme-2b4933,#2b304b)}
 .sticker-choice img{width:100%;height:100px;object-fit:contain;background:var(--profile-theme-12231a,#141223);border-radius:8px}
@@ -614,25 +617,53 @@ async function sendStickerToCurrentChat(sticker){
 async function openStickerPicker(){
   if(!auth.currentUser)return;
   openFeatureModal("GIF · Figurinhas PNG");
-  const note=document.createElement("p");note.className="hint";note.textContent="Selecione uma imagem para enviá-la nesta conversa.";
+  const note=document.createElement("p");note.className="hint";note.textContent="Selecione uma imagem para enviá-la nesta conversa. Use os botões para alternar entre seções da biblioteca.";
   const grid=document.createElement("div");grid.className="sticker-grid feature-scroll";
-  featureModalContent.append(note,grid);
-  try{
-    const snap=await db.collection("stickers").orderBy("createdAt","desc").limit(80).get();
-    if(snap.empty){const empty=document.createElement("p");empty.className="muted";empty.textContent="Nenhuma imagem disponível. Um moderador pode adicionar PNGs em Ações → Anexar arquivos.";grid.appendChild(empty);return}
-    snap.forEach(doc=>{
-      const sticker=doc.data(),button=document.createElement("button");button.type="button";button.className="sticker-choice";button.title=sticker.name||"Enviar imagem";
-      const img=document.createElement("img");img.src="data:image/png;base64,"+sticker.data;img.alt=sticker.name||"Figurinha PNG";
-      const label=document.createElement("span");label.textContent=sticker.name||"Figurinha";
-      button.append(img,label);
-      button.addEventListener("click",async()=>{
-        button.disabled=true;
-        try{await sendStickerToCurrentChat(sticker);closeFeatureModal()}
-        catch(error){console.error(error);button.disabled=false;alert("Não foi possível enviar a imagem. Confira se as regras atualizadas do Firestore foram publicadas.")}
+  const pagination=document.createElement("div");pagination.className="sticker-pagination";
+  const previous=document.createElement("button");previous.type="button";previous.className="secondary";previous.textContent="← Anterior";
+  const pageLabel=document.createElement("span");pageLabel.className="sticker-page-label";
+  const next=document.createElement("button");next.type="button";next.textContent="Próxima →";
+  pagination.append(previous,pageLabel,next);
+  featureModalContent.append(note,grid,pagination);
+  const pageSize=12,pageCursors=[null];let currentPage=0,loading=false;
+  async function loadStickerPage(page){
+    if(loading)return;
+    loading=true;previous.disabled=true;next.disabled=true;grid.innerHTML="";
+    const loadingText=document.createElement("p");loadingText.className="muted";loadingText.textContent="Carregando imagens...";grid.appendChild(loadingText);
+    try{
+      let query=db.collection("stickers").orderBy("createdAt","desc").limit(pageSize+1);
+      if(pageCursors[page])query=query.startAfter(pageCursors[page]);
+      const snap=await query.get(),docs=snap.docs.slice(0,pageSize),hasNext=snap.docs.length>pageSize;
+      currentPage=page;grid.innerHTML="";
+      if(!docs.length){
+        const empty=document.createElement("p");empty.className="muted";empty.textContent=page===0?"Nenhuma imagem disponível. Um moderador pode adicionar PNGs em Ações → Anexar arquivos.":"Não há mais imagens nesta seção.";grid.appendChild(empty);
+      }
+      docs.forEach(doc=>{
+        const sticker=doc.data(),button=document.createElement("button");button.type="button";button.className="sticker-choice";button.title=sticker.name||"Enviar imagem";
+        const img=document.createElement("img");img.src="data:image/png;base64,"+sticker.data;img.alt=sticker.name||"Figurinha PNG";
+        const label=document.createElement("span");label.textContent=sticker.name||"Figurinha";
+        button.append(img,label);
+        button.addEventListener("click",async()=>{
+          button.disabled=true;
+          try{await sendStickerToCurrentChat(sticker);closeFeatureModal()}
+          catch(error){console.error(error);button.disabled=false;alert("Não foi possível enviar a imagem. Confira se as regras atualizadas do Firestore foram publicadas.")}
+        });
+        grid.appendChild(button);
       });
-      grid.appendChild(button);
-    });
-  }catch(error){console.error(error);const fail=document.createElement("p");fail.className="hint";fail.textContent="Não foi possível abrir a biblioteca. Confira se as regras atualizadas do Firestore foram publicadas.";grid.appendChild(fail)}
+      if(hasNext&&docs.length)pageCursors[page+1]=docs[docs.length-1];
+      pageLabel.textContent="Seção "+(page+1)+" · "+docs.length+" imagens";
+      previous.disabled=page===0;
+      next.disabled=!hasNext;
+    }catch(error){
+      console.error(error);grid.innerHTML="";
+      const fail=document.createElement("p");fail.className="hint";fail.textContent="Não foi possível carregar esta seção. Confira se as regras atualizadas do Firestore foram publicadas.";grid.appendChild(fail);
+      pageLabel.textContent="Seção "+(page+1);
+      previous.disabled=page===0;next.disabled=true;
+    }finally{loading=false}
+  }
+  previous.addEventListener("click",()=>{if(currentPage>0)loadStickerPage(currentPage-1)});
+  next.addEventListener("click",()=>{if(!next.disabled)loadStickerPage(currentPage+1)});
+  await loadStickerPage(0);
 }
 function renderUnreadBadges(){
   const general=$("generalNav");let badge=general.querySelector(".badge-count");
