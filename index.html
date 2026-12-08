@@ -1288,7 +1288,6 @@ function listenPresence(){
     presenceCache.clear();s.forEach(doc=>presenceCache.set(doc.id,doc.data()));
     updateHeaderStatus();renderPrivateNav();
     refreshRenderedMessagePresence();
-    if(lastRenderedMessageDocs.length&&!searchModeActive)renderMessageDocs(lastMessageDocs);
   },err=>console.warn("Não foi possível carregar status dos usuários.",err));
 }
 async function updateMyPresence(force){
