@@ -351,6 +351,73 @@ body.light #privateNav .private-row .private-remove:hover{background:#f8dfe5;col
 .mention-notice-preview{margin-top:5px;color:var(--profile-theme-a4b7a5,#a4aabc);font-size:12px;overflow-wrap:anywhere}
 .mention-target{outline:2px solid var(--profile-theme-80dca7,#8480dc);outline-offset:3px;box-shadow:0 0 0 5px var(--profile-theme-248c5722,#30248c22)}
 @media(max-width:640px){.mention-suggestions{left:5px;right:5px;max-height:38vh}.mention-toast{right:10px;bottom:10px;width:calc(100vw - 20px)}}
+
+/* Animações gerais do CoopResenha */
+button,.tools-trigger,.msg-person,.avatar,.brand-mark,.nav-item,.menu-action,.mention-suggestion,a,.file-card,.feature-row,.pin-item{
+  transition:background-color .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease,transform .18s ease,opacity .18s ease;
+}
+button{transition:background .18s ease,background-color .18s ease,color .18s ease,border-color .18s ease,transform .18s cubic-bezier(.2,.75,.25,1),box-shadow .18s ease}
+input,textarea,select{transition:border-color .18s ease,box-shadow .18s ease,background-color .18s ease}
+.panel,.sidebar,.chat-main,.chathead,.composer,.modal-card,.tools-menu{
+  transition:background-color .2s ease,border-color .2s ease,box-shadow .2s ease;
+}
+@media(hover:hover){
+  button:not(:disabled):not(.sticker-choice):hover{transform:translateY(-1px);box-shadow:0 5px 14px #0002}
+  button:not(:disabled):active{transform:scale(.975);box-shadow:none}
+  .nav-item:not(.active):hover{transform:translateX(3px)}
+  .msg-person:hover{background:var(--profile-theme-ffffff10,#ffffff10)}
+  .msg-person .avatar:hover,.profile-preview:hover{transform:scale(1.055)}
+  .brand-mark:hover{transform:rotate(-5deg) scale(1.06)}
+  .feature-row:hover,.pin-item:hover,.file-card:hover{border-color:var(--profile-theme-607b65,#60657b);box-shadow:0 5px 16px #0002}
+  .attachment-preview img:hover{transform:scale(1.025)}
+}
+button:focus-visible,.tools-trigger:focus-visible,a:focus-visible{
+  outline:2px solid var(--profile-theme-80dca7,#8480dc);outline-offset:3px;
+}
+.tools-trigger .trigger-chevron{transition:transform .2s ease}
+#toolsDropdown[open] .trigger-chevron{transform:rotate(180deg)}
+#toolsDropdown[open] .tools-trigger{background:var(--profile-theme-234b38,#29234b)}
+#welcome:not(.hidden) .panel.welcome,#authView:not(.hidden) .panel.welcome{
+  animation:coop-view-enter .34s cubic-bezier(.2,.75,.25,1) both;
+}
+#chatView:not(.hidden)>.panel.chat{animation:coop-view-enter .32s cubic-bezier(.2,.75,.25,1) both}
+#chatView:not(.hidden) .sidebar{animation:coop-slide-from-left .32s ease-out both}
+#chatView:not(.hidden) .chathead{animation:coop-slide-from-top .3s ease-out both}
+#chatView:not(.hidden) .composer{animation:coop-slide-from-bottom .3s ease-out both}
+.modal-backdrop:not(.hidden){animation:coop-backdrop-enter .18s ease-out both}
+.modal-backdrop:not(.hidden)>.modal-card{animation:coop-modal-enter .24s cubic-bezier(.2,.75,.25,1) both}
+.message-menu:not(.hidden),.tools-dropdown[open] .tools-menu{transform-origin:top right;animation:coop-menu-enter .16s cubic-bezier(.2,.75,.25,1) both}
+.search-panel:not(.hidden),.search-status:not(.hidden),.pin-bar:not(.hidden),#attachmentPreview:not(.hidden),.mention-suggestions:not(.hidden){
+  animation:coop-slide-from-top .2s ease-out both;
+}
+.mention-toast:not(.hidden){animation:coop-toast-enter .24s cubic-bezier(.2,.75,.25,1) both}
+.feature-row,.pin-item,.file-card,.mention-suggestion{animation:coop-card-enter .2s ease-out both}
+.badge-count{animation:coop-badge-pop .22s cubic-bezier(.2,.75,.25,1) both}
+.status-dot.online{animation:coop-online-pulse 2.6s ease-in-out infinite}
+.brand-mark{transition:transform .2s ease,box-shadow .2s ease}
+.msg.coop-message-enter{animation:coop-message-enter .25s cubic-bezier(.2,.75,.25,1) both;transform-origin:bottom left}
+.msg.mine.coop-message-enter{transform-origin:bottom right}
+@keyframes coop-view-enter{from{opacity:0;transform:translateY(13px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes coop-slide-from-left{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:translateX(0)}}
+@keyframes coop-slide-from-top{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes coop-slide-from-bottom{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+@keyframes coop-backdrop-enter{from{opacity:0}to{opacity:1}}
+@keyframes coop-modal-enter{from{opacity:0;transform:translateY(12px) scale(.975)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes coop-menu-enter{from{opacity:0;transform:translateY(-5px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes coop-toast-enter{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes coop-card-enter{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+@keyframes coop-badge-pop{0%{opacity:0;transform:scale(.65)}70%{opacity:1;transform:scale(1.12)}100%{transform:scale(1)}}
+@keyframes coop-online-pulse{0%,100%{box-shadow:0 0 0 2px #43d18b18}50%{box-shadow:0 0 0 4px #43d18b30}}
+@keyframes coop-message-enter{from{opacity:0;transform:translateY(8px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{
+    scroll-behavior:auto!important;
+    animation-duration:.01ms!important;
+    animation-iteration-count:1!important;
+    transition-duration:.01ms!important;
+  }
+}
+
 </style>
 </head>
 <body>
@@ -1390,11 +1457,16 @@ function applyOwnProfileHud(){
 function renderMessageDocs(docs){
   lastRenderedMessageDocs=docs.slice();
   const box=$("messages"),wasNearBottom=box.scrollHeight-box.scrollTop-box.clientHeight<90;
+  const previousMessageKeys=new Set(Array.from(box.querySelectorAll(".msg"),el=>el.dataset.coopAnimationKey||el.id));
+  const hadExistingMessages=previousMessageKeys.size>0;
+  const animationStartIndex=Math.max(0,docs.length-12);
   box.innerHTML="";
   if(!docs.length){box.innerHTML='<p class="muted">Nenhuma mensagem encontrada.</p>';return}
-  docs.forEach(doc=>{
+  docs.forEach((doc,index)=>{
     const d=doc.data(),el=document.createElement("div");
     el.id="message-"+doc.id;el.className="msg"+(d.uid===auth.currentUser.uid?" mine":"");
+    el.dataset.coopAnimationKey=currentRoomKey+"|"+doc.id;
+    if(!previousMessageKeys.has(el.dataset.coopAnimationKey)&&(hadExistingMessages||index>=animationStartIndex))el.classList.add("coop-message-enter");
     const senderProfile=profileCache.get(d.uid)||{};
     const profileAccent=["#8b7cff","#4da3ff","#43c99a","#ff9b52","#ed6b9b","#e0bd55","#ef5350","#26c6da","#00a896","#5c6bc0","#ff6f61","#9aa4b2"].includes(senderProfile.profileColor)?senderProfile.profileColor:"#8b7cff";
     const lightTheme=document.body.classList.contains("light");
