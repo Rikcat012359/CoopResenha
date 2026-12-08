@@ -1210,6 +1210,10 @@ function mixProfileTone(color,base,accentWeight){
   const b=[1,3,5].map(i=>parseInt(base.slice(i,i+2),16));
   return "#"+a.map((value,index)=>Math.round(value*accentWeight+b[index]*(1-accentWeight)).toString(16).padStart(2,"0")).join("");
 }
+function lightenProfileColor(color,amount){
+  const [h,s,l]=profileHexToHsl(color);
+  return profileHexFromHsl(h,s,Math.min(.97,l+amount));
+}
 function applyProfileHud(element,color,variant){
   if(!element)return;
   const light=document.body.classList.contains("light");
@@ -1243,7 +1247,7 @@ function renderMessageDocs(docs){
     const lightTheme=document.body.classList.contains("light");
     el.style.backgroundColor=mixProfileTone(profileAccent,lightTheme?"#f6f9f6":"#111712",lightTheme?0.2:0.38);
     el.style.borderColor=mixProfileTone(profileAccent,lightTheme?"#d2d8d2":"#354039",lightTheme?0.42:0.58);
-    const more=document.createElement("button");more.className="message-more";more.type="button";more.textContent="⋯";more.title="Opções da mensagem";more.style.setProperty("--message-hover-color",mixProfileTone(profileAccent,lightTheme?"#f6f9f6":"#111712",lightTheme?0.2:0.38));
+    const more=document.createElement("button");more.className="message-more";more.type="button";more.textContent="⋯";more.title="Opções da mensagem";more.style.setProperty("--message-hover-color",lightenProfileColor(mixProfileTone(profileAccent,lightTheme?"#f6f9f6":"#111712",lightTheme?0.2:0.38),lightTheme?0.08:0.17));
     more.addEventListener("click",ev=>{ev.stopPropagation();showMessageMenu(ev,doc.id,d)});
     el.appendChild(more);
     const person=document.createElement("div");person.className="msg-person";
@@ -1319,7 +1323,7 @@ function showMessageMenu(ev,messageId,data){
   $("deleteMessage").classList.toggle("hidden",!canDeleteMessage(data));
   $("addPrivate").classList.toggle("hidden",!data.uid||data.uid===auth.currentUser.uid);
   const menu=$("messageMenu");
-  const senderProfile=profileCache.get(data.uid)||{};const senderAccent=["#8b7cff","#4da3ff","#43c99a","#ff9b52","#ed6b9b","#e0bd55","#ef5350","#26c6da","#00a896","#5c6bc0","#ff6f61","#9aa4b2"].includes(senderProfile.profileColor)?senderProfile.profileColor:"#8b7cff";const menuLightTheme=document.body.classList.contains("light");menu.style.setProperty("--message-hover-color",mixProfileTone(senderAccent,menuLightTheme?"#f6f9f6":"#111712",menuLightTheme?0.2:0.38));
+  const senderProfile=profileCache.get(data.uid)||{};const senderAccent=["#8b7cff","#4da3ff","#43c99a","#ff9b52","#ed6b9b","#e0bd55","#ef5350","#26c6da","#00a896","#5c6bc0","#ff6f61","#9aa4b2"].includes(senderProfile.profileColor)?senderProfile.profileColor:"#8b7cff";const menuLightTheme=document.body.classList.contains("light");const menuMessageTone=mixProfileTone(senderAccent,menuLightTheme?"#f6f9f6":"#111712",menuLightTheme?0.2:0.38);menu.style.backgroundColor=mixProfileTone(senderAccent,menuLightTheme?"#ffffff":"#101512",menuLightTheme?0.12:0.24);menu.style.borderColor=mixProfileTone(senderAccent,menuLightTheme?"#d5ddd5":"#354139",menuLightTheme?0.58:0.72);menu.style.setProperty("--message-hover-color",lightenProfileColor(menuMessageTone,menuLightTheme?0.08:0.17));
   menu.classList.remove("hidden");
   const x=Math.min(ev.clientX,window.innerWidth-menu.offsetWidth-4),y=Math.min(ev.clientY,window.innerHeight-menu.offsetHeight-4);
   menu.style.left=Math.max(4,x)+"px";menu.style.top=Math.max(4,y)+"px";
