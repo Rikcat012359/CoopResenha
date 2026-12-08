@@ -380,7 +380,7 @@ function getPresenceStatus(uid){const p=presenceCache.get(uid);if(!p||!p.lastSee
 function statusLabel(state){return state==="online"?"online":state==="away"?"ausente":"offline"}
 function updateHeaderStatus(){const count=[...presenceCache.keys()].filter(uid=>getPresenceStatus(uid)==="online").length;const sub=$("roomSubtitle");if(sub)sub.textContent=count+" online · sala de conversa"}
 function profileAvatarData(uid){const p=profileCache.get(uid);return p&&p.avatarData?"data:"+(p.avatarType||"image/jpeg")+";base64,"+p.avatarData:null}
-let stopMentionNotifications=null,mentionNotifications=[],mentionAllowedUids=null,mentionSuggestionItems=[],mentionSuggestionIndex=0,mentionActiveToken=null,mentionToastRoot=null,pendingMentionJump=null;
+let stopMentionNotifications=null,mentionNotifications=[],mentionAllowedUids=null,mentionSuggestionItems=[],mentionSuggestionIndex=0,mentionActiveToken=null,mentionToastRoot=null,mentionToastId=null,pendingMentionJump=null;
 let mode="login",stopMessages=null,stopConversations=null,stopProfiles=null,stopPresence=null,stopPins=null,stopTyping=null,currentName="",activeConversationId=null,activeGroupRoomId=null,pendingPrivateUid=null;
 let currentRoomKey="general",currentMessagesCollection=null,profileCache=new Map(),presenceCache=new Map(),privateListRows=[],allPrivateListRows=[],activePins=[],menuTarget=null,lastRenderedMessageDocs=[],lastMessageDocs=[],searchModeActive=false,avatarDraft=null,avatarRemoved=false,lastInteraction=Date.now(),lastPresenceWrite=0,lastPresenceState="",presenceInterval=null,typingActive=false,lastTypingWrite=0,typingStopTimer=null,activityListenersStarted=false;
 
@@ -602,7 +602,7 @@ function isMentionRoomVisible(roomId){
 }
 async function markMentionNotificationRead(item){
   if(!item||item.data.read||!auth.currentUser)return;
-  try{await db.collection("notifications").doc(item.id).update({read:true,readAt:firebase.firestore.FieldValue.serverTimestamp()})}
+  try{await db.collection("notifications").doc(item.id).update({read:true,readAt:firebase.firestore.FieldValue.serverTimestamp()});if(mentionToastId===item.id)dismissMentionToast()}
   catch(error){console.warn("Não foi possível marcar a menção como lida.",error)}
 }
 function markMentionNotificationsReadForRoom(roomId){
@@ -611,6 +611,7 @@ function markMentionNotificationsReadForRoom(roomId){
 }
 function dismissMentionToast(){
   if(mentionToastRoot)mentionToastRoot.classList.add("hidden");
+  mentionToastId=null;
 }
 function showMentionToast(item){
   if(!item||item.data.read)return;
@@ -624,7 +625,7 @@ function showMentionToast(item){
   const actions=document.createElement("div");actions.className="mention-toast-actions";
   const close=document.createElement("button");close.type="button";close.className="secondary";close.textContent="Fechar";close.onclick=dismissMentionToast;
   const open=document.createElement("button");open.type="button";open.textContent="Abrir conversa";open.onclick=()=>openMentionConversation(item);
-  actions.append(close,open);mentionToastRoot.append(title,body,actions);mentionToastRoot.classList.remove("hidden");
+  actions.append(close,open);mentionToastId=item.id;mentionToastRoot.append(title,body,actions);mentionToastRoot.classList.remove("hidden");
 }
 function notifyMentionReceived(item){
   if(userSettings.soundEnabled)playMessageSound();
@@ -638,7 +639,7 @@ function listenMentionNotifications(){
   if(stopMentionNotifications){stopMentionNotifications();stopMentionNotifications=null}
   if(!auth.currentUser)return;
   let firstSnapshot=true;
-  stopMentionNotifications=db.collection("notifications").where("toUid","==",auth.currentUser.uid).limit(100).onSnapshot(snapshot=>{
+  stopMentionNotifications=db.collection("notifications").where("toUid","==",auth.currentUser.uid).onSnapshot(snapshot=>{
     const changes=snapshot.docChanges();
     mentionNotifications=snapshot.docs.map(doc=>({id:doc.id,data:doc.data()}))
       .sort((a,b)=>(b.data.createdAt&&b.data.createdAt.toMillis?b.data.createdAt.toMillis():0)-(a.data.createdAt&&a.data.createdAt.toMillis?a.data.createdAt.toMillis():0));
