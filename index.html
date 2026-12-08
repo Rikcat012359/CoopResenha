@@ -1507,7 +1507,13 @@ $("sendForm").addEventListener("submit",async e=>{
       const notificationRef=db.collection("notifications").doc(messageRef.id+"_"+recipient.uid);
       batch.set(notificationRef,{toUid:recipient.uid,fromUid:auth.currentUser.uid,fromUsername:currentName,roomId:currentRoomKey,messageId:messageRef.id,preview,read:false,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
     });
-    await batch.commit();$("message").value="";$("fileInput").value="";pendingAttachment=null;$("attachmentPreview").textContent="";$("attachmentPreview").classList.add("hidden");hideMentionSuggestions();stopTypingIndicator();
+    try{await batch.commit()}
+    catch(batchError){
+      if(!recipients.length)throw batchError;
+      const fallbackBatch=db.batch();fallbackBatch.set(messageRef,payload);await fallbackBatch.commit();
+      alert("Sua mensagem foi enviada, mas não foi possível registrar as notificações das menções. Peça para publicar as regras atualizadas do Firestore.");
+    }
+    $("message").value="";$("fileInput").value="";pendingAttachment=null;$("attachmentPreview").textContent="";$("attachmentPreview").classList.add("hidden");hideMentionSuggestions();stopTypingIndicator();
   }catch(err){console.error(err);alert("Não foi possível enviar. Publique as novas regras do Firestore e tente novamente.")}
   finally{$("sendBtn").disabled=false;$("attachBtn").disabled=false}
 });
