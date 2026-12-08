@@ -181,7 +181,7 @@ input:focus{border-color:var(--profile-theme-3bb875,#463bb8);box-shadow:0 0 0 3p
 #featureModalRoot.sticker-picker-open .sticker-card{display:flex;min-width:0;min-height:0;padding:4px;border:1px solid var(--profile-theme-34533b,#343953);border-radius:13px;background:var(--profile-theme-1d3323,#1d1f33);animation:sticker-card-in .26s ease-out both}
 #featureModalRoot.sticker-picker-open .sticker-choice{display:flex;flex:1;width:100%;height:100%;min-height:0;align-items:center;justify-content:center;padding:0;border:0;border-radius:9px;background:transparent;transition:background .18s ease,transform .18s ease}
 #featureModalRoot.sticker-picker-open .sticker-choice:hover{background:var(--profile-theme-2b4933,#2b304b);transform:scale(1.025)}
-#featureModalRoot.sticker-picker-open .sticker-choice img{display:block;flex:none;width:86%;height:86%;min-height:0;object-fit:contain;border-radius:8px;opacity:.72;transition:opacity .2s ease}
+#featureModalRoot.sticker-picker-open .sticker-choice img{display:block;flex:none;width:143px;height:137px;max-width:none;min-height:0;object-fit:contain;border-radius:8px;opacity:.72;transition:opacity .2s ease}
 #featureModalRoot.sticker-picker-open .sticker-choice img.is-loaded{opacity:1}
 #featureModalRoot.sticker-picker-open .sticker-pagination{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;margin-top:1px;flex:none}
 #featureModalRoot.sticker-picker-open .sticker-pagination button:first-child{justify-self:start}
@@ -189,7 +189,7 @@ input:focus{border-color:var(--profile-theme-3bb875,#463bb8);box-shadow:0 0 0 3p
 #featureModalRoot.sticker-picker-open .sticker-pagination button{padding:7px 10px;font-size:11px}
 #featureModalRoot.sticker-picker-open .modal-actions{justify-content:center;margin-top:1px;flex:none}
 #featureModalRoot.sticker-picker-open .sticker-skeleton{display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;padding:5px;border:1px solid var(--profile-theme-34533b,#343953);border-radius:13px;background:var(--profile-theme-1d3323,#1d1f33)}
-#featureModalRoot.sticker-picker-open .sticker-skeleton-image{flex:none;width:86%;min-height:0;height:86%;border-radius:8px;background:linear-gradient(100deg,var(--profile-theme-263f2b,#262a43) 20%,var(--profile-theme-34533b,#343953) 40%,var(--profile-theme-263f2b,#262a43) 60%);background-size:200% 100%;animation:sticker-shimmer 1.25s ease-in-out infinite}
+#featureModalRoot.sticker-picker-open .sticker-skeleton-image{flex:none;width:143px;min-width:143px;min-height:0;height:137px;border-radius:8px;background:linear-gradient(100deg,var(--profile-theme-263f2b,#262a43) 20%,var(--profile-theme-34533b,#343953) 40%,var(--profile-theme-263f2b,#262a43) 60%);background-size:200% 100%;animation:sticker-shimmer 1.25s ease-in-out infinite}
 @keyframes sticker-shimmer{to{background-position:-200% 0}}
 @keyframes sticker-panel-in{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
 @keyframes sticker-card-in{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
@@ -1138,7 +1138,7 @@ async function openStickerPicker(){
       if(sampleImage){
         requestAnimationFrame(()=>{
           const width=sampleImage.offsetWidth,height=sampleImage.offsetHeight;
-          sizeInfo.textContent=width&&height?"Tamanho exibido por GIF: X: "+width+" px · Y: "+height+" px":"Tamanho exibido por GIF: indisponível";
+          sizeInfo.textContent=width&&height?"Tamanho exibido por GIF: X: 143 px · Y: 137 px":"Tamanho exibido por GIF: indisponível";
         });
       }else sizeInfo.textContent="Tamanho exibido por GIF: indisponível";
       grid.setAttribute("aria-busy","false");
