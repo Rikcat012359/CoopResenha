@@ -353,10 +353,23 @@ body.light #privateNav .private-row .private-remove:hover{background:#f8dfe5;col
 @media(max-width:640px){.mention-suggestions{left:5px;right:5px;max-height:38vh}.mention-toast{right:10px;bottom:10px;width:calc(100vw - 20px)}}
 
 /* Animações gerais do CoopResenha */
-button,.tools-trigger,.msg-person,.avatar,.brand-mark,.nav-item,.menu-action,.mention-suggestion,a,.file-card,.feature-row,.pin-item{
-  transition:background-color .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease,transform .18s ease,opacity .18s ease;
+button,.tools-trigger,.msg-person,.avatar,.brand-mark,.nav-item,.menu-action,.mention-suggestion,a,.file-card,.feature-row,.pin-item,.message-more,.private-remove,.sticker-choice{
+  transition:background-color .22s ease,border-color .22s ease,color .22s ease,box-shadow .22s ease,transform .22s ease,opacity .22s ease,filter .22s ease;
 }
-button{transition:background .18s ease,background-color .18s ease,color .18s ease,border-color .18s ease,transform .18s cubic-bezier(.2,.75,.25,1),box-shadow .18s ease}
+button{transition:background .22s ease,background-color .22s ease,color .22s ease,border-color .22s ease,transform .22s cubic-bezier(.2,.75,.25,1),box-shadow .22s ease,opacity .22s ease,filter .22s ease}
+:where(button,.tools-trigger,.msg-person,.nav-item,.message-more,.menu-action,.mention-suggestion,.private-remove,.feature-row,.pin-item,.file-card,.sticker-choice){
+  position:relative;
+}
+:where(button,.tools-trigger,.msg-person,.nav-item,.message-more,.menu-action,.mention-suggestion,.private-remove,.feature-row,.pin-item,.file-card,.sticker-choice)::after{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:rgba(255,255,255,.075);opacity:0;transition:opacity .22s ease;
+}
+@media(hover:hover){
+  :where(button,.tools-trigger,.msg-person,.nav-item,.message-more,.menu-action,.mention-suggestion,.private-remove,.feature-row,.pin-item,.file-card,.sticker-choice):hover::after{opacity:1}
+}
+body.light :where(button,.tools-trigger,.msg-person,.nav-item,.message-more,.menu-action,.mention-suggestion,.private-remove,.feature-row,.pin-item,.file-card,.sticker-choice)::after{
+  background:rgba(0,0,0,.045);
+}
 input,textarea,select{transition:border-color .18s ease,box-shadow .18s ease,background-color .18s ease}
 .panel,.sidebar,.chat-main,.chathead,.composer,.modal-card,.tools-menu{
   transition:background-color .2s ease,border-color .2s ease,box-shadow .2s ease;
@@ -385,9 +398,11 @@ button:focus-visible,.tools-trigger:focus-visible,a:focus-visible{
 #chatView:not(.hidden) .chathead{animation:coop-slide-from-top .3s ease-out both}
 #chatView:not(.hidden) .composer{animation:coop-slide-from-bottom .3s ease-out both}
 .modal-backdrop:not(.hidden){animation:coop-backdrop-enter .18s ease-out both}
-.modal-backdrop:not(.hidden)>.modal-card{animation:coop-modal-enter .24s cubic-bezier(.2,.75,.25,1) both}
-.message-menu:not(.hidden),.tools-dropdown[open] .tools-menu{transform-origin:top right;animation:coop-menu-enter .16s cubic-bezier(.2,.75,.25,1) both}
-.search-panel:not(.hidden),.search-status:not(.hidden),.pin-bar:not(.hidden),#attachmentPreview:not(.hidden),.mention-suggestions:not(.hidden){
+.modal-backdrop:not(.hidden)>.modal-card{animation:coop-modal-enter .26s cubic-bezier(.2,.75,.25,1) both}
+.message-menu:not(.hidden){transform-origin:top left;animation:coop-menu-fade-scale .24s cubic-bezier(.2,.75,.25,1) both}
+.tools-dropdown[open] .tools-menu{transform-origin:top right;animation:coop-menu-fade-scale .24s cubic-bezier(.2,.75,.25,1) both}
+.mention-suggestions:not(.hidden){transform-origin:bottom center;animation:coop-menu-fade-scale .24s cubic-bezier(.2,.75,.25,1) both}
+.search-panel:not(.hidden),.search-status:not(.hidden),.pin-bar:not(.hidden),#attachmentPreview:not(.hidden){
   animation:coop-slide-from-top .2s ease-out both;
 }
 .mention-toast:not(.hidden){animation:coop-toast-enter .24s cubic-bezier(.2,.75,.25,1) both}
@@ -402,8 +417,8 @@ button:focus-visible,.tools-trigger:focus-visible,a:focus-visible{
 @keyframes coop-slide-from-top{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
 @keyframes coop-slide-from-bottom{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
 @keyframes coop-backdrop-enter{from{opacity:0}to{opacity:1}}
-@keyframes coop-modal-enter{from{opacity:0;transform:translateY(12px) scale(.975)}to{opacity:1;transform:translateY(0) scale(1)}}
-@keyframes coop-menu-enter{from{opacity:0;transform:translateY(-5px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes coop-modal-enter{from{opacity:0;transform:translateY(10px) scale(.90)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes coop-menu-fade-scale{0%{opacity:0;transform:translateY(7px) scale(.86)}100%{opacity:1;transform:translateY(0) scale(1)}}
 @keyframes coop-toast-enter{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
 @keyframes coop-card-enter{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
 @keyframes coop-badge-pop{0%{opacity:0;transform:scale(.65)}70%{opacity:1;transform:scale(1.12)}100%{transform:scale(1)}}
