@@ -70,7 +70,7 @@ service cloud.firestore {
         && request.resource.data.name is string
         && request.resource.data.name.size() >= 1
         && request.resource.data.name.size() <= 120
-        && request.resource.data.type == 'image/png'
+        && request.resource.data.type in ['image/png', 'image/jpeg', 'image/webp', 'image/gif']
         && request.resource.data.size is int
         && request.resource.data.size > 0
         && request.resource.data.size <= 512000
