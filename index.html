@@ -867,10 +867,9 @@ function rememberStickerUse(stickerId){
   }catch(error){console.warn("Não foi possível salvar o histórico de GIFs.",error)}
 }
 function createStickerChoice(sticker,stickerId){
-  const button=document.createElement("button");button.type="button";button.className="sticker-choice";button.title=sticker.name||"Enviar imagem";
-  const img=document.createElement("img");img.src="data:"+(sticker.type||"image/png")+";base64,"+sticker.data;img.alt=sticker.name||"Figurinha PNG";
-  const label=document.createElement("span");label.textContent=sticker.name||"Figurinha";
-  button.append(img,label);
+  const button=document.createElement("button");button.type="button";button.className="sticker-choice";button.title="Selecionar imagem";
+  const img=document.createElement("img");img.src="data:"+(sticker.type||"image/png")+";base64,"+sticker.data;img.alt="Prévia da imagem";
+  button.appendChild(img);
   button.addEventListener("click",()=>{
     try{selectStickerForSending(sticker,stickerId);closeFeatureModal()}
     catch(error){console.error(error);alert("Não foi possível selecionar a imagem.")}
