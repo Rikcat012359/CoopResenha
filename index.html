@@ -285,6 +285,23 @@ body.light #privateNav .private-row .private-remove:hover{background:#f8dfe5;col
  #privateNav .private-row{width:100%;margin:1px 0}
  #privateNav .private-row .private-link{width:auto;max-width:none;margin:0;padding:8px 9px}
 }
+
+/* Sugestões de @menções e avisos persistentes */
+.composer{position:relative}
+.mention-suggestions{position:absolute;z-index:45;left:10px;right:10px;bottom:calc(100% + 7px);max-height:min(44vh,280px);overflow:auto;padding:7px;border:1px solid var(--profile-theme-3b5a43,#3b3f59);border-radius:13px;background:var(--profile-theme-172a1d,#17182a);box-shadow:0 14px 38px #0008}
+.mention-suggestions-title{padding:6px 9px 8px;color:var(--profile-theme-a4b7a5,#a4aabc);font-size:11px;font-weight:800}
+.mention-suggestion{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:9px 10px;border-radius:9px;background:transparent;text-align:left;color:var(--profile-theme-eef5ef,#eef0f5)}
+.mention-suggestion:hover,.mention-suggestion.is-active{background:var(--profile-theme-2b4933,#2b304b)}
+.mention-suggestion-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.mention-suggestion-user{flex:none;color:var(--profile-theme-a4b7a5,#a4aabc);font-size:11px}
+.mention-toast{position:fixed;z-index:90;right:16px;bottom:16px;width:min(390px,calc(100vw - 32px));padding:14px;border:1px solid var(--profile-theme-3b5a43,#3b3f59);border-radius:14px;background:var(--profile-theme-172a1d,#17182a);color:var(--profile-theme-eef5ef,#eef0f5);box-shadow:0 16px 44px #0009}
+.mention-toast-title{font-size:13px;font-weight:850}
+.mention-toast-body{margin-top:5px;color:var(--profile-theme-c3d3c4,#c3c8d3);font-size:12px;line-height:1.45;overflow-wrap:anywhere}
+.mention-toast-actions{display:flex;justify-content:flex-end;gap:7px;margin-top:11px}
+.mention-toast-actions button{padding:8px 11px;font-size:11px}
+.mention-notice-preview{margin-top:5px;color:var(--profile-theme-a4b7a5,#a4aabc);font-size:12px;overflow-wrap:anywhere}
+.mention-target{outline:2px solid var(--profile-theme-80dca7,#8480dc);outline-offset:3px;box-shadow:0 0 0 5px var(--profile-theme-248c5722,#30248c22)}
+@media(max-width:640px){.mention-suggestions{left:5px;right:5px;max-height:38vh}.mention-toast{right:10px;bottom:10px;width:calc(100vw - 20px)}}
 </style>
 </head>
 <body>
@@ -363,6 +380,7 @@ function getPresenceStatus(uid){const p=presenceCache.get(uid);if(!p||!p.lastSee
 function statusLabel(state){return state==="online"?"online":state==="away"?"ausente":"offline"}
 function updateHeaderStatus(){const count=[...presenceCache.keys()].filter(uid=>getPresenceStatus(uid)==="online").length;const sub=$("roomSubtitle");if(sub)sub.textContent=count+" online · sala de conversa"}
 function profileAvatarData(uid){const p=profileCache.get(uid);return p&&p.avatarData?"data:"+(p.avatarType||"image/jpeg")+";base64,"+p.avatarData:null}
+let stopMentionNotifications=null,mentionNotifications=[],mentionAllowedUids=null,mentionSuggestionItems=[],mentionSuggestionIndex=0,mentionActiveToken=null,mentionToastRoot=null,pendingMentionJump=null;
 let mode="login",stopMessages=null,stopConversations=null,stopProfiles=null,stopPresence=null,stopPins=null,stopTyping=null,currentName="",activeConversationId=null,activeGroupRoomId=null,pendingPrivateUid=null;
 let currentRoomKey="general",currentMessagesCollection=null,profileCache=new Map(),presenceCache=new Map(),privateListRows=[],allPrivateListRows=[],activePins=[],menuTarget=null,lastRenderedMessageDocs=[],lastMessageDocs=[],searchModeActive=false,avatarDraft=null,avatarRemoved=false,lastInteraction=Date.now(),lastPresenceWrite=0,lastPresenceState="",presenceInterval=null,typingActive=false,lastTypingWrite=0,typingStopTimer=null,activityListenersStarted=false;
 
@@ -443,6 +461,7 @@ function ensureFeatureUi(){
   };
   addButton("settingsBtn","Configurações","⚙","accountActions",openSettingsPanel);
   addButton("membersBtn","Lista de membros","♧","communityActions",openMembersPanel);
+  addButton("mentionsBtn","Menções","@","communityActions",openMentionsPanel);
   if(isModerator(auth.currentUser)){addButton("moderationBtn","Painel de moderação","▣","communityActions",openModerationPanel);addButton("stickersManageBtn","Anexar arquivos","▧","communityActions",openStickerManager)}
   else{if($("moderationBtn"))$("moderationBtn").remove();if($("stickersManageBtn"))$("stickersManageBtn").remove()}
   const dropdown=$("toolsDropdown");
@@ -482,6 +501,212 @@ function addFeaturePerson(host,uid,p,moderation){
   }
   row.appendChild(actions);host.appendChild(row);
 }
+function getMentionToken(input){
+  const caret=typeof input.selectionStart==="number"?input.selectionStart:input.value.length;
+  const before=input.value.slice(0,caret),match=/(^|[\\s([{,;:])@([a-zA-Z0-9_]*)$/.exec(before);
+  if(!match)return null;
+  return{start:before.length-match[0].length+match[1].length,end:caret,query:match[2]};
+}
+function getMentionCandidateEntries(query){
+  const normalized=(query||"").toLowerCase();
+  return [...profileCache.entries()]
+    .filter(([uid,p])=>uid!==auth.currentUser?.uid&&(!mentionAllowedUids||mentionAllowedUids.has(uid)))
+    .filter(([uid,p])=>String(p.usernameKey||p.username||"").toLowerCase().startsWith(normalized))
+    .sort((a,b)=>String(a[1].username||"").localeCompare(String(b[1].username||"")));
+}
+function hideMentionSuggestions(){
+  if(mentionSuggestionBox)mentionSuggestionBox.classList.add("hidden");
+  mentionSuggestionItems=[];mentionActiveToken=null;mentionSuggestionIndex=0;
+}
+function renderMentionSuggestions(){
+  const input=$("message");
+  if(!mentionSuggestionBox||!auth.currentUser||document.activeElement!==input){hideMentionSuggestions();return}
+  const token=getMentionToken(input);
+  if(!token){hideMentionSuggestions();return}
+  mentionActiveToken=token;
+  mentionSuggestionItems=getMentionCandidateEntries(token.query);
+  mentionSuggestionIndex=0;
+  mentionSuggestionBox.innerHTML="";
+  const heading=document.createElement("div");heading.className="mention-suggestions-title";
+  heading.textContent=token.query?"Participantes correspondentes":"Participantes · digite para filtrar";
+  mentionSuggestionBox.appendChild(heading);
+  if(!mentionSuggestionItems.length){
+    const empty=document.createElement("div");empty.className="mention-suggestions-title";empty.textContent="Nenhum participante encontrado.";mentionSuggestionBox.appendChild(empty);
+  }else{
+    mentionSuggestionItems.forEach(([uid,p],index)=>{
+      const button=document.createElement("button");button.type="button";button.className="mention-suggestion"+(index===0?" is-active":"");
+      const name=document.createElement("span");name.className="mention-suggestion-name";name.textContent=displayName(uid,p.username);
+      const username=document.createElement("span");username.className="mention-suggestion-user";username.textContent="@"+(p.username||"usuario");
+      button.append(name,username);
+      button.addEventListener("mousedown",event=>event.preventDefault());
+      button.addEventListener("click",()=>chooseMentionCandidate(index));
+      mentionSuggestionBox.appendChild(button);
+    });
+  }
+  mentionSuggestionBox.classList.remove("hidden");
+}
+function chooseMentionCandidate(index){
+  const candidate=mentionSuggestionItems[index],token=mentionActiveToken,input=$("message");
+  if(!candidate||!token)return;
+  const username=String(candidate[1].username||"").trim();
+  if(!username)return;
+  const insertion="@"+username+" ",value=input.value;
+  input.value=value.slice(0,token.start)+insertion+value.slice(token.end);
+  const caret=token.start+insertion.length;
+  hideMentionSuggestions();input.focus();input.setSelectionRange(caret,caret);publishTyping();
+}
+function handleMentionKeydown(event){
+  if(!mentionSuggestionBox||mentionSuggestionBox.classList.contains("hidden"))return;
+  if(event.key==="ArrowDown"&&mentionSuggestionItems.length){
+    event.preventDefault();mentionSuggestionIndex=(mentionSuggestionIndex+1)%mentionSuggestionItems.length;updateMentionSuggestionHighlight();
+  }else if(event.key==="ArrowUp"&&mentionSuggestionItems.length){
+    event.preventDefault();mentionSuggestionIndex=(mentionSuggestionIndex-1+mentionSuggestionItems.length)%mentionSuggestionItems.length;updateMentionSuggestionHighlight();
+  }else if(event.key==="Enter"&&mentionSuggestionItems.length){
+    event.preventDefault();chooseMentionCandidate(mentionSuggestionIndex);
+  }else if(event.key==="Escape"){hideMentionSuggestions()}
+}
+function updateMentionSuggestionHighlight(){
+  mentionSuggestionBox.querySelectorAll(".mention-suggestion").forEach((button,index)=>button.classList.toggle("is-active",index===mentionSuggestionIndex));
+  const active=mentionSuggestionBox.querySelectorAll(".mention-suggestion")[mentionSuggestionIndex];
+  if(active)active.scrollIntoView({block:"nearest"});
+}
+function getMentionRecipients(text){
+  const recipients=[],seen=new Set(),pattern=/(^|[^a-zA-Z0-9_])@([a-zA-Z0-9_]{3,20})/g;
+  let match;
+  while((match=pattern.exec(text))!==null){
+    const username=match[2].toLowerCase();
+    for(const [uid,p] of profileCache.entries()){
+      const key=String(p.usernameKey||p.username||"").toLowerCase();
+      if(key===username&&uid!==auth.currentUser.uid&&(!mentionAllowedUids||mentionAllowedUids.has(uid))&&!seen.has(uid)){
+        seen.add(uid);recipients.push({uid,profile:p});
+      }
+    }
+  }
+  return recipients.slice(0,15);
+}
+function mentionRoomLabel(roomId){
+  const labels={general:"# geral",mods:"# Mods",smwcoopdx:"# SMWCoopDX"};
+  return labels[roomId]||"conversa privada";
+}
+function renderMentionBadge(){
+  const button=$("mentionsBtn");if(!button)return;
+  const count=mentionNotifications.filter(item=>!item.data.read).length;
+  let badge=button.querySelector(".badge-count");
+  if(count){
+    if(!badge){badge=document.createElement("span");badge.className="badge-count";button.appendChild(badge)}
+    badge.textContent=count>99?"99+":String(count);
+  }else if(badge)badge.remove();
+}
+function isMentionRoomVisible(roomId){
+  return currentRoomKey===roomId&&document.visibilityState==="visible"&&document.hasFocus();
+}
+async function markMentionNotificationRead(item){
+  if(!item||item.data.read||!auth.currentUser)return;
+  try{await db.collection("notifications").doc(item.id).update({read:true,readAt:firebase.firestore.FieldValue.serverTimestamp()})}
+  catch(error){console.warn("Não foi possível marcar a menção como lida.",error)}
+}
+function markMentionNotificationsReadForRoom(roomId){
+  if(!auth.currentUser||!roomId||!isMentionRoomVisible(roomId))return;
+  mentionNotifications.filter(item=>!item.data.read&&item.data.roomId===roomId).forEach(markMentionNotificationRead);
+}
+function dismissMentionToast(){
+  if(mentionToastRoot)mentionToastRoot.classList.add("hidden");
+}
+function showMentionToast(item){
+  if(!item||item.data.read)return;
+  if(!mentionToastRoot){
+    mentionToastRoot=document.createElement("div");mentionToastRoot.id="mentionToast";mentionToastRoot.className="mention-toast";
+    document.body.appendChild(mentionToastRoot);
+  }
+  mentionToastRoot.innerHTML="";
+  const title=document.createElement("div");title.className="mention-toast-title";title.textContent="@"+(item.data.fromUsername||"alguém")+" mencionou você";
+  const body=document.createElement("div");body.className="mention-toast-body";body.textContent=mentionRoomLabel(item.data.roomId)+(item.data.preview?" · "+item.data.preview:"");
+  const actions=document.createElement("div");actions.className="mention-toast-actions";
+  const close=document.createElement("button");close.type="button";close.className="secondary";close.textContent="Fechar";close.onclick=dismissMentionToast;
+  const open=document.createElement("button");open.type="button";open.textContent="Abrir conversa";open.onclick=()=>openMentionConversation(item);
+  actions.append(close,open);mentionToastRoot.append(title,body,actions);mentionToastRoot.classList.remove("hidden");
+}
+function notifyMentionReceived(item){
+  if(userSettings.soundEnabled)playMessageSound();
+  if(userSettings.desktopNotificationsEnabled&&hasNativeNotificationBridge()){
+    const from=displayName(item.data.fromUid,item.data.fromUsername);
+    sendNativeNotification("CoopResenha · Você foi mencionado",from+" mencionou você em "+mentionRoomLabel(item.data.roomId)+(item.data.preview?": "+item.data.preview:""))
+      .catch(error=>console.warn("Não foi possível exibir a notificação da menção.",error));
+  }
+}
+function listenMentionNotifications(){
+  if(stopMentionNotifications){stopMentionNotifications();stopMentionNotifications=null}
+  if(!auth.currentUser)return;
+  let firstSnapshot=true;
+  stopMentionNotifications=db.collection("notifications").where("toUid","==",auth.currentUser.uid).limit(100).onSnapshot(snapshot=>{
+    const changes=snapshot.docChanges();
+    mentionNotifications=snapshot.docs.map(doc=>({id:doc.id,data:doc.data()}))
+      .sort((a,b)=>(b.data.createdAt&&b.data.createdAt.toMillis?b.data.createdAt.toMillis():0)-(a.data.createdAt&&a.data.createdAt.toMillis?a.data.createdAt.toMillis():0));
+    renderMentionBadge();
+    if(firstSnapshot){
+      firstSnapshot=false;
+      const unread=mentionNotifications.filter(item=>!item.data.read);
+      unread.filter(item=>isMentionRoomVisible(item.data.roomId)).forEach(markMentionNotificationRead);
+      const pending=unread.find(item=>!isMentionRoomVisible(item.data.roomId));
+      if(pending)showMentionToast(pending);
+      return;
+    }
+    changes.forEach(change=>{
+      if(change.type!=="added")return;
+      const item={id:change.doc.id,data:change.doc.data()};
+      if(item.data.toUid!==auth.currentUser.uid||item.data.fromUid===auth.currentUser.uid||item.data.read)return;
+      if(isMentionRoomVisible(item.data.roomId)){markMentionNotificationRead(item);return}
+      showMentionToast(item);notifyMentionReceived(item);
+    });
+  },error=>console.warn("Não foi possível acompanhar menções.",error));
+}
+function openMentionsPanel(){
+  openFeatureModal("Menções recebidas");
+  const note=document.createElement("p");note.className="hint";note.textContent="As menções ficam guardadas aqui até você abrir a conversa correspondente.";
+  const list=document.createElement("div");list.className="feature-list feature-scroll";
+  const entries=mentionNotifications.slice(0,100);
+  if(!entries.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="Você ainda não recebeu menções.";list.appendChild(empty)}
+  entries.forEach(item=>{
+    const row=document.createElement("div");row.className="feature-row";row.style.alignItems="flex-start";
+    const info=document.createElement("div");info.style.minWidth="0";info.style.flex="1";
+    const heading=document.createElement("strong");heading.style.display="block";
+    heading.textContent=displayName(item.data.fromUid,item.data.fromUsername)+" mencionou você em "+mentionRoomLabel(item.data.roomId);
+    const preview=document.createElement("div");preview.className="mention-notice-preview";preview.textContent=item.data.preview||"Mensagem mencionando você.";
+    const state=document.createElement("small");state.className="muted";state.textContent=item.data.read?"Lida":"Não lida";
+    info.append(heading,preview,state);
+    const open=document.createElement("button");open.type="button";open.textContent="Abrir";open.onclick=()=>openMentionConversation(item);
+    row.append(info,open);list.appendChild(row);
+  });
+  featureModalContent.append(note,list);
+}
+async function openMentionConversation(item){
+  if(!item||!auth.currentUser)return;
+  const data=item.data,roomId=data.roomId;
+  try{
+    pendingMentionJump={roomId,messageId:data.messageId};
+    if(roomId==="general")openGeneral();
+    else if(roomId==="mods"||roomId==="smwcoopdx")openGroup(roomId);
+    else{
+      const conversation=await db.collection("conversations").doc(roomId).get();
+      if(!conversation.exists||!conversation.data().participants.includes(auth.currentUser.uid))throw new Error("Esta conversa privada não está mais disponível para sua conta.");
+      const otherUid=conversation.data().participants.find(uid=>uid!==auth.currentUser.uid);
+      let otherName=profileCache.get(otherUid)?.username;
+      if(!otherName){const profile=await db.collection("profiles").doc(otherUid).get();otherName=profile.exists?profile.data().username:"Jogador"}
+      await openPrivate(roomId,otherUid,otherName);
+    }
+    await markMentionNotificationRead(item);
+    dismissMentionToast();closeFeatureModal();
+  }catch(error){
+    pendingMentionJump=null;console.error(error);
+    alert(error&&error.message?error.message:"Não foi possível abrir a conversa mencionada.");
+  }
+}
+function scrollToPendingMention(){
+  if(!pendingMentionJump||pendingMentionJump.roomId!==currentRoomKey)return;
+  const target=$("message-"+pendingMentionJump.messageId);
+  if(target){target.scrollIntoView({behavior:"smooth",block:"center"});target.classList.add("mention-target");pendingMentionJump=null}
+}
+
 function openMembersPanel(){
   openFeatureModal("Membros do CoopResenha");
   const list=document.createElement("div");list.className="feature-list feature-scroll";
@@ -780,6 +1005,7 @@ function listenProfiles(){
   stopProfiles=db.collection("profiles").onSnapshot(s=>{
     profileCache.clear();s.forEach(doc=>profileCache.set(doc.id,doc.data()));
     if(lastRenderedMessageDocs.length&&!searchModeActive)renderMessageDocs(lastMessageDocs);
+    if(mentionSuggestionBox&&!mentionSuggestionBox.classList.contains("hidden"))renderMentionSuggestions();
     $("myName").textContent=displayName(auth.currentUser.uid,currentName);
     applyTheme();
     renderPrivateNav();renderPinBar();
@@ -993,7 +1219,7 @@ function renderMessageDocs(docs){
   if(!docs.length){box.innerHTML='<p class="muted">Nenhuma mensagem encontrada.</p>';return}
   docs.forEach(doc=>{
     const d=doc.data(),el=document.createElement("div");
-    el.className="msg"+(d.uid===auth.currentUser.uid?" mine":"");
+    el.id="message-"+doc.id;el.className="msg"+(d.uid===auth.currentUser.uid?" mine":"");
     const senderProfile=profileCache.get(d.uid)||{};
     const profileAccent=["#8b7cff","#4da3ff","#43c99a","#ff9b52","#ed6b9b","#e0bd55","#ef5350","#26c6da","#00a896","#5c6bc0","#ff6f61","#9aa4b2"].includes(senderProfile.profileColor)?senderProfile.profileColor:"#8b7cff";
     const lightTheme=document.body.classList.contains("light");
@@ -1043,6 +1269,7 @@ function listenToMessages(ref){
     firstMessageSnapshot=false;
     lastMessageDocs=s.docs.slice().reverse();
     if(!searchModeActive)renderMessageDocs(lastMessageDocs);
+    scrollToPendingMention();
   },err=>{$("messages").textContent="Erro ao carregar mensagens. Confira se publicou as novas regras do Firestore."});
 }
 function listenPins(){
@@ -1145,7 +1372,7 @@ async function publishTyping(){
   typingStopTimer=setTimeout(stopTypingIndicator,4500);
 }
 function openGeneral(){
-  stopTypingIndicator();activeConversationId=null;activeGroupRoomId=null;currentRoomKey="general";
+  stopTypingIndicator();activeConversationId=null;activeGroupRoomId=null;currentRoomKey="general";mentionAllowedUids=null;markMentionNotificationsReadForRoom(currentRoomKey);
   $("roomTitle").textContent="# geral";$("generalNav").classList.add("active");
   document.querySelectorAll(".group-link,.private-link").forEach(x=>x.classList.remove("active"));
   $("message").placeholder="Escreva uma mensagem...";
@@ -1153,7 +1380,7 @@ function openGeneral(){
 }
 function openGroup(roomId){
   const names={mods:"# Mods",smwcoopdx:"# SMWCoopDX"};if(!names[roomId])return;
-  stopTypingIndicator();activeConversationId=null;activeGroupRoomId=roomId;currentRoomKey=roomId;
+  stopTypingIndicator();activeConversationId=null;activeGroupRoomId=roomId;currentRoomKey=roomId;mentionAllowedUids=null;markMentionNotificationsReadForRoom(currentRoomKey);
   $("roomTitle").textContent=names[roomId];$("generalNav").classList.remove("active");
   document.querySelectorAll(".group-link").forEach(x=>x.classList.toggle("active",x.dataset.room===roomId));
   document.querySelectorAll(".private-link").forEach(x=>x.classList.remove("active"));
@@ -1161,7 +1388,7 @@ function openGroup(roomId){
   listenToMessages(db.collection("groups").doc(roomId).collection("messages"));listenPins();listenTyping();markRoomRead(roomId);updateHeaderStatus();
 }
 async function openPrivate(conversationId,otherUid,otherName){
-  stopTypingIndicator();activeConversationId=conversationId;activeGroupRoomId=null;currentRoomKey=conversationId;
+  stopTypingIndicator();activeConversationId=conversationId;activeGroupRoomId=null;currentRoomKey=conversationId;mentionAllowedUids=new Set([auth.currentUser.uid,otherUid]);markMentionNotificationsReadForRoom(currentRoomKey);
   $("roomTitle").textContent="@"+displayName(otherUid,otherName);$("generalNav").classList.remove("active");document.querySelectorAll(".group-link").forEach(x=>x.classList.remove("active"));
   document.querySelectorAll(".private-link").forEach(x=>x.classList.toggle("active",x.dataset.id===conversationId));
   $("message").placeholder="Mensagem privada para "+displayName(otherUid,otherName)+"...";
@@ -1244,17 +1471,19 @@ async function enterChat(user){
   if(isModerator(user))$("myName").insertAdjacentHTML("afterend"," <span class=\"role-badge\">MODERADOR</span>");
   show("chatView");
   ensureFeatureUi();try{await loadUserSettings()}catch(e){console.warn("Configurações pessoais indisponíveis até publicar as novas regras.",e);userSettings={theme:"dark",soundEnabled:false,desktopNotificationsEnabled:false,batterySaverEnabled:false};applyTheme()}
-  listenProfiles();listenPresence();listenToConversations();startPresence();openGeneral();refreshUnreadListeners();if(shouldPauseRealtimeForBattery())pauseRealtimeForBattery();
+  listenProfiles();listenPresence();listenToConversations();startPresence();openGeneral();listenMentionNotifications();refreshUnreadListeners();if(shouldPauseRealtimeForBattery())pauseRealtimeForBattery();
 }
 
 applyProfileThemePalette();
-auth.onAuthStateChanged(user=>{if(user)enterChat(user).catch(err=>{console.error(err);show("welcome")});else{stopCurrentMessages();stopUnreadListeners();if(stopBanWatch){stopBanWatch();stopBanWatch=null}if(stopConversations){stopConversations();stopConversations=null}if(stopProfiles){stopProfiles();stopProfiles=null}if(stopPresence){stopPresence();stopPresence=null}if(stopPins){stopPins();stopPins=null}if(stopTyping){stopTyping();stopTyping=null}if(presenceInterval){clearInterval(presenceInterval);presenceInterval=null}typingActive=false;closeFeatureModal();$("viewProfileModal").classList.add("hidden");$("messageMenu").classList.add("hidden");profileCache.clear();presenceCache.clear();applyProfileThemePalette();privateListRows=[];allPrivateListRows=[];activePins=[];unreadCounts.clear();unreadReadAt.clear();userSettings={theme:"dark",soundEnabled:false,desktopNotificationsEnabled:false,batterySaverEnabled:false};batteryRealtimePaused=false;document.body.classList.remove("light");show("welcome")}});
+auth.onAuthStateChanged(user=>{if(user)enterChat(user).catch(err=>{console.error(err);show("welcome")});else{stopCurrentMessages();stopUnreadListeners();if(stopBanWatch){stopBanWatch();stopBanWatch=null}if(stopConversations){stopConversations();stopConversations=null}if(stopMentionNotifications){stopMentionNotifications();stopMentionNotifications=null}mentionNotifications=[];renderMentionBadge();dismissMentionToast();if(stopProfiles){stopProfiles();stopProfiles=null}if(stopPresence){stopPresence();stopPresence=null}if(stopPins){stopPins();stopPins=null}if(stopTyping){stopTyping();stopTyping=null}if(presenceInterval){clearInterval(presenceInterval);presenceInterval=null}typingActive=false;closeFeatureModal();$("viewProfileModal").classList.add("hidden");$("messageMenu").classList.add("hidden");profileCache.clear();presenceCache.clear();applyProfileThemePalette();privateListRows=[];allPrivateListRows=[];activePins=[];unreadCounts.clear();unreadReadAt.clear();userSettings={theme:"dark",soundEnabled:false,desktopNotificationsEnabled:false,batterySaverEnabled:false};batteryRealtimePaused=false;document.body.classList.remove("light");show("welcome")}});
 let pendingAttachment=null;
 $("attachBtn").onclick=()=>$("fileInput").click();
 $("gifBtn").onclick=openStickerPicker;
 $("fileInput").addEventListener("change",()=>{const file=$("fileInput").files[0];if(!file){pendingAttachment=null;$("attachmentPreview").classList.add("hidden");return}if(file.size>500*1024){alert("O limite por arquivo é 500 KB.");$("fileInput").value="";return}pendingAttachment=file;$("attachmentPreview").textContent="Anexo selecionado: "+file.name+" ("+Math.ceil(file.size/1024)+" KB)";$("attachmentPreview").classList.remove("hidden")});
-$("message").addEventListener("input",publishTyping);
-$("message").addEventListener("blur",stopTypingIndicator);
+mentionSuggestionBox=document.createElement("div");mentionSuggestionBox.id="mentionSuggestions";mentionSuggestionBox.className="mention-suggestions hidden";$("sendForm").appendChild(mentionSuggestionBox);
+$("message").addEventListener("input",()=>{publishTyping();renderMentionSuggestions()});
+$("message").addEventListener("keydown",handleMentionKeydown);
+$("message").addEventListener("blur",()=>{stopTypingIndicator();setTimeout(()=>{if(document.activeElement!==mentionSuggestionBox)hideMentionSuggestions()},0)});
 $("sendForm").addEventListener("submit",async e=>{
   e.preventDefault();const text=$("message").value.trim();
   if((!text&&!pendingAttachment)||!auth.currentUser)return;
@@ -1271,7 +1500,14 @@ $("sendForm").addEventListener("submit",async e=>{
       }
       payload.attachment={name:file.name.slice(0,120),type:(file.type||"application/octet-stream").slice(0,150),size:file.size,data:encoded};
     }
-    await target.add(payload);$("message").value="";$("fileInput").value="";pendingAttachment=null;$("attachmentPreview").textContent="";$("attachmentPreview").classList.add("hidden");stopTypingIndicator();
+    const messageRef=target.doc(),batch=db.batch(),recipients=getMentionRecipients(text);
+    batch.set(messageRef,payload);
+    const preview=(text||"").slice(0,160)||(payload.attachment?"Mencionou você em uma mensagem com anexo":"Mencionou você.");
+    recipients.forEach(recipient=>{
+      const notificationRef=db.collection("notifications").doc(messageRef.id+"_"+recipient.uid);
+      batch.set(notificationRef,{toUid:recipient.uid,fromUid:auth.currentUser.uid,fromUsername:currentName,roomId:currentRoomKey,messageId:messageRef.id,preview,read:false,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+    });
+    await batch.commit();$("message").value="";$("fileInput").value="";pendingAttachment=null;$("attachmentPreview").textContent="";$("attachmentPreview").classList.add("hidden");hideMentionSuggestions();stopTypingIndicator();
   }catch(err){console.error(err);alert("Não foi possível enviar. Publique as novas regras do Firestore e tente novamente.")}
   finally{$("sendBtn").disabled=false;$("attachBtn").disabled=false}
 });
