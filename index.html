@@ -1318,8 +1318,9 @@ function showMessageMenu(ev,messageId,data){
   $("unpinMessage").classList.toggle("hidden",!canPinInRoom(currentRoomKey)||!pinned);
   $("deleteMessage").classList.toggle("hidden",!canDeleteMessage(data));
   $("addPrivate").classList.toggle("hidden",!data.uid||data.uid===auth.currentUser.uid);
+  const menu=$("messageMenu");
   const senderProfile=profileCache.get(data.uid)||{};const senderAccent=["#8b7cff","#4da3ff","#43c99a","#ff9b52","#ed6b9b","#e0bd55","#ef5350","#26c6da","#00a896","#5c6bc0","#ff6f61","#9aa4b2"].includes(senderProfile.profileColor)?senderProfile.profileColor:"#8b7cff";const menuLightTheme=document.body.classList.contains("light");menu.style.setProperty("--message-hover-color",mixProfileTone(senderAccent,menuLightTheme?"#f6f9f6":"#111712",menuLightTheme?0.2:0.38));
-  const menu=$("messageMenu");menu.classList.remove("hidden");
+  menu.classList.remove("hidden");
   const x=Math.min(ev.clientX,window.innerWidth-menu.offsetWidth-4),y=Math.min(ev.clientY,window.innerHeight-menu.offsetHeight-4);
   menu.style.left=Math.max(4,x)+"px";menu.style.top=Math.max(4,y)+"px";
 }
