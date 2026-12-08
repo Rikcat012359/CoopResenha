@@ -1518,9 +1518,9 @@ $("sendForm").addEventListener("submit",async e=>{
       }
       payload.attachment={name:file.name.slice(0,120),type:(file.type||"application/octet-stream").slice(0,150),size:file.size,data:encoded};
     }
-    const messageRef=target.doc(),batch=db.batch(),recipients=getMentionRecipients(text);
+    const messageRef=target.doc(),batch=db.batch(),recipients=getMentionRecipients(payload.text);
     batch.set(messageRef,payload);
-    const preview=(text||"").slice(0,160)||(payload.attachment?"Mencionou você em uma mensagem com anexo":"Mencionou você.");
+    const preview=(payload.text||"").slice(0,160)||(payload.attachment?"Mencionou você em uma mensagem com anexo":"Mencionou você.");
     recipients.forEach(recipient=>{
       const notificationRef=db.collection("notifications").doc(messageRef.id+"_"+recipient.uid);
       batch.set(notificationRef,{toUid:recipient.uid,fromUid:auth.currentUser.uid,fromUsername:currentName,roomId:currentRoomKey,messageId:messageRef.id,preview,read:false,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
