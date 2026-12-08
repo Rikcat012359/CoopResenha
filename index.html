@@ -588,14 +588,15 @@ async function openStickerManager(){
       try{
         if(file.size<1||file.size>500*1024)throw new Error("limite de 500 KB excedido");
         const ext=(file.name.split(".").pop()||"").toLowerCase();
-        const formats={png:{mime:"image/png",signature:"iVBORw0KGgo"},jpg:{mime:"image/jpeg",signature:"/9j/"},jpeg:{mime:"image/jpeg",signature:"/9j/"},webp:{mime:"image/webp",signature:"UklGR"},gif:{mime:"image/gif",signature:"R0lGOD"}};
-        const format=formats[ext];
-        if(!format)throw new Error("formato não suportado. Use PNG, JPG/JPEG, WebP ou GIF");
-        if(file.type&&file.type!==format.mime&&file.type!=="application/octet-stream")throw new Error("o tipo do arquivo não corresponde à extensão");
-        const dataUrl=await readStickerFile(file),encoded=dataUrl.split(",")[1]||"";
-        if(!encoded.startsWith(format.signature))throw new Error("o conteúdo do arquivo não corresponde ao formato informado");
+        const extensions={png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",webp:"image/webp",gif:"image/gif"};
+        const allowedTypes=["image/png","image/jpeg","image/webp","image/gif"];
+        const declaredType=(file.type||"").toLowerCase().split(";")[0].trim();
+        const type=allowedTypes.includes(declaredType)?declaredType:extensions[ext];
+        if(!type)throw new Error("formato não suportado. Use PNG, JPG/JPEG, WebP ou GIF");
+        const dataUrl=await readStickerFile(file),comma=dataUrl.indexOf(","),encoded=comma>=0?dataUrl.slice(comma+1):"";
+        if(!encoded)throw new Error("não foi possível ler o conteúdo do arquivo");
         await db.collection("stickers").add({
-          name:file.name.slice(0,120),type:format.mime,size:file.size,data:encoded,
+          name:file.name.slice(0,120),type,size:file.size,data:encoded,
           createdBy:auth.currentUser.uid,createdAt:firebase.firestore.FieldValue.serverTimestamp()
         });
         uploaded++;
