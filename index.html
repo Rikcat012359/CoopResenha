@@ -67,7 +67,7 @@ input:focus{border-color:var(--profile-theme-3bb875,#463bb8);box-shadow:0 0 0 3p
 .role-badge{display:inline-block;margin-left:5px;padding:4px 7px;border-radius:7px;background:var(--profile-theme-286344,#2e2863);color:var(--profile-theme-fff,#fff);font-size:10px;font-weight:800;vertical-align:middle}
 .message-menu{position:fixed;z-index:20;background:var(--profile-theme-1b3021,#1b1d30);border:1px solid var(--profile-theme-3b5a43,#3b3f5a);border-radius:12px;padding:6px;box-shadow:0 12px 36px var(--profile-theme-0009,#0009);min-width:190px}
 .message-menu button{display:block;width:100%;text-align:left;background:transparent;padding:10px;border-radius:8px}
-.message-menu button:hover{background:var(--profile-theme-2b4933,#2b2e49)}
+.message-menu button:hover{background:var(--message-hover-color,var(--profile-theme-2b4933,#2b2e49))}
 
 .msg-person{display:flex;align-items:center;gap:8px;margin-bottom:8px;min-width:0;width:fit-content;max-width:100%;padding:5px 8px;border:1px solid transparent;border-radius:11px}
 .avatar{width:30px;height:30px;flex:0 0 30px;border-radius:50%;object-fit:cover;background:var(--profile-theme-304a37,#30334a);display:grid;place-items:center;color:var(--profile-theme-fff,#fff);font-size:12px;font-weight:800;border:1px solid var(--profile-theme-607b65,#60657b)}
@@ -79,7 +79,7 @@ input:focus{border-color:var(--profile-theme-3bb875,#463bb8);box-shadow:0 0 0 3p
 .status-dot.offline{background:#718273}
 .private-link .status-dot{margin-left:5px}
 .message-more{float:right;background:transparent;color:var(--profile-theme-afc0b0,#afb4c0);padding:2px 7px;margin:-5px -8px 2px 8px;border:0;font-size:18px;line-height:1}
-.message-more:hover{background:var(--profile-theme-31543a,#313554)}
+.message-more:hover{background:var(--message-hover-color,var(--profile-theme-31543a,#313554))}
 .pin-bar{display:flex;gap:7px;flex-wrap:wrap;padding:9px 14px;border-bottom:1px solid var(--profile-theme-2c4934,#2c2f49);background:var(--profile-theme-172d1f,#17172d)}
 .pin-item{display:flex;align-items:center;gap:8px;max-width:100%;padding:6px 9px;border-radius:9px;background:var(--profile-theme-213f32,#27213f);border:1px solid var(--profile-theme-3e7052,#3f3e70);font-size:11px;color:var(--profile-theme-e2f6e9,#e2e3f6)}
 .pin-item span{overflow-wrap:anywhere}
@@ -1243,7 +1243,7 @@ function renderMessageDocs(docs){
     const lightTheme=document.body.classList.contains("light");
     el.style.backgroundColor=mixProfileTone(profileAccent,lightTheme?"#f6f9f6":"#111712",lightTheme?0.2:0.38);
     el.style.borderColor=mixProfileTone(profileAccent,lightTheme?"#d2d8d2":"#354039",lightTheme?0.42:0.58);
-    const more=document.createElement("button");more.className="message-more";more.type="button";more.textContent="⋯";more.title="Opções da mensagem";
+    const more=document.createElement("button");more.className="message-more";more.type="button";more.textContent="⋯";more.title="Opções da mensagem";more.style.setProperty("--message-hover-color",mixProfileTone(profileAccent,lightTheme?"#f6f9f6":"#111712",lightTheme?0.2:0.38));
     more.addEventListener("click",ev=>{ev.stopPropagation();showMessageMenu(ev,doc.id,d)});
     el.appendChild(more);
     const person=document.createElement("div");person.className="msg-person";
@@ -1318,6 +1318,7 @@ function showMessageMenu(ev,messageId,data){
   $("unpinMessage").classList.toggle("hidden",!canPinInRoom(currentRoomKey)||!pinned);
   $("deleteMessage").classList.toggle("hidden",!canDeleteMessage(data));
   $("addPrivate").classList.toggle("hidden",!data.uid||data.uid===auth.currentUser.uid);
+  const senderProfile=profileCache.get(data.uid)||{};const senderAccent=["#8b7cff","#4da3ff","#43c99a","#ff9b52","#ed6b9b","#e0bd55","#ef5350","#26c6da","#00a896","#5c6bc0","#ff6f61","#9aa4b2"].includes(senderProfile.profileColor)?senderProfile.profileColor:"#8b7cff";const menuLightTheme=document.body.classList.contains("light");menu.style.setProperty("--message-hover-color",mixProfileTone(senderAccent,menuLightTheme?"#f6f9f6":"#111712",menuLightTheme?0.2:0.38));
   const menu=$("messageMenu");menu.classList.remove("hidden");
   const x=Math.min(ev.clientX,window.innerWidth-menu.offsetWidth-4),y=Math.min(ev.clientY,window.innerHeight-menu.offsetHeight-4);
   menu.style.left=Math.max(4,x)+"px";menu.style.top=Math.max(4,y)+"px";
