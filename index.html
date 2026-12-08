@@ -65,7 +65,7 @@ input:focus{border-color:var(--profile-theme-3bb875,#463bb8);box-shadow:0 0 0 3p
 .attachment-preview{margin-top:8px;display:grid;gap:6px}
 .attachment-preview img{max-width:min(240px,100%);max-height:190px;object-fit:contain;border-radius:10px;border:1px solid var(--profile-theme-3b5a43,#3b3f5a)}
 .attachment-preview a{color:var(--profile-theme-9de3b6,#9d9ee3);font-size:13px;text-decoration:underline;overflow-wrap:anywhere}
-.audio-attachment{position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:8px;width:1020px;height:206px;min-width:min(260px,100%);min-height:200px;max-width:100%;max-height:800px;overflow:hidden;padding:14px 16px 36px;border:1px solid var(--profile-theme-3b5a43,#3b3f5a);border-radius:14px;background:var(--profile-theme-12231a,#141223)}
+.audio-attachment{position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:8px;width:1020px;height:206px;min-width:min(260px,100%);min-height:200px;max-width:100%;max-height:800px;overflow:hidden;padding:14px 16px;border:1px solid var(--profile-theme-3b5a43,#3b3f5a);border-radius:14px;background:var(--profile-theme-12231a,#141223)}
 .audio-size-readout{min-width:0;padding-right:30px;color:var(--profile-theme-a4b7a5,#a4aab7);font-size:11px;line-height:1.35;overflow-wrap:anywhere;user-select:none}
 .audio-size-grip{position:absolute;right:6px;bottom:6px;display:grid;place-items:center;width:25px;height:25px;border:1px solid var(--profile-theme-3b5a43,#3b3f5a);border-radius:7px;background:var(--profile-theme-2b4933,#2b2e49);color:var(--profile-theme-e4efe5,#e4e7ef);font-size:17px;line-height:1;cursor:nwse-resize;touch-action:none;user-select:none;z-index:2}
 .audio-size-grip:hover{background:var(--profile-theme-3a5942,#3a3e59)}
@@ -1515,7 +1515,7 @@ function renderMessageDocs(docs){
     person.appendChild(meta);person.style.cursor="pointer";person.title="Ver perfil";person.addEventListener("click",()=>openUserProfile(d.uid));el.appendChild(person);
     if(d.text){const body=document.createElement("div");body.textContent=d.text;el.appendChild(body)}
     if(d.attachment&&typeof d.attachment.data==="string"){
-      const att=document.createElement("div");att.className="attachment-preview";const audioInfo=getAudioAttachmentInfo(d.attachment),mime=d.attachment.type||"application/octet-stream",url="data:"+(audioInfo.isAudio?audioInfo.mime:mime)+";base64,"+d.attachment.data,fileName=d.attachment.name||"arquivo";
+      let updateAudioSizeReadout=null;const att=document.createElement("div");att.className="attachment-preview";const audioInfo=getAudioAttachmentInfo(d.attachment),mime=d.attachment.type||"application/octet-stream",url="data:"+(audioInfo.isAudio?audioInfo.mime:mime)+";base64,"+d.attachment.data,fileName=d.attachment.name||"arquivo";
       if(["image/png","image/jpeg","image/gif","image/webp"].includes(mime)){const img=document.createElement("img");img.src=url;img.alt=fileName;att.appendChild(img)}
       else if(audioInfo.isAudio){
          const playerCard=document.createElement("div");playerCard.className="audio-attachment";
