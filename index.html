@@ -1265,18 +1265,29 @@ function listenProfiles(){
   if(stopProfiles)stopProfiles();
   stopProfiles=db.collection("profiles").onSnapshot(s=>{
     profileCache.clear();s.forEach(doc=>profileCache.set(doc.id,doc.data()));
-    if(lastRenderedMessageDocs.length&&!searchModeActive)renderMessageDocs(lastMessageDocs);
     if(mentionSuggestionBox&&!mentionSuggestionBox.classList.contains("hidden"))renderMentionSuggestions();
     $("myName").textContent=displayName(auth.currentUser.uid,currentName);
     applyTheme();
     renderPrivateNav();renderPinBar();
   },err=>console.warn("Não foi possível carregar perfis.",err));
 }
+function refreshRenderedMessagePresence(){
+  const box=$("messages");
+  box.querySelectorAll(".msg").forEach(el=>{
+    const uid=el.dataset.coopSenderUid;
+    const dot=el.querySelector(".msg-person .status-dot");
+    if(!uid||!dot)return;
+    const state=getPresenceStatus(uid),nextClass="status-dot "+state,nextTitle=statusLabel(state);
+    if(dot.className!==nextClass)dot.className=nextClass;
+    if(dot.title!==nextTitle)dot.title=nextTitle;
+  });
+}
 function listenPresence(){
   if(stopPresence)stopPresence();
   stopPresence=db.collection("presence").onSnapshot(s=>{
     presenceCache.clear();s.forEach(doc=>presenceCache.set(doc.id,doc.data()));
     updateHeaderStatus();renderPrivateNav();
+    refreshRenderedMessagePresence();
     if(lastRenderedMessageDocs.length&&!searchModeActive)renderMessageDocs(lastMessageDocs);
   },err=>console.warn("Não foi possível carregar status dos usuários.",err));
 }
@@ -1545,6 +1556,7 @@ function renderMessageDocs(docs){
     el.id="message-"+doc.id;el.className="msg"+(d.uid===auth.currentUser.uid?" mine":"");
     el.dataset.coopAnimationKey=currentRoomKey+"|"+doc.id;
     el.dataset.coopMessageId=doc.id;
+    el.dataset.coopSenderUid=d.uid;
     el.dataset.coopMessageFingerprint=fingerprint;
     if(isNew&&((hadExistingMessages)||(index>=animationStartIndex)))el.classList.add("coop-message-enter");
     const more=document.createElement("button");more.className="message-more";more.type="button";more.textContent="⋯";more.title="Opções da mensagem";
