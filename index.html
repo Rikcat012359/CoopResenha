@@ -601,9 +601,20 @@ function isMentionRoomVisible(roomId){
   return currentRoomKey===roomId&&document.visibilityState==="visible"&&document.hasFocus();
 }
 async function markMentionNotificationRead(item){
-  if(!item||item.data.read||!auth.currentUser)return;
-  try{await db.collection("notifications").doc(item.id).update({read:true,readAt:firebase.firestore.FieldValue.serverTimestamp()});if(mentionToastId===item.id)dismissMentionToast()}
-  catch(error){console.warn("Não foi possível marcar a menção como lida.",error)}
+  if(!item||!auth.currentUser)return;
+  const cached=mentionNotifications.find(entry=>entry.id===item.id);
+  if(item.data.read||(cached&&cached.data.read)){if(mentionToastId===item.id)dismissMentionToast();return}
+  const previous=item.data;
+  item.data={...item.data,read:true};
+  if(cached)cached.data={...cached.data,read:true};
+  renderMentionBadge();
+  try{
+    await db.collection("notifications").doc(item.id).update({read:true,readAt:firebase.firestore.FieldValue.serverTimestamp()});
+    if(mentionToastId===item.id)dismissMentionToast();
+  }catch(error){
+    item.data=previous;if(cached)cached.data=previous;renderMentionBadge();
+    console.warn("Não foi possível marcar a menção como lida.",error);
+  }
 }
 function markMentionNotificationsReadForRoom(roomId){
   if(!auth.currentUser||!roomId||!isMentionRoomVisible(roomId))return;
