@@ -1542,9 +1542,10 @@ function renderMessageDocs(docs){
   Array.from(box.children).forEach(child=>{if(!child.classList.contains("msg"))child.remove()});
   const animationStartIndex=Math.max(0,docs.length-12),desiredElements=[];
   docs.forEach((doc,index)=>{
-    const d=doc.data(),fingerprint=JSON.stringify(d);
+    const d=doc.data();
     let el=existingById.get(doc.id);
-    if(el&&el.dataset.coopMessageFingerprint===fingerprint){
+    if(el&&el.__coopSnapshot&&typeof el.__coopSnapshot.isEqual==="function"&&el.__coopSnapshot.isEqual(doc)){
+      el.__coopSnapshot=doc;
       refreshMessageAppearance(el,d);
       existingById.delete(doc.id);
       desiredElements.push(el);
@@ -1556,7 +1557,7 @@ function renderMessageDocs(docs){
     el.dataset.coopAnimationKey=currentRoomKey+"|"+doc.id;
     el.dataset.coopMessageId=doc.id;
     el.dataset.coopSenderUid=d.uid;
-    el.dataset.coopMessageFingerprint=fingerprint;
+    el.__coopSnapshot=doc;
     if(isNew&&((hadExistingMessages)||(index>=animationStartIndex)))el.classList.add("coop-message-enter");
     const more=document.createElement("button");more.className="message-more";more.type="button";more.textContent="⋯";more.title="Opções da mensagem";
     more.addEventListener("click",ev=>{ev.stopPropagation();showMessageMenu(ev,doc.id,d)});
