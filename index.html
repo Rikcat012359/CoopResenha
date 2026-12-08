@@ -380,7 +380,7 @@ function getPresenceStatus(uid){const p=presenceCache.get(uid);if(!p||!p.lastSee
 function statusLabel(state){return state==="online"?"online":state==="away"?"ausente":"offline"}
 function updateHeaderStatus(){const count=[...presenceCache.keys()].filter(uid=>getPresenceStatus(uid)==="online").length;const sub=$("roomSubtitle");if(sub)sub.textContent=count+" online · sala de conversa"}
 function profileAvatarData(uid){const p=profileCache.get(uid);return p&&p.avatarData?"data:"+(p.avatarType||"image/jpeg")+";base64,"+p.avatarData:null}
-let stopMentionNotifications=null,mentionNotifications=[],mentionAllowedUids=null,mentionSuggestionItems=[],mentionSuggestionIndex=0,mentionActiveToken=null,mentionToastRoot=null,mentionToastId=null,pendingMentionJump=null;
+let stopMentionNotifications=null,mentionNotifications=[],mentionAllowedUids=null,mentionSuggestionItems=[],mentionSuggestionIndex=0,mentionActiveToken=null,mentionSuggestionBox=null,mentionToastRoot=null,mentionToastId=null,pendingMentionJump=null;
 let mode="login",stopMessages=null,stopConversations=null,stopProfiles=null,stopPresence=null,stopPins=null,stopTyping=null,currentName="",activeConversationId=null,activeGroupRoomId=null,pendingPrivateUid=null;
 let currentRoomKey="general",currentMessagesCollection=null,profileCache=new Map(),presenceCache=new Map(),privateListRows=[],allPrivateListRows=[],activePins=[],menuTarget=null,lastRenderedMessageDocs=[],lastMessageDocs=[],searchModeActive=false,avatarDraft=null,avatarRemoved=false,lastInteraction=Date.now(),lastPresenceWrite=0,lastPresenceState="",presenceInterval=null,typingActive=false,lastTypingWrite=0,typingStopTimer=null,activityListenersStarted=false;
 
