@@ -2355,7 +2355,7 @@ function attachPollCard(messageElement,pollId){
   const card=document.createElement("section");card.className="poll-card";card.setAttribute("aria-label","Enquete");
   messageElement.appendChild(card);
   const pollRef=db.collection("polls").doc(pollId);
-  let pollData=null,votes=[],stopVotes=null,editingVote=false,selected=[];
+  let pollData=null,votes=[],stopVotes=null,editingVote=false,selected=[],renderedVoteVersion=null;
   const render=()=>{
     card.textContent="";
     if(!pollData){const loading=document.createElement("p");loading.className="muted";loading.textContent="Carregando enquete...";card.appendChild(loading);return}
@@ -2440,6 +2440,8 @@ function attachPollCard(messageElement,pollId){
   const stopPoll=pollRef.onSnapshot(snapshot=>{
     if(!snapshot.exists){pollData=null;if(stopVotes){stopVotes();stopVotes=null}card.textContent="";const missing=document.createElement("p");missing.className="muted";missing.textContent="Esta enquete não está mais disponível.";card.appendChild(missing);return}
     pollData=snapshot.data();
+    const incomingVersion=Number.isInteger(pollData.voteVersion)?pollData.voteVersion:0;
+    if(renderedVoteVersion!==incomingVersion){renderedVoteVersion=incomingVersion;selected=[];editingVote=false}
     if(!stopVotes)stopVotes=pollRef.collection("votes").onSnapshot(voteSnapshot=>{votes=voteSnapshot.docs.map(doc=>doc.data());render()},error=>{console.warn("Não foi possível carregar os votos.",error);render()});
     render();
   },error=>{console.warn("Não foi possível carregar a enquete.",error);card.textContent="Não foi possível carregar esta enquete."});
