@@ -1576,6 +1576,28 @@ async function acceptCommunityInvite(code,quiet){
     if(history&&history.replaceState)history.replaceState(null,"",location.pathname+location.hash);
   }catch(error){console.warn("Não foi possível aceitar o convite.",error);if(!quiet)alert(error.message||"Não foi possível entrar no grupo.");}
 }
+function openCommunityInviteDialog(groupId){
+  const group=communityGroups.get(groupId);
+  if(!group||!communityHasPermission(groupId,"createInvites")){alert("Você não tem permissão para criar convites.");return}
+  openFeatureModal("Convidar para "+(group.name||"a comunidade"));
+  const host=featureModalContent;
+  const note=document.createElement("p");note.className="muted";note.style.fontSize="12px";
+  note.textContent="Gere um link para convidar pessoas. Em grupos privados, o link concede acesso ao grupo.";
+  const status=document.createElement("p");status.className="hint";status.setAttribute("aria-live","polite");
+  const create=communityButton("Gerar link de convite",async()=>{
+    create.disabled=true;status.textContent="Gerando...";
+    try{
+      const code=communityInviteCode();
+      await db.collection("groupInvites").doc(code).set({groupId,createdBy:auth.currentUser.uid,createdAt:firebase.firestore.FieldValue.serverTimestamp(),active:true});
+      const link=location.origin+location.pathname+"?join="+code;
+      status.textContent=link;status.className="community-invite-link";
+      const copy=communityButton("Copiar link",()=>navigator.clipboard.writeText(link).then(()=>{status.textContent="Link copiado."}).catch(()=>{status.textContent=link+" (copie manualmente)"}),true);
+      host.appendChild(copy);
+    }catch(error){console.error(error);status.textContent="Não foi possível criar o convite. Confira as regras atualizadas do Firestore."}
+    finally{create.disabled=false}
+  });
+  host.append(note,create,status);
+}
 async function openExploreCommunities(){
   openFeatureModal("Explorar grupos");
   const host=featureModalContent,info=document.createElement("p");info.className="muted";info.style.fontSize="12px";info.textContent="Grupos públicos podem ser descobertos por qualquer pessoa conectada. Grupos privados exigem convite.";host.appendChild(info);
@@ -3922,7 +3944,7 @@ $("searchInput").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDef
 $("pinMessage").onclick=pinSelectedMessage;
 $("unpinMessage").onclick=unpinSelectedMessage;
 $("editMessage").onclick=editSelectedMessage;$("deleteMessage").onclick=deleteSelectedMessage;
-$("logout").onclick=async()=>{try{if(auth.currentUser)await db.collection("presence").doc(auth.currentUser.uid).delete()}catch(err){console.warn("Não foi possível atualizar a presença antes de sair.",err)}await stopTypingIndicator();await auth.signOut()};$("homeRailBtn").onclick=openGeneral;$("createCommunityBtn").onclick=()=>{communityIconDraft=null;communityIconRemoved=false;openCommunityManager(null)};$("exploreCommunitiesBtn").onclick=openExploreCommunities;$("communitySidebarHeader").onclick=()=>openCommunityManager(activeCommunityGroupId);$("communityManageBtn").onclick=()=>openCommunityManager(activeCommunityGroupId);$("communityInviteBtn").onclick=()=>openCommunityManager(activeCommunityGroupId);$("generalNav").onclick=openGeneral;$("modsNav").dataset.room="mods";$("smwcoopdxNav").dataset.room="smwcoopdx";$("modsNav").onclick=()=>openGroup("mods");$("smwcoopdxNav").onclick=()=>openGroup("smwcoopdx");$("addPrivate").onclick=()=>{const uid=pendingPrivateUid;$("messageMenu").classList.add("hidden");if(uid)startPrivateChat(uid).catch(err=>{console.error(err);alert("Não foi possível criar o chat privado. Verifique as regras do Firestore.")})};document.addEventListener("click",ev=>{if(!ev.target.closest("#messageMenu")&&!ev.target.closest(".msg"))$("messageMenu").classList.add("hidden")});
+$("logout").onclick=async()=>{try{if(auth.currentUser)await db.collection("presence").doc(auth.currentUser.uid).delete()}catch(err){console.warn("Não foi possível atualizar a presença antes de sair.",err)}await stopTypingIndicator();await auth.signOut()};$("homeRailBtn").onclick=openGeneral;$("createCommunityBtn").onclick=()=>{communityIconDraft=null;communityIconRemoved=false;openCommunityManager(null)};$("exploreCommunitiesBtn").onclick=openExploreCommunities;$("communitySidebarHeader").onclick=()=>openCommunityManager(activeCommunityGroupId);$("communityManageBtn").onclick=()=>openCommunityManager(activeCommunityGroupId);$("communityInviteBtn").onclick=()=>openCommunityInviteDialog(activeCommunityGroupId);$("generalNav").onclick=openGeneral;$("modsNav").dataset.room="mods";$("smwcoopdxNav").dataset.room="smwcoopdx";$("modsNav").onclick=()=>openGroup("mods");$("smwcoopdxNav").onclick=()=>openGroup("smwcoopdx");$("addPrivate").onclick=()=>{const uid=pendingPrivateUid;$("messageMenu").classList.add("hidden");if(uid)startPrivateChat(uid).catch(err=>{console.error(err);alert("Não foi possível criar o chat privado. Verifique as regras do Firestore.")})};document.addEventListener("click",ev=>{if(!ev.target.closest("#messageMenu")&&!ev.target.closest(".msg"))$("messageMenu").classList.add("hidden")});
 })().catch(err=>{console.error(err);document.body.insertAdjacentHTML("afterbegin",'<p style="padding:16px;color:#ff9eaa">Não foi possível iniciar o CoopResenha. Verifique a conexão e recarregue a página.</p>')});
 </script>
 </body></html>
