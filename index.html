@@ -599,6 +599,10 @@ body.light .composer-actions-trigger::after{background:rgba(0,0,0,.045)}
 .community-channel-link .badge-count{flex:none}
 .community-accent-preview{display:inline-block;width:15px;height:15px;border-radius:50%;vertical-align:middle;margin-right:5px;border:1px solid #ffffff55}
 .community-manager-section{margin-top:17px;padding-top:13px;border-top:1px solid var(--profile-theme-34533b,#343953)}
+.community-danger-section{margin-top:20px;padding:13px;border:1px solid #a83c5055;border-radius:12px;background:#68253622}
+.community-danger-section p{font-size:11px;line-height:1.5;color:var(--profile-theme-c7d8c8,#c7ccd8)}
+.community-danger-button{background:#a53248!important;color:#fff!important}
+.community-danger-button:hover{background:#c13e56!important}
 .community-manager-section h3{font-size:14px;margin:0 0 9px}
 .community-manager-row{display:flex;align-items:center;gap:7px;margin:7px 0;min-width:0}
 .community-manager-row input,.community-manager-row select{min-width:0;flex:1;padding:9px 10px}
@@ -1736,6 +1740,14 @@ function openCommunityManager(groupId){
   });
   host.appendChild(membersSection);
   }
+  if(communityIsOwner(groupId)){
+    const danger=document.createElement("section");danger.className="community-danger-section";
+    const dangerTitle=document.createElement("h3");dangerTitle.textContent="Zona de perigo";danger.appendChild(dangerTitle);
+    const warning=document.createElement("p");warning.textContent="Excluir esta comunidade remove seus canais, mensagens, enquetes, votos, cargos, participantes e convites. Esta ação é permanente e não pode ser desfeita.";danger.appendChild(warning);
+    const progress=document.createElement("p");progress.className="hint";danger.appendChild(progress);
+    const remove=communityButton("Excluir comunidade",()=>deleteCommunityGroup(groupId,remove,progress),false);remove.classList.add("community-danger-button");danger.appendChild(remove);
+    host.appendChild(danger);
+  }
 }
 async function leaveCommunityGroup(groupId){
   const group=communityGroups.get(groupId),uid=auth.currentUser&&auth.currentUser.uid;
@@ -1747,6 +1759,85 @@ async function leaveCommunityGroup(groupId){
     batch.update(groupRef,{members:firebase.firestore.FieldValue.arrayRemove(uid),["roles."+uid]:firebase.firestore.FieldValue.delete()});
     batch.delete(groupRef.collection("members").doc(uid));await batch.commit();
   }catch(error){console.error("Não foi possível sair do grupo.",error);alert("Não foi possível sair. Confira se as regras atualizadas do Firestore foram publicadas.")}
+}
+async function deleteCommunityQueryDocuments(query,batchSize=200){
+  let removed=0;
+  while(true){
+    const snapshot=await query.limit(batchSize).get();
+    if(snapshot.empty)break;
+    const batch=db.batch();
+    snapshot.docs.forEach(doc=>batch.delete(doc.ref));
+    await batch.commit();
+    removed+=snapshot.size;
+    if(snapshot.size<batchSize)break;
+  }
+  return removed;
+}
+async function deleteCommunityPollsForRoom(roomId){
+  let removed=0;
+  while(true){
+    const snapshot=await db.collection("polls").where("roomId","==",roomId).limit(200).get();
+    if(snapshot.empty)break;
+    for(const pollDoc of snapshot.docs){
+      await deleteCommunityQueryDocuments(pollDoc.ref.collection("votes"));
+    }
+    const batch=db.batch();
+    snapshot.docs.forEach(doc=>batch.delete(doc.ref));
+    await batch.commit();
+    removed+=snapshot.size;
+    if(snapshot.size<200)break;
+  }
+  return removed;
+}
+async function deleteCommunityGroup(groupId,button,progress){
+  const group=communityGroups.get(groupId),uid=auth.currentUser&&auth.currentUser.uid;
+  if(!group||!uid||group.ownerId!==uid){alert("Somente o dono da comunidade pode excluí-la.");return}
+  const expectedName=String(group.name||"").trim();
+  const typed=prompt("Esta ação é permanente. Para confirmar, digite exatamente o nome da comunidade:\n\n"+expectedName);
+  if(typed===null)return;
+  if(typed.trim()!==expectedName){alert("O nome digitado não corresponde. A comunidade não foi excluída.");return}
+  if(!confirm("Excluir permanentemente \""+expectedName+"\" e todo o conteúdo vinculado?"))return;
+  if(button)button.disabled=true;
+  const updateProgress=message=>{if(progress)progress.textContent=message};
+  try{
+    updateProgress("Preparando a exclusão...");
+    if(activeCommunityGroupId===groupId)openGeneral();
+    const groupRef=db.collection("groups").doc(groupId);
+    const channelSnapshot=await db.collection("groupChannels").where("groupId","==",groupId).get();
+    let index=0;
+    for(const channelDoc of channelSnapshot.docs){
+      index++;
+      const channelName=channelDoc.data().name||"sala";
+      updateProgress("Limpando sala "+index+" de "+channelSnapshot.size+": "+channelName+"...");
+      const roomId=channelDoc.id;
+      await deleteCommunityPollsForRoom(roomId);
+      await deleteCommunityQueryDocuments(channelDoc.ref.collection("messages"));
+      await deleteCommunityQueryDocuments(db.collection("pins").where("roomId","==",roomId));
+      await deleteCommunityQueryDocuments(db.collection("typing").where("roomId","==",roomId));
+      await deleteCommunityQueryDocuments(db.collection("readStates").where("roomId","==",roomId));
+      await deleteCommunityQueryDocuments(db.collection("notifications").where("roomId","==",roomId));
+    }
+    updateProgress("Removendo convites, cargos e participantes...");
+    await deleteCommunityQueryDocuments(db.collection("groupInvites").where("groupId","==",groupId));
+    await deleteCommunityQueryDocuments(groupRef.collection("roles"));
+    await deleteCommunityQueryDocuments(groupRef.collection("members"));
+    await deleteCommunityQueryDocuments(groupRef.collection("categories"));
+    updateProgress("Removendo as salas e finalizando...");
+    await deleteCommunityQueryDocuments(db.collection("groupChannels").where("groupId","==",groupId));
+    await groupRef.delete();
+    communityGroups.delete(groupId);
+    communityRoleDefinitions.delete(groupId);
+    communityMembers.delete(groupId);
+    Array.from(communityChannels.entries()).forEach(([id,channel])=>{if(channel.groupId===groupId)communityChannels.delete(id)});
+    if(activeCommunityGroupId===groupId){activeCommunityGroupId=null;activeCommunityChannelId=null;openGeneral()}
+    closeFeatureModal();renderCommunityNav();refreshUnreadListeners();
+    alert("A comunidade \""+expectedName+"\" foi excluída.");
+  }catch(error){
+    console.error("Falha ao excluir a comunidade:",error);
+    updateProgress("A exclusão parou por um erro. Confira as regras publicadas no Firebase e tente novamente.");
+    alert("Não foi possível concluir a exclusão. Parte dos dados pode já ter sido removida; publique as regras atualizadas do Firestore e tente novamente. Detalhes no console.");
+    if(button)button.disabled=false;
+  }
 }
 async function joinCommunityGroup(groupId,inviteCode){
   const ref=db.collection("groups").doc(groupId),uid=auth.currentUser.uid;
