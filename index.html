@@ -794,7 +794,7 @@ function listenCommunityGroups(){
   stopCommunityGroups=db.collection("groups").where("members","array-contains",uid).onSnapshot(snapshot=>{
     const next=new Set(snapshot.docs.map(doc=>doc.id));
     snapshot.docs.forEach(doc=>communityGroups.set(doc.id,{id:doc.id,...doc.data()}));
-    Array.from(communityGroups.keys()).forEach(id=>{if(!next.has(id))communityGroups.delete(id)});
+    Array.from(communityGroups.keys()).forEach(id=>{if(!next.has(id)){communityGroups.delete(id);communityCategories.delete(id);Array.from(communityChannels.entries()).forEach(([channelId,channel])=>{if(channel.groupId===id)communityChannels.delete(channelId)})}});
     Array.from(communityChannelStops.keys()).forEach(id=>{if(!next.has(id)){communityChannelStops.get(id)();communityChannelStops.delete(id)}});
     Array.from(communityCategoryStops.keys()).forEach(id=>{if(!next.has(id)){communityCategoryStops.get(id)();communityCategoryStops.delete(id)}});
     snapshot.docs.forEach(doc=>{
@@ -992,7 +992,7 @@ async function joinCommunityGroup(groupId,inviteCode){
     if(!snapshot.exists)throw new Error("Este grupo não existe mais.");
     data=snapshot.data();
   }
-  if(data&&(data.members||[]).includes(uid)){await loadCommunityGroupData(groupId);return}
+  if(data&&(data.members||[]).includes(uid)){await loadCommunityGroupData(groupId);const existingFirst=Array.from(communityChannels.values()).filter(ch=>ch.groupId===groupId).sort((a,b)=>(Number(a.position)||0)-(Number(b.position)||0))[0];if(existingFirst)openCommunityChannel(existingFirst.id);return}
   const updates={members:firebase.firestore.FieldValue.arrayUnion(uid),["roles."+uid]:"member"};
   if(inviteCode)updates.lastJoinCode=inviteCode;
   await ref.update(updates);
