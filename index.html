@@ -1845,9 +1845,14 @@ function showMessageMenu(ev,messageId,data){
   const pinned=activePins.some(p=>p.id===currentRoomKey+"_"+messageId);
   $("pinMessage").classList.toggle("hidden",!canPinInRoom(currentRoomKey)||pinned);
   $("unpinMessage").classList.toggle("hidden",!canPinInRoom(currentRoomKey)||!pinned);
-  const editableImage=!data.attachment||isImageMessageAttachment(data.attachment);
-  const editableContent=(typeof data.text==="string"&&!!data.text.trim())||isImageMessageAttachment(data.attachment);
-  $("editMessage").classList.toggle("hidden",!(data.uid===auth.currentUser.uid&&editableContent&&editableImage));
+  const isPollMessage=!!data.pollId;
+  const isEditableImage=isImageMessageAttachment(data.attachment);
+  const hasText=typeof data.text==="string"&&!!data.text.trim();
+  const canEdit=isPollMessage
+    ?hasText
+    :(!data.attachment&&hasText)||isEditableImage;
+  $("editMessage").textContent=isPollMessage?"Editar enquete":"Editar mensagem";
+  $("editMessage").classList.toggle("hidden",!(data.uid===auth.currentUser.uid&&canEdit));
   $("deleteMessage").classList.toggle("hidden",!canDeleteMessage(data));
   $("addPrivate").classList.toggle("hidden",!data.uid||data.uid===auth.currentUser.uid);
   const menu=$("messageMenu");
