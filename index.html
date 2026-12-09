@@ -1513,10 +1513,9 @@ async function leaveCommunityGroup(groupId){
   if(!confirm("Sair de "+(group.name||"este grupo")+"? Você poderá entrar novamente se o grupo for público ou receber outro convite."))return;
   try{
     if(activeCommunityGroupId===groupId)openGeneral();
-    await db.collection("groups").doc(groupId).update({
-      members:firebase.firestore.FieldValue.arrayRemove(uid),
-      ["roles."+uid]:firebase.firestore.FieldValue.delete()
-    });
+    const batch=db.batch(),groupRef=db.collection("groups").doc(groupId);
+    batch.update(groupRef,{members:firebase.firestore.FieldValue.arrayRemove(uid),["roles."+uid]:firebase.firestore.FieldValue.delete()});
+    batch.delete(groupRef.collection("members").doc(uid));await batch.commit();
   }catch(error){console.error("Não foi possível sair do grupo.",error);alert("Não foi possível sair. Confira se as regras atualizadas do Firestore foram publicadas.")}
 }
 async function joinCommunityGroup(groupId,inviteCode){
@@ -1533,12 +1532,17 @@ async function joinCommunityGroup(groupId,inviteCode){
     if(!snapshot.exists)throw new Error("Este grupo não existe mais.");
     data=snapshot.data();
   }
-  if(data&&(data.members||[]).includes(uid)){await loadCommunityGroupData(groupId);const existingFirst=Array.from(communityChannels.values()).filter(ch=>ch.groupId===groupId).sort((a,b)=>(Number(a.position)||0)-(Number(b.position)||0))[0];if(existingFirst)openCommunityChannel(existingFirst.id);return}
-  const updates={members:firebase.firestore.FieldValue.arrayUnion(uid),["roles."+uid]:"member"};
+  if(data&&(data.members||[]).includes(uid)){
+    await loadCommunityGroupData(groupId);
+    const firstExisting=Array.from(communityChannels.values()).filter(ch=>ch.groupId===groupId&&communityHasPermission(groupId,"viewChannels",ch.id)).sort((a,b)=>(Number(a.position)||0)-(Number(b.position)||0))[0];
+    if(firstExisting)openCommunityChannel(firstExisting.id);return;
+  }
+  const batch=db.batch(),updates={members:firebase.firestore.FieldValue.arrayUnion(uid),["roles."+uid]:"member"};
   if(inviteCode)updates.lastJoinCode=inviteCode;
-  await ref.update(updates);
-  await loadCommunityGroupData(groupId);
-  const first=Array.from(communityChannels.values()).filter(ch=>ch.groupId===groupId).sort((a,b)=>(Number(a.position)||0)-(Number(b.position)||0))[0];
+  batch.update(ref,updates);
+  batch.set(ref.collection("members").doc(uid),{uid,roleIds:[],permissions:{...COMMUNITY_DEFAULT_PERMISSIONS},createdAt:firebase.firestore.FieldValue.serverTimestamp(),updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+  await batch.commit();await loadCommunityGroupData(groupId);
+  const first=Array.from(communityChannels.values()).filter(ch=>ch.groupId===groupId&&communityHasPermission(groupId,"viewChannels",ch.id)).sort((a,b)=>(Number(a.position)||0)-(Number(b.position)||0))[0];
   if(first)openCommunityChannel(first.id);
 }
 async function acceptCommunityInvite(code,quiet){
@@ -3160,7 +3164,7 @@ function listenPins(){
     renderPinBar();
   },err=>{console.warn("Não foi possível carregar mensagens fixadas.",err);$("pinBar").classList.add("hidden")});
 }
-function canPinInRoom(roomKey){if(communityChannels.has(roomKey)){const channel=communityChannels.get(roomKey);return isCommunityModerator(channel.groupId)}return roomKey==="general"||roomKey==="mods"||roomKey==="smwcoopdx"?isModerator(auth.currentUser):!!auth.currentUser}
+function canPinInRoom(roomKey){if(communityChannels.has(roomKey)){const channel=communityChannels.get(roomKey);return communityHasPermission(channel.groupId,"pinMessages",roomKey)}return roomKey==="general"||roomKey==="mods"||roomKey==="smwcoopdx"?isModerator(auth.currentUser):!!auth.currentUser}
 function renderPinBar(){
   const bar=$("pinBar");bar.innerHTML="";
   if(!activePins.length){bar.classList.add("hidden");return}
@@ -3173,7 +3177,7 @@ function renderPinBar(){
   });
   if(activePins.length>5){const more=document.createElement("span");more.className="muted";more.textContent="+"+(activePins.length-5)+" fixadas";bar.appendChild(more)}
 }
-function canDeleteMessage(data){const channel=communityChannels.get(currentRoomKey);return !!auth.currentUser&&!!data&&(data.uid===auth.currentUser.uid||isModerator(auth.currentUser)||(channel&&isCommunityModerator(channel.groupId)))}
+function canDeleteMessage(data){const channel=communityChannels.get(currentRoomKey);return !!auth.currentUser&&!!data&&(data.uid===auth.currentUser.uid||isModerator(auth.currentUser)||(channel&&communityHasPermission(channel.groupId,"manageMessages",currentRoomKey)))}
 function showMessageMenu(ev,messageId,data){
   pendingPrivateUid=data.uid;menuTarget={id:messageId,data,roomKey:currentRoomKey};
   const pinned=activePins.some(p=>p.id===currentRoomKey+"_"+messageId);
