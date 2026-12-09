@@ -61,6 +61,10 @@ jobs:
             console.error('Regras do Firestore desatualizadas ou incompatíveis.');
             process.exit(1);
           }
+          if (pkg.version !== '2.0.2') {
+            console.error('O pacote do EXE precisa estar na versão 2.0.2.');
+            process.exit(1);
+          }
           if (!main.includes('Notification.isSupported()') || !main.includes('notice.show()') ||
               !preload.includes('contextBridge.exposeInMainWorld') ||
               !preload.includes('ipcRenderer.invoke') ||
@@ -84,8 +88,22 @@ jobs:
             console.error('Integração de mídia do Electron incompleta:', missingDesktopMedia.join(', '));
             process.exit(1);
           }
+          const desktopFullscreenChecks = [
+            'before-input-event',
+            'win.setFullScreen(!win.isFullScreen())',
+            'coopresenha:set-fullscreen',
+            'enter-full-screen',
+            'leave-full-screen'
+          ];
+          const missingFullscreen = desktopFullscreenChecks.filter(value => !main.includes(value));
+          if (missingFullscreen.length) {
+            console.error('Atalhos e controle de tela cheia do Electron incompletos:', missingFullscreen.join(', '));
+            process.exit(1);
+          }
           const screenBridgeChecks = [
-            'selectScreenSource: () => ipcRenderer.invoke("coopresenha:select-screen-source")'
+            'selectScreenSource: () => ipcRenderer.invoke("coopresenha:select-screen-source")',
+            'setFullscreen: enabled => ipcRenderer.invoke("coopresenha:set-fullscreen", Boolean(enabled))',
+            'onFullscreenChanged: callback => {'
           ];
           const missingScreenBridge = screenBridgeChecks.filter(value => !preload.includes(value));
           if (missingScreenBridge.length) {
