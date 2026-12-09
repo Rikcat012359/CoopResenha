@@ -2131,7 +2131,6 @@ function attachPollCard(messageElement,pollId){
     if(!pollData){const loading=document.createElement("p");loading.className="muted";loading.textContent="Carregando enquete...";card.appendChild(loading);return}
     const type=pollData.type,options=Array.isArray(pollData.options)?pollData.options:[],mine=votes.find(v=>v.uid===auth.currentUser.uid)||null;
     const hasVoted=!!mine,showResults=pollData.closed||(hasVoted&&!editingVote);
-    if(!hasVoted&&!editingVote)selected=[];
     const head=document.createElement("div");head.className="poll-head";
     const kind=document.createElement("span");kind.className="poll-kind";kind.textContent="ENQUETE · "+pollTypeLabel(type);
     head.appendChild(kind);
