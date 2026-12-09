@@ -330,19 +330,38 @@ service cloud.firestore {
       return existsAfter(groupPath) && userId in getAfter(groupPath).data.members;
     }
 
+    function validCommunityPermissionOverrideEntry(entry) {
+      return entry is map
+        && entry.keys().hasOnly(['allowRoles', 'denyRoles', 'allowUsers', 'denyUsers'])
+        && (!('allowRoles' in entry) || (entry.allowRoles is list && entry.allowRoles.size() <= 100 && entry.allowRoles.toSet().size() == entry.allowRoles.size()))
+        && (!('denyRoles' in entry) || (entry.denyRoles is list && entry.denyRoles.size() <= 100 && entry.denyRoles.toSet().size() == entry.denyRoles.size()))
+        && (!('allowUsers' in entry) || (entry.allowUsers is list && entry.allowUsers.size() <= 100 && entry.allowUsers.toSet().size() == entry.allowUsers.size()))
+        && (!('denyUsers' in entry) || (entry.denyUsers is list && entry.denyUsers.size() <= 100 && entry.denyUsers.toSet().size() == entry.denyUsers.size()));
+    }
+
     function validCommunityPermissionOverrides(overrides) {
       return overrides is map
         && overrides.keys().hasOnly(['viewChannels', 'sendMessages', 'readHistory', 'attachFiles', 'embedLinks', 'addReactions', 'createPolls', 'pinMessages', 'manageMessages', 'managePolls'])
-        && (!('viewChannels' in overrides) || overrides.viewChannels is map)
-        && (!('sendMessages' in overrides) || overrides.sendMessages is map)
-        && (!('readHistory' in overrides) || overrides.readHistory is map)
-        && (!('attachFiles' in overrides) || overrides.attachFiles is map)
-        && (!('embedLinks' in overrides) || overrides.embedLinks is map)
-        && (!('addReactions' in overrides) || overrides.addReactions is map)
-        && (!('createPolls' in overrides) || overrides.createPolls is map)
-        && (!('pinMessages' in overrides) || overrides.pinMessages is map)
-        && (!('manageMessages' in overrides) || overrides.manageMessages is map)
-        && (!('managePolls' in overrides) || overrides.managePolls is map);
+        && (!('viewChannels' in overrides) || validCommunityPermissionOverrideEntry(overrides.viewChannels))
+        && (!('sendMessages' in overrides) || validCommunityPermissionOverrideEntry(overrides.sendMessages))
+        && (!('readHistory' in overrides) || validCommunityPermissionOverrideEntry(overrides.readHistory))
+        && (!('attachFiles' in overrides) || validCommunityPermissionOverrideEntry(overrides.attachFiles))
+        && (!('embedLinks' in overrides) || validCommunityPermissionOverrideEntry(overrides.embedLinks))
+        && (!('addReactions' in overrides) || validCommunityPermissionOverrideEntry(overrides.addReactions))
+        && (!('createPolls' in overrides) || validCommunityPermissionOverrideEntry(overrides.createPolls))
+        && (!('pinMessages' in overrides) || validCommunityPermissionOverrideEntry(overrides.pinMessages))
+        && (!('manageMessages' in overrides) || validCommunityPermissionOverrideEntry(overrides.manageMessages))
+        && (!('managePolls' in overrides) || validCommunityPermissionOverrideEntry(overrides.managePolls));
+    }
+
+    function validAssignableCommunityRolePermissions(permissions) {
+      return validCommunityRolePermissions(permissions)
+        && permissions.get('manageRoles', false) == false
+        && permissions.get('manageGroup', false) == false
+        && permissions.get('manageChannels', false) == false
+        && permissions.get('manageCategories', false) == false
+        && permissions.get('manageMembers', false) == false
+        && permissions.get('createInvites', false) == false;
     }
 
     function validCommunityRolePermissions(permissions) {
