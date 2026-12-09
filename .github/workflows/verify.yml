@@ -106,6 +106,7 @@ jobs:
             'selectScreenSource==="function"',
             'chromeMediaSourceId:selected.sourceId',
             'navigator.mediaDevices.getUserMedia',
+            ".messages{flex:1;overflow:auto;padding:22px;display:flex;flex-direction:column;gap:14px;scroll-behavior:smooth}",
             'desktop.setFullscreen',
             'onFullscreenChanged',
             'await db.runTransaction(async transaction=>',
@@ -120,9 +121,6 @@ jobs:
             'deleteCommunityQueryDocuments(messagesRef)',
             'Digite LIMPAR para confirmar',
             '["manageMessages","managePolls","pinMessages"]',
-            '*::-webkit-scrollbar-thumb',
-            'scrollbar-color:var(--profile-theme-3a5942,#3a5942) transparent',
-            '.messages{flex:1;min-height:0;overflow:auto'
           ];
           const missing = required.filter(value => !html.includes(value));
           if (missing.length) {
