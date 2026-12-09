@@ -4036,12 +4036,28 @@ function voiceCallShowVideoTile(session,key,label,kind,stream,muted){
   entry.video.play().catch(()=>{});
   session.videoStageNode.classList.remove("hidden");
 }
-async function voiceCallReplaceVideoTrack(session,kind,track){
+async function voiceCallSetPeerVideoTrack(peer,kind,track){
   const property=kind==="camera"?"cameraTransceiver":"screenTransceiver";
-  for(const peer of session.peers.values()){
-    const transceiver=peer[property];
-    if(transceiver&&transceiver.sender)try{await transceiver.sender.replaceTrack(track||null)}catch(error){console.warn("Não foi possível atualizar a faixa de vídeo.",error)}
+  const transceiver=peer&&peer[property];
+  if(!transceiver||!transceiver.sender){
+    console.warn("Transceptor de vídeo ainda não está disponível para "+kind+".");
+    return false;
   }
+  try{
+    await transceiver.sender.replaceTrack(track||null);
+    return true;
+  }catch(error){
+    console.warn("Não foi possível atualizar a faixa de "+(kind==="camera"?"câmera":"tela")+" para "+(peer.remote&&peer.remote.displayName||"um participante")+".",error);
+    return false;
+  }
+}
+async function voiceCallReplaceVideoTrack(session,kind,track){
+  const failedPeers=[];
+  for(const [sessionId,peer] of session.peers.entries()){
+    const applied=await voiceCallSetPeerVideoTrack(peer,kind,track);
+    if(!applied)failedPeers.push(peer.remote&&peer.remote.displayName||sessionId);
+  }
+  return failedPeers;
 }
 async function voiceCallStopVideoSource(session,kind){
   if(!session)return;
@@ -4049,9 +4065,12 @@ async function voiceCallStopVideoSource(session,kind){
   if(!stream)return;
   session[property]=null;
   stream.getTracks().forEach(track=>{track.onended=null;try{track.stop()}catch(error){}});
-  await voiceCallReplaceVideoTrack(session,kind,null);
+  const failedPeers=await voiceCallReplaceVideoTrack(session,kind,null);
   voiceCallRemoveVideoTile(session,"self:"+kind);
-  if(activeVoiceCall===session)voiceCallUpdateMediaButtons();
+  if(activeVoiceCall===session){
+    voiceCallUpdateMediaButtons();
+    if(failedPeers.length)voiceCallSetStatus("A captura foi encerrada, mas não foi possível atualizar todos os participantes: "+failedPeers.join(", ")+".");
+  }
 }
 async function voiceCallToggleCamera(){
   const session=activeVoiceCall;if(!session||!session.permissionCanUseVideo)return;
@@ -4062,7 +4081,11 @@ async function voiceCallToggleCamera(){
     if(activeVoiceCall!==session){stream.getTracks().forEach(track=>track.stop());return}
     const track=stream.getVideoTracks()[0];if(!track)throw new Error("A câmera não forneceu uma faixa de vídeo.");
     session.cameraStream=stream;
-    await voiceCallReplaceVideoTrack(session,"camera",track);
+    const failedPeers=await voiceCallReplaceVideoTrack(session,"camera",track);
+    if(failedPeers.length){
+      await voiceCallStopVideoSource(session,"camera");
+      throw new Error("A câmera não pôde ser enviada para: "+failedPeers.join(", ")+".");
+    }
     voiceCallShowVideoTile(session,"self:camera","Você","camera",stream,true);
     track.onended=()=>{if(activeVoiceCall===session&&session.cameraStream===stream)voiceCallStopVideoSource(session,"camera")};
     voiceCallUpdateMediaButtons();voiceCallSetStatus("Câmera ligada · áudio continua funcionando.");
@@ -4077,7 +4100,11 @@ async function voiceCallToggleScreenShare(){
     if(activeVoiceCall!==session){stream.getTracks().forEach(track=>track.stop());return}
     const track=stream.getVideoTracks()[0];if(!track)throw new Error("Nenhuma imagem de tela foi disponibilizada.");
     session.screenStream=stream;
-    await voiceCallReplaceVideoTrack(session,"screen",track);
+    const failedPeers=await voiceCallReplaceVideoTrack(session,"screen",track);
+    if(failedPeers.length){
+      await voiceCallStopVideoSource(session,"screen");
+      throw new Error("A tela não pôde ser enviada para: "+failedPeers.join(", ")+".");
+    }
     voiceCallShowVideoTile(session,"self:screen","Você","screen",stream,true);
     track.onended=()=>{if(activeVoiceCall===session&&session.screenStream===stream)voiceCallStopVideoSource(session,"screen")};
     voiceCallUpdateMediaButtons();voiceCallSetStatus("Compartilhamento de tela ativo.");
@@ -4161,8 +4188,8 @@ async function voiceCallEnsurePeer(remote){
   else pc.addTransceiver("audio",{direction:"recvonly"});
   const cameraTrack=session.cameraStream&&session.cameraStream.getVideoTracks()[0];
   const screenTrack=session.screenStream&&session.screenStream.getVideoTracks()[0];
-  if(cameraTrack)await cameraTransceiver.sender.replaceTrack(cameraTrack);
-  if(screenTrack)await screenTransceiver.sender.replaceTrack(screenTrack);
+  if(cameraTrack)await voiceCallSetPeerVideoTrack(peer,"camera",cameraTrack);
+  if(screenTrack)await voiceCallSetPeerVideoTrack(peer,"screen",screenTrack);
   pc.onicecandidate=event=>{
     if(!event.candidate||!event.candidate.candidate||activeVoiceCall!==session)return;
     session.roomRef.collection("candidates").add({
