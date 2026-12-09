@@ -734,6 +734,7 @@ body.light .composer-actions-trigger::after{background:rgba(0,0,0,.045)}
     <div class="community-sidebar-footer">
       <button id="communityInviteBtn" class="secondary" type="button">Convidar</button>
       <button id="communityManageBtn" class="secondary" type="button">Configurar</button>
+      <button id="communityLeaveBtn" class="secondary" type="button">Sair</button>
     </div>
   </div>
 </aside><div class="chat-main"><header class="chathead">
@@ -959,6 +960,7 @@ function renderCommunityNav(){
   iconHost.style.background=communityAccent(group);
   const manage=$("communityManageBtn");manage.classList.toggle("hidden",!communityHasPermission(group.id,"manageGroup"));
   const invite=$("communityInviteBtn");invite.classList.toggle("hidden",!communityHasPermission(group.id,"createInvites"));
+  const leave=$("communityLeaveBtn");leave.classList.toggle("hidden",group.ownerId===auth.currentUser.uid);
   host.textContent="";
   const channels=Array.from(communityChannels.values()).filter(channel=>channel.groupId===group.id&&communityHasPermission(group.id,"viewChannels",channel.id))
     .sort((a,b)=>(Number(a.position)||0)-(Number(b.position)||0)||String(a.name).localeCompare(String(b.name),"pt-BR"));
@@ -1250,6 +1252,19 @@ async function saveCommunityRole(groupId,roleId,values,permissionGetter){
   await loadCommunityGroupData(groupId);
   await refreshCommunityMemberPermissions(groupId);
 }
+async function moveCommunityRole(groupId,roleId,direction){
+  if(!communityCanManageRoles(groupId))return;
+  const roles=(communityRoleDefinitions.get(groupId)||[]).slice().sort((a,b)=>(Number(b.position)||0)-(Number(a.position)||0));
+  const index=roles.findIndex(role=>role.id===roleId),other=roles[index+direction];
+  if(index<0||!other)return;
+  const current=roles[index],currentPosition=Number(current.position)||0,otherPosition=Number(other.position)||0;
+  try{
+    const batch=db.batch(),collection=db.collection("groups").doc(groupId).collection("roles");
+    batch.update(collection.doc(current.id),{position:otherPosition,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+    batch.update(collection.doc(other.id),{position:currentPosition,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+    await batch.commit();await loadCommunityGroupData(groupId);refreshRenderedCommunityMessageBadges(groupId);
+  }catch(error){console.error(error);alert("Não foi possível alterar a ordem dos cargos.")}
+}
 function openCommunityRoleManager(host,groupId){
   const section=document.createElement("section");section.className="community-manager-section";
   const title=document.createElement("h3");title.textContent="Cargos e permissões";section.appendChild(title);
@@ -1280,7 +1295,12 @@ function openCommunityRoleManager(host,groupId){
     const editPermissions=document.createElement("div");const getEditPermissions=buildCommunityPermissionControls(editPermissions,role.permissions||{});
     details.appendChild(editPermissions);
     const actions=document.createElement("div");actions.className="modal-actions";
-    actions.append(
+    const roleIndex=roles.findIndex(item=>item.id===role.id);
+    const moveUp=communityButton("↑",()=>moveCommunityRole(groupId,role.id,-1),true);
+    moveUp.title="Mover cargo para cima";moveUp.disabled=roleIndex===0;
+    const moveDown=communityButton("↓",()=>moveCommunityRole(groupId,role.id,1),true);
+    moveDown.title="Mover cargo para baixo";moveDown.disabled=roleIndex===roles.length-1;
+    actions.append(moveUp,moveDown,
       communityButton("Excluir cargo",async()=>{
         const assigned=await db.collection("groups").doc(groupId).collection("members").where("roleIds","array-contains",role.id).limit(1).get();
         if(!assigned.empty){alert("Remova este cargo de todos os participantes antes de excluí-lo.");return}
@@ -3944,7 +3964,7 @@ $("searchInput").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDef
 $("pinMessage").onclick=pinSelectedMessage;
 $("unpinMessage").onclick=unpinSelectedMessage;
 $("editMessage").onclick=editSelectedMessage;$("deleteMessage").onclick=deleteSelectedMessage;
-$("logout").onclick=async()=>{try{if(auth.currentUser)await db.collection("presence").doc(auth.currentUser.uid).delete()}catch(err){console.warn("Não foi possível atualizar a presença antes de sair.",err)}await stopTypingIndicator();await auth.signOut()};$("homeRailBtn").onclick=openGeneral;$("createCommunityBtn").onclick=()=>{communityIconDraft=null;communityIconRemoved=false;openCommunityManager(null)};$("exploreCommunitiesBtn").onclick=openExploreCommunities;$("communitySidebarHeader").onclick=()=>openCommunityManager(activeCommunityGroupId);$("communityManageBtn").onclick=()=>openCommunityManager(activeCommunityGroupId);$("communityInviteBtn").onclick=()=>openCommunityInviteDialog(activeCommunityGroupId);$("generalNav").onclick=openGeneral;$("modsNav").dataset.room="mods";$("smwcoopdxNav").dataset.room="smwcoopdx";$("modsNav").onclick=()=>openGroup("mods");$("smwcoopdxNav").onclick=()=>openGroup("smwcoopdx");$("addPrivate").onclick=()=>{const uid=pendingPrivateUid;$("messageMenu").classList.add("hidden");if(uid)startPrivateChat(uid).catch(err=>{console.error(err);alert("Não foi possível criar o chat privado. Verifique as regras do Firestore.")})};document.addEventListener("click",ev=>{if(!ev.target.closest("#messageMenu")&&!ev.target.closest(".msg"))$("messageMenu").classList.add("hidden")});
+$("logout").onclick=async()=>{try{if(auth.currentUser)await db.collection("presence").doc(auth.currentUser.uid).delete()}catch(err){console.warn("Não foi possível atualizar a presença antes de sair.",err)}await stopTypingIndicator();await auth.signOut()};$("homeRailBtn").onclick=openGeneral;$("createCommunityBtn").onclick=()=>{communityIconDraft=null;communityIconRemoved=false;openCommunityManager(null)};$("exploreCommunitiesBtn").onclick=openExploreCommunities;$("communitySidebarHeader").onclick=()=>openCommunityManager(activeCommunityGroupId);$("communityManageBtn").onclick=()=>openCommunityManager(activeCommunityGroupId);$("communityInviteBtn").onclick=()=>openCommunityInviteDialog(activeCommunityGroupId);$("communityLeaveBtn").onclick=()=>leaveCommunityGroup(activeCommunityGroupId);$("generalNav").onclick=openGeneral;$("modsNav").dataset.room="mods";$("smwcoopdxNav").dataset.room="smwcoopdx";$("modsNav").onclick=()=>openGroup("mods");$("smwcoopdxNav").onclick=()=>openGroup("smwcoopdx");$("addPrivate").onclick=()=>{const uid=pendingPrivateUid;$("messageMenu").classList.add("hidden");if(uid)startPrivateChat(uid).catch(err=>{console.error(err);alert("Não foi possível criar o chat privado. Verifique as regras do Firestore.")})};document.addEventListener("click",ev=>{if(!ev.target.closest("#messageMenu")&&!ev.target.closest(".msg"))$("messageMenu").classList.add("hidden")});
 })().catch(err=>{console.error(err);document.body.insertAdjacentHTML("afterbegin",'<p style="padding:16px;color:#ff9eaa">Não foi possível iniciar o CoopResenha. Verifique a conexão e recarregue a página.</p>')});
 </script>
 </body></html>
