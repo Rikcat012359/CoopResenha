@@ -715,28 +715,31 @@ service cloud.firestore {
 
       match /categories/{categoryId} {
         allow read: if isCommunityMember(groupId);
-        allow create: if isCommunityAdmin(groupId)
-          && request.resource.data.keys().hasOnly(['name', 'position', 'createdBy', 'createdAt'])
+        allow create: if communityHasPermission(groupId, 'manageCategories')
+          && request.resource.data.keys().hasOnly(['name', 'position', 'permissionOverrides', 'createdBy', 'createdAt'])
           && request.resource.data.keys().hasAll(['name', 'position', 'createdBy', 'createdAt'])
           && request.resource.data.name is string
           && request.resource.data.name.size() >= 1
           && request.resource.data.name.size() <= 32
           && request.resource.data.position is int
+          && (!('permissionOverrides' in request.resource.data) || validCommunityPermissionOverrides(request.resource.data.permissionOverrides))
           && request.resource.data.createdBy == request.auth.uid
           && request.resource.data.createdAt == request.time;
-        allow update: if isCommunityAdmin(groupId)
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'position'])
+        allow update: if communityHasPermission(groupId, 'manageCategories')
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'position', 'permissionOverrides', 'updatedAt'])
           && request.resource.data.name is string
           && request.resource.data.name.size() >= 1
-          && request.resource.data.name.size() <= 32;
-        allow delete: if isCommunityAdmin(groupId);
+          && request.resource.data.name.size() <= 32
+          && (!('permissionOverrides' in request.resource.data) || validCommunityPermissionOverrides(request.resource.data.permissionOverrides))
+          && (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt == request.time);
+        allow delete: if communityHasPermission(groupId, 'manageCategories');
       }
     }
 
     match /groupChannels/{channelId} {
       allow read: if isCommunityMember(resource.data.groupId);
-      allow create: if isCommunityAdmin(request.resource.data.groupId)
-        && request.resource.data.keys().hasOnly(['groupId', 'name', 'categoryId', 'position', 'createdBy', 'createdAt'])
+      allow create: if communityHasPermission(request.resource.data.groupId, 'manageChannels')
+        && request.resource.data.keys().hasOnly(['groupId', 'name', 'categoryId', 'position', 'permissionOverrides', 'createdBy', 'createdAt'])
         && request.resource.data.keys().hasAll(['groupId', 'name', 'categoryId', 'position', 'createdBy', 'createdAt'])
         && request.resource.data.name is string
         && request.resource.data.name.size() >= 1
@@ -744,29 +747,37 @@ service cloud.firestore {
         && request.resource.data.categoryId is string
         && request.resource.data.categoryId.size() <= 100
         && request.resource.data.position is int
+        && (!('permissionOverrides' in request.resource.data) || validCommunityPermissionOverrides(request.resource.data.permissionOverrides))
         && request.resource.data.createdBy == request.auth.uid
         && request.resource.data.createdAt == request.time;
-      allow update: if isCommunityAdmin(resource.data.groupId)
+      allow update: if communityHasPermission(resource.data.groupId, 'manageChannels')
         && request.resource.data.groupId == resource.data.groupId
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'categoryId', 'position'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'categoryId', 'position', 'permissionOverrides', 'updatedAt'])
         && request.resource.data.name is string
         && request.resource.data.name.size() >= 1
         && request.resource.data.name.size() <= 40
         && request.resource.data.categoryId is string
-        && request.resource.data.categoryId.size() <= 100;
-      allow delete: if isCommunityAdmin(resource.data.groupId);
+        && request.resource.data.categoryId.size() <= 100
+        && (!('permissionOverrides' in request.resource.data) || validCommunityPermissionOverrides(request.resource.data.permissionOverrides))
+        && (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt == request.time);
+      allow delete: if communityHasPermission(resource.data.groupId, 'manageChannels');
 
       match /messages/{messageId} {
-        allow read: if isGroupChannelMember(channelId);
+        allow read: if isGroupChannelMember(channelId)
+          && communityChannelPermission(channelId, 'viewChannels');
         allow create: if isGroupChannelMember(channelId)
+          && communityChannelPermission(channelId, 'sendMessages')
+          && (!('attachment' in request.resource.data) || communityChannelPermission(channelId, 'attachFiles'))
           && validChatMessage()
           && validPollReference(channelId, messageId);
         allow update: if isGroupChannelMember(channelId)
+          && communityChannelPermission(channelId, 'sendMessages')
           && resource.data.uid == request.auth.uid
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['attachment']) || communityChannelPermission(channelId, 'attachFiles'))
           && validEditedChatMessage();
         allow delete: if isGroupChannelMember(channelId)
           && (resource.data.uid == request.auth.uid
-            || isCommunityModerator(get(/databases/$(database)/documents/groupChannels/$(channelId)).data.groupId));
+            || communityChannelPermission(channelId, 'manageMessages'));
       }
     }
 
