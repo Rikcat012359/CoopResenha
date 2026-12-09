@@ -5,7 +5,7 @@ Chat em tempo real para a comunidade SM64CoopDX.
 ## Recursos
 - Cadastro e login com nome de usuário e senha.
 - Espaço principal **CoopResenha** com o canal de texto **#geral**.
-- Salas de voz **Geral** e **SM64CoopDX** em uma seção separada dos canais de texto; conexão de voz ainda em desenvolvimento.
+- Salas de voz **Geral** e **SM64CoopDX** com chamadas reais de áudio em tempo real.
 - Conversas privadas reunidas na mesma barra lateral, com foto de perfil, presença e contador de mensagens não lidas.
 
 - Navegação de comunidades inspirada no Discord: coluna lateral de servidores com ícones/imagens, cabeçalho da comunidade e lista direta de canais.
@@ -13,8 +13,8 @@ Chat em tempo real para a comunidade SM64CoopDX.
 - Canais de texto e chamadas de voz em listas separadas, sem categorias; cada sala tem configurações próprias de nome, ícone, descrição, cor e permissões.
 - A cor configurada em cada chat ou chamada também aparece no destaque visual da lista de salas.
 - Configurações do espaço CoopResenha para o canal #geral e as duas chamadas principais: moderadores podem alterar nome, ícone, descrição e limitar o acesso a usuários selecionados.
-- Salas de voz das comunidades têm permissões específicas de acesso, fala, vídeo e compartilhamento de tela preparadas para a futura integração de áudio.
-- As salas de voz possuem configurações e permissões próprias, mas a conexão de áudio ainda está em desenvolvimento.
+- Salas de voz das comunidades usam as permissões de acesso e fala configuradas nos cargos e nas configurações de cada canal.
+- Chamadas de voz com WebRTC: microfone, áudio dos participantes, lista de pessoas conectadas, silenciar e sair da sala. O limite inicial é de seis participantes por chamada.
 - Cargos personalizados com nome, cor, ordem e permissões. O dono pode atribuir vários cargos a uma mesma pessoa; até três cargos aparecem junto ao nome nas mensagens.
 - Cargos base de dono, administrador, moderador e membro; permissões para ver canais, enviar mensagens, anexar arquivos, incorporar links, criar enquetes, fixar e moderar mensagens, gerenciar canais/participantes e criar convites.
 - Participantes podem sair das comunidades; o dono permanece como proprietário.
@@ -31,6 +31,14 @@ Chat em tempo real para a comunidade SM64CoopDX.
 - `index.html`: interface, autenticação e lógica do chat.
 - `firestore.rules`: regras de acesso e validação dos dados.
 - `.github/workflows/verify.yml`: verificações automáticas do site.
+
+## Chamadas de voz
+
+As chamadas usam WebRTC com sinalização pelo Firestore e conexões de áudio entre os participantes. O microfone só é solicitado quando a pessoa entra em uma sala; também é possível entrar apenas para ouvir quando o cargo não permite falar.
+
+A implementação inicial usa servidores STUN públicos, sem um servidor TURN próprio. Por isso, a conexão funciona em muitas redes, mas redes com NAT/firewall restritivo podem impedir o áudio. Para aumentar a compatibilidade entre diferentes operadoras e redes, será necessário configurar um serviço TURN com credenciais próprias. Vídeo e compartilhamento de tela ainda não fazem parte desta primeira etapa.
+
+**Importante:** depois de atualizar firestore.rules, publique as regras no Console do Firebase antes de testar as chamadas. Sem essa publicação, o Firestore bloqueará a presença e a sinalização da chamada.
 
 ## Configuração do Firebase
 1. Em **Authentication > Sign-in method**, ative **Email/Password**.
