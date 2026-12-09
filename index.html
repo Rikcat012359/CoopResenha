@@ -1173,15 +1173,17 @@ async function createCommunityGroup(values){
   const colorMode=values.colorMode==="group"?"group":"individual",color=/^#[0-9a-f]{6}$/i.test(values.color)?values.color:"#5865f2",privacy=values.privacy==="private"?"private":"public";
   const groupRef=db.collection("groups").doc(),categoryRef=groupRef.collection("categories").doc(),channelRef=db.collection("groupChannels").doc(),inviteCode=communityInviteCode();
   const data={name,description,icon,colorMode,color,privacy,ownerId:auth.currentUser.uid,members:[auth.currentUser.uid],roles:{[auth.currentUser.uid]:"owner"},createdAt:firebase.firestore.FieldValue.serverTimestamp()};
+  if(values.iconData){data.iconData=values.iconData;data.iconType="image/jpeg"}
   await groupRef.set(data);
   const batch=db.batch();
-  batch.set(categoryRef,{name:"Geral",position:0,createdBy:auth.currentUser.uid,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
-  batch.set(channelRef,{groupId:groupRef.id,name:"geral",categoryId:categoryRef.id,position:0,createdBy:auth.currentUser.uid,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+  batch.set(categoryRef,{name:"Geral",position:0,permissionOverrides:{},createdBy:auth.currentUser.uid,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+  batch.set(channelRef,{groupId:groupRef.id,name:"geral",categoryId:categoryRef.id,position:0,permissionOverrides:{},createdBy:auth.currentUser.uid,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
   batch.set(db.collection("groupInvites").doc(inviteCode),{groupId:groupRef.id,createdBy:auth.currentUser.uid,createdAt:firebase.firestore.FieldValue.serverTimestamp(),active:true});
   await batch.commit();
   await loadCommunityGroupData(groupRef.id);
+  communityIconDraft=null;communityIconRemoved=false;
   closeFeatureModal();
-  if(communityChannels.has(channelRef.id))openCommunityChannel(channelRef.id);
+  if(communityChannels.has(channelRef.id)){activeCommunityGroupId=groupRef.id;openCommunityChannel(channelRef.id)}
 }
 function communityPermissionSnapshot(groupId,uid,roleIds,baseRole){
   const group=communityGroups.get(groupId),role=baseRole||communityRole(group,uid),permissions={...COMMUNITY_DEFAULT_PERMISSIONS};
@@ -1365,7 +1367,23 @@ function openCommunityManager(groupId){
   const intro=document.createElement("p");intro.className="muted";intro.style.fontSize="12px";intro.textContent=group?"Personalize a comunidade e organize seus canais, categorias, convites e participantes.":"Crie um espaço independente com seus próprios canais e participantes.";host.appendChild(intro);
   const name=communityField(host,"Nome do grupo",communityInput("text",group&&group.name||"",40));
   const description=communityField(host,"Descrição",communityInput("text",group&&group.description||"",180));
-  const icon=communityField(host,"Ícone (emoji)",communityInput("text",group&&group.icon||"🧩",4));
+  const icon=communityField(host,"Ícone de reserva (emoji)",communityInput("text",group&&group.icon||"🧩",4));
+  communityIconDraft=null;communityIconRemoved=false;
+  const iconArea=document.createElement("div");iconArea.className="community-icon-preview";
+  const iconPreview=document.createElement(group&&group.iconData?"img":"span");iconPreview.className=group&&group.iconData?"":"community-icon-fallback";
+  if(group&&group.iconData){iconPreview.src="data:"+(group.iconType||"image/jpeg")+";base64,"+group.iconData;iconPreview.alt="Ícone da comunidade"}else iconPreview.textContent=String(group&&group.icon||"🧩").slice(0,4);
+  iconArea.appendChild(iconPreview);
+  const iconControls=document.createElement("div");
+  const chooseIcon=communityButton("Escolher imagem",()=>$("communityIconInput").click(),true);
+  const removeIcon=communityButton("Remover imagem",()=>{communityIconDraft=null;communityIconRemoved=true;iconPreview.replaceWith(Object.assign(document.createElement("span"),{className:"community-icon-fallback",textContent:String(icon.value||"🧩").slice(0,4)}))},true);
+  const iconFile=document.createElement("input");iconFile.id="communityIconInput";iconFile.type="file";iconFile.accept="image/png,image/jpeg,image/webp";iconFile.className="hidden";
+  iconFile.addEventListener("change",async()=>{
+    const file=iconFile.files&&iconFile.files[0];if(!file)return;
+    try{communityIconDraft=await compressAvatar(file);communityIconRemoved=false;const image=document.createElement("img");image.alt="Prévia do ícone";image.src="data:image/jpeg;base64,"+communityIconDraft;iconPreview.replaceWith(image);image.className="community-icon-preview-image";iconPreview=image}
+    catch(error){alert(error.message||"Não foi possível usar esta imagem.")}
+    finally{iconFile.value=""}
+  });
+  iconControls.append(chooseIcon,removeIcon,iconFile);iconArea.appendChild(iconControls);host.appendChild(iconArea);
   const privacy=communityField(host,"Visibilidade",communitySelect([["Público · aparece em Explorar","public"],["Privado · somente por convite","private"]],group&&group.privacy||"public"));
   const colorMode=communityField(host,"Cor do grupo",communitySelect([["Cor escolhida para o grupo","group"],["Usar minha cor pessoal (individual)","individual"]],group&&group.colorMode||"group"));
   const color=communityField(host,"Cor personalizada",communityInput("color",group&&group.color||"#5865f2"));
@@ -1374,10 +1392,13 @@ function openCommunityManager(groupId){
   const status=document.createElement("p");status.className="hint";host.appendChild(status);
   const save=communityButton(group?"Salvar configurações":"Criar grupo",async()=>{
     save.disabled=true;status.textContent=group?"Salvando...":"Criando grupo...";
-    const values={name:name.value,description:description.value,icon:icon.value,privacy:privacy.value,colorMode:colorMode.value,color:color.value};
+    const values={name:name.value,description:description.value,icon:icon.value,iconData:communityIconDraft,privacy:privacy.value,colorMode:colorMode.value,color:color.value};
     try{
       if(!group){await createCommunityGroup(values);return}
-      await db.collection("groups").doc(groupId).update({name:values.name.trim().slice(0,40),description:values.description.trim().slice(0,180),icon:values.icon.trim().slice(0,4)||"🧩",privacy:values.privacy==="private"?"private":"public",colorMode:values.colorMode==="group"?"group":"individual",color:/^#[0-9a-f]{6}$/i.test(values.color)?values.color:"#5865f2",updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+      const update={name:values.name.trim().slice(0,40),description:values.description.trim().slice(0,180),icon:values.icon.trim().slice(0,4)||"🧩",privacy:values.privacy==="private"?"private":"public",colorMode:values.colorMode==="group"?"group":"individual",color:/^#[0-9a-f]{6}$/i.test(values.color)?values.color:"#5865f2",updatedAt:firebase.firestore.FieldValue.serverTimestamp()};
+      if(communityIconDraft){update.iconData=communityIconDraft;update.iconType="image/jpeg"}else if(communityIconRemoved){update.iconData=firebase.firestore.FieldValue.delete();update.iconType=firebase.firestore.FieldValue.delete()}
+      await db.collection("groups").doc(groupId).update(update);
+      communityIconDraft=null;communityIconRemoved=false;
       status.textContent="Configurações salvas.";await loadCommunityGroupData(groupId);applyCommunityAccent();renderCommunityNav();
     }catch(error){console.error(error);status.textContent="Não foi possível salvar. Confira se as novas regras do Firestore foram publicadas."}
     finally{save.disabled=false}
@@ -1441,6 +1462,7 @@ function openCommunityManager(groupId){
     row.appendChild(remove);channelsSection.appendChild(row);
   });
   host.appendChild(channelsSection);
+  if(communityCanManageRoles(groupId))openCommunityRoleManager(host,groupId);
   const membersSection=document.createElement("section");membersSection.className="community-manager-section";
   const membersTitle=document.createElement("h3");membersTitle.textContent="Participantes · "+(group.members||[]).length;membersSection.appendChild(membersTitle);
   (group.members||[]).forEach(uid=>{
@@ -1448,12 +1470,38 @@ function openCommunityManager(groupId){
     const label=document.createElement("span");label.className="community-member-name";const p=profileCache.get(uid)||{};label.textContent=displayName(uid,p.username||"Jogador")+(uid===group.ownerId?" · dono":"");
     row.appendChild(label);
     if(uid!==group.ownerId){
-      const currentRole=communityRole(group,uid);
-      if(communityRole(group,auth.currentUser.uid)==="owner"){
+      const member=communityMemberRecord(groupId,uid)||{roleIds:[]},assigned=new Set(member.roleIds||[]),canAssign=communityCanManageRoles(groupId);
+      if(communityIsOwner(groupId)){
         const roleOptions=[["Membro","member"],["Moderador","moderator"],["Administrador","admin"]];
-        const select=communitySelect(roleOptions,currentRole);select.addEventListener("change",()=>{const roles={...(group.roles||{}),[uid]:select.value};db.collection("groups").doc(groupId).update({roles}).catch(()=>alert("Não foi possível alterar o cargo."))});row.appendChild(select);
-      }else{const role=document.createElement("span");role.className="muted";role.style.fontSize="11px";role.textContent=currentRole==="moderator"?"Moderador":"Membro";row.appendChild(role)}
-      row.appendChild(communityButton("Remover",async()=>{if(!confirm("Remover "+displayName(uid,p.username)+" do grupo?"))return;const members=(group.members||[]).filter(item=>item!==uid),roles={...(group.roles||{})};delete roles[uid];await db.collection("groups").doc(groupId).update({members,roles}).catch(()=>alert("Não foi possível remover o participante."))},true));
+        const select=communitySelect(roleOptions,communityRole(group,uid));select.title="Cargo base";
+        select.addEventListener("change",()=>saveCommunityMemberAssignments(groupId,uid,Array.from(assigned),select.value).catch(error=>{console.error(error);alert("Não foi possível atualizar os cargos.")}));
+        row.appendChild(select);
+      }else{
+        const base=document.createElement("span");base.className="muted";base.style.fontSize="10px";base.textContent=communityRole(group,uid);row.appendChild(base);
+      }
+      const chips=document.createElement("div");chips.className="community-role-chips";
+      (communityRoleDefinitions.get(groupId)||[]).forEach(role=>{
+        const label=document.createElement("label");label.className="community-role-chip";
+        const check=document.createElement("input");check.type="checkbox";check.checked=assigned.has(role.id);check.disabled=!canAssign;
+        check.addEventListener("change",()=>{
+          const next=new Set(assigned);if(check.checked)next.add(role.id);else next.delete(role.id);
+          saveCommunityMemberAssignments(groupId,uid,Array.from(next)).catch(error=>{console.error(error);alert(error.message||"Não foi possível atribuir o cargo.");check.checked=!check.checked});
+        });
+        const swatch=document.createElement("span");swatch.className="community-role-swatch";swatch.style.background=role.color||"#8b7cff";
+        const text=document.createElement("span");text.textContent=role.name;
+        label.append(check,swatch,text);chips.appendChild(label);
+      });
+      row.appendChild(chips);
+      if(communityHasPermission(groupId,"manageMembers")){
+        row.appendChild(communityButton("Remover",async()=>{
+          if(!confirm("Remover "+displayName(uid,p.username)+" do grupo?"))return;
+          try{
+            const batch=db.batch(),groupRef=db.collection("groups").doc(groupId);
+            batch.update(groupRef,{members:firebase.firestore.FieldValue.arrayRemove(uid),["roles."+uid]:firebase.firestore.FieldValue.delete()});
+            batch.delete(groupRef.collection("members").doc(uid));await batch.commit();
+          }catch(error){console.error(error);alert("Não foi possível remover o participante.")}
+        },true));
+      }
     }else{const owner=document.createElement("span");owner.className="muted";owner.style.fontSize="11px";owner.textContent="Dono";row.appendChild(owner)}
     membersSection.appendChild(row);
   });
