@@ -6,9 +6,12 @@ Chat em tempo real para a comunidade SM64CoopDX.
 - Cadastro e login com nome de usuário e senha.
 - Sala geral e salas oficiais **Mods** e **SMWCoopDX**.
 
-- Comunidades personalizáveis: criação de grupos públicos ou privados, ícone, descrição e cor própria ou cor individual.
-- Categorias recolhíveis e canais de texto com convites por link.
-- Cargos de dono, administrador, moderador e membro; administração de participantes e saída voluntária do grupo.
+- Navegação de comunidades inspirada no Discord: coluna lateral de servidores com ícones/imagens, cabeçalho da comunidade e lista de categorias/canais.
+- Comunidades públicas ou privadas, com descrição, ícone enviado pelo criador, cor própria ou cor individual e convites por link.
+- Categorias recolhíveis e canais de texto; permissões independentes por categoria e canal.
+- Cargos personalizados com nome, cor, ordem e permissões. O dono pode atribuir vários cargos a uma mesma pessoa; até três cargos aparecem junto ao nome nas mensagens.
+- Cargos base de dono, administrador, moderador e membro; permissões para ver canais, enviar mensagens, anexar arquivos, incorporar links, criar enquetes, fixar e moderar mensagens, gerenciar canais/categorias/participantes e criar convites.
+- Participantes podem sair das comunidades; o dono permanece como proprietário.
 - Conversas privadas entre dois usuários.
 - Envio de mensagens e anexos de até 500 KB.
 - Perfis com apelido, descrição e foto.
