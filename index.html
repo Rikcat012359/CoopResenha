@@ -4370,8 +4370,10 @@ async function startVoiceCall(roomId,roomName,description,permissionCanSpeak,per
   session.heartbeatTimer=setInterval(()=>{
     if(activeVoiceCall!==session)return;
     const heartbeatAt=firebase.firestore.FieldValue.serverTimestamp();
-    participantRef.update({heartbeatAt}).catch(error=>console.warn("Falha ao renovar a presença na chamada.",error));
-    if(session.slotRef)session.slotRef.update({heartbeatAt}).catch(error=>console.warn("Falha ao renovar a vaga da chamada.",error));
+    const heartbeatBatch=db.batch();
+    heartbeatBatch.update(participantRef,{heartbeatAt});
+    if(session.slotRef)heartbeatBatch.update(session.slotRef,{heartbeatAt});
+    heartbeatBatch.commit().catch(error=>console.warn("Falha ao renovar presença e vaga na chamada.",error));
   },VOICE_CALL_HEARTBEAT_MS);
   voiceCallSetStatus(session.permissionCanSpeak?"Microfone ativo · aguardando outras pessoas...":"Você entrou como ouvinte; seu cargo não permite falar.");
   voiceCallRenderRoster();
