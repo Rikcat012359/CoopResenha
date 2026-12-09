@@ -4190,7 +4190,7 @@ async function voiceCallToggleCamera(){
   if(session.cameraStream){await voiceCallStopVideoSource(session,"camera");return}
   try{
     if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error("Este navegador não oferece acesso à câmera. Abra o CoopResenha em HTTPS e use um navegador compatível.");
-    const stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{width:{ideal:1280},height:{ideal:720},frameRate:{ideal:24,max:30}}});
+    const stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{width:{ideal:1280,max:1280},height:{ideal:720,max:720},frameRate:{ideal:20,max:24}}});
     if(activeVoiceCall!==session){stream.getTracks().forEach(track=>track.stop());return}
     const track=stream.getVideoTracks()[0];if(!track)throw new Error("A câmera não forneceu uma faixa de vídeo.");
     session.cameraStream=stream;
@@ -4209,7 +4209,7 @@ async function voiceCallToggleScreenShare(){
   if(session.screenStream){await voiceCallStopVideoSource(session,"screen");return}
   try{
     if(!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia)throw new Error("Este ambiente não oferece compartilhamento de tela. Use o CoopResenha em HTTPS em um navegador compatível.");
-    const stream=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:30}},audio:false});
+    const stream=await navigator.mediaDevices.getDisplayMedia({video:{width:{ideal:1280,max:1920},height:{ideal:720,max:1080},frameRate:{ideal:15,max:24}},audio:false});
     if(activeVoiceCall!==session){stream.getTracks().forEach(track=>track.stop());return}
     const track=stream.getVideoTracks()[0];if(!track)throw new Error("Nenhuma imagem de tela foi disponibilizada.");
     session.screenStream=stream;
