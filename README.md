@@ -11,6 +11,7 @@ Chat em tempo real para a comunidade SM64CoopDX.
 - Navegação de comunidades inspirada no Discord: coluna lateral de servidores com ícones/imagens, cabeçalho da comunidade e lista direta de canais.
 - Comunidades públicas ou privadas, com descrição, ícone enviado pelo criador, cor própria ou cor individual e convites por link.
 - Canais de texto e chamadas de voz em listas separadas, sem categorias; cada sala tem configurações próprias de nome, ícone, descrição, cor e permissões.
+- A cor configurada em cada chat ou chamada também aparece no destaque visual da lista de salas.
 - Configurações do espaço CoopResenha para o canal #geral e as duas chamadas principais: moderadores podem alterar nome, ícone, descrição e limitar o acesso a usuários selecionados.
 - Salas de voz das comunidades têm permissões específicas de acesso, fala, vídeo e compartilhamento de tela preparadas para a futura integração de áudio.
 - As salas de voz possuem configurações e permissões próprias, mas a conexão de áudio ainda está em desenvolvimento.
