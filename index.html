@@ -859,6 +859,23 @@ body.light .nav-item.active,body.light .nav-item:hover{
 .community-channel-toolbar-label{color:var(--profile-theme-8ba08d,#8b91a0);font-size:9px;font-weight:850;letter-spacing:.11em}
 .community-channel-add{width:25px;height:25px;flex:none;padding:0;background:transparent;color:var(--navigation-accent,#8b7cff);font-size:19px;line-height:1}
 .community-channel-add:hover{background:var(--navigation-active-bg,var(--profile-theme-234b38,#29234b));color:var(--navigation-accent,#8b7cff)}
+
+.home-room-row{display:flex;align-items:center;gap:4px;width:100%;margin:2px 0}
+.home-room-row>.nav-item{min-width:0;flex:1;margin:0}
+.home-room-settings,.community-channel-settings{display:grid;place-items:center;flex:none;width:29px;height:29px;min-width:29px;padding:0;border-radius:8px;background:transparent;color:var(--profile-theme-8ba08d,#8b91a0);font-size:13px}
+.home-room-settings:hover,.community-channel-settings:hover{background:var(--navigation-active-bg,var(--profile-theme-234b38,#29234b));color:var(--navigation-accent,#8b7cff)}
+.community-channel-row{display:flex;align-items:center;gap:4px;margin:2px 0}
+.community-channel-row>.community-channel-link,.community-channel-row>.community-voice-link{min-width:0;flex:1}
+.community-voice-link{display:flex;align-items:center;gap:8px;width:100%;margin:2px 0;padding:8px 9px;border-radius:7px;background:transparent;color:var(--profile-theme-cbdccb,#cbdccb);font-size:12px;text-align:left;font-weight:650}
+.community-voice-link:hover,.community-voice-link.active{background:var(--navigation-active-bg,var(--community-active-bg,#234b38));color:var(--navigation-accent,var(--profile-theme-fff,#fff));box-shadow:inset 3px 0 0 var(--navigation-accent,#8b7cff)}
+.community-voice-icon{display:grid;place-items:center;flex:none;width:19px;font-size:14px}
+.community-inner-divider{margin:10px 7px 8px}
+.community-manager-room-row{align-items:center}
+.community-manager-room-label{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+.base-room-access-list{display:grid;gap:5px;max-height:230px;overflow:auto;margin:3px 0 10px;padding:8px;border:1px solid var(--profile-theme-35463a,#35463a);border-radius:10px}
+.base-room-user-option{display:flex;align-items:center;gap:8px;padding:5px 2px;font-size:12px}
+.base-room-user-option input{width:16px;height:16px;flex:none}
+@media(max-width:640px){.home-room-row{display:inline-flex;width:auto;max-width:100%;margin:0 5px 4px 0}.home-room-row>.nav-item{width:auto;max-width:100%;flex:none}.home-room-settings{width:27px;height:27px;min-width:27px}.community-voice-link{display:inline-flex;width:auto;max-width:100%;padding:7px 9px}.community-channel-row{display:inline-flex;max-width:100%;margin:1px 3px 2px 0}}
 </style>
 </head>
 <body>
@@ -880,15 +897,11 @@ body.light .nav-item.active,body.light .nav-item:hover{
     <div class="side-section primary-server-section">
       <div class="side-title">CoopResenha</div>
       <div class="nav-section-label">CANAIS DE TEXTO</div>
-      <button id="generalNav" class="nav-item active" type="button"><span class="text-channel-hash">#</span><span>geral</span></button>
+      <div class="home-room-row"><button id="generalNav" class="nav-item active" type="button"><span id="generalNavIcon" class="text-channel-hash">#</span><span id="generalNavName">geral</span></button><button id="generalSettingsBtn" class="home-room-settings hidden" type="button" title="Configurar #geral" aria-label="Configurar #geral">⚙</button></div>
       <div class="sidebar-section-divider" role="separator" aria-label="Separação entre chats e chamadas"></div>
       <div class="nav-section-label voice-section-label">CHAMADAS DE VOZ</div>
-      <button id="callRoomOneNav" class="nav-item voice-channel-link" type="button" title="Geral">
-        <span class="voice-channel-icon" aria-hidden="true">🎧</span><span>Geral</span>
-      </button>
-      <button id="callRoomTwoNav" class="nav-item voice-channel-link" type="button" title="SM64CoopDX">
-        <span class="voice-channel-icon" aria-hidden="true">🎧</span><span>SM64CoopDX</span>
-      </button>
+      <div class="home-room-row"><button id="callRoomOneNav" class="nav-item voice-channel-link" type="button" title="Geral"><span id="callRoomOneIcon" class="voice-channel-icon" aria-hidden="true">🎧</span><span id="callRoomOneName">Geral</span></button><button id="callRoomOneSettings" class="home-room-settings hidden" type="button" title="Configurar chamada Geral" aria-label="Configurar chamada Geral">⚙</button></div>
+      <div class="home-room-row"><button id="callRoomTwoNav" class="nav-item voice-channel-link" type="button" title="SM64CoopDX"><span id="callRoomTwoIcon" class="voice-channel-icon" aria-hidden="true">🎧</span><span id="callRoomTwoName">SM64CoopDX</span></button><button id="callRoomTwoSettings" class="home-room-settings hidden" type="button" title="Configurar chamada SM64CoopDX" aria-label="Configurar chamada SM64CoopDX">⚙</button></div>
     </div>
   </div>
   <div id="communitySidebar" class="hidden">
@@ -992,19 +1005,15 @@ let currentRoomKey="general",currentMessagesCollection=null,profileCache=new Map
 let userSettings={theme:"dark",soundEnabled:false,desktopNotificationsEnabled:false,batterySaverEnabled:false};
 let unreadCounts=new Map(),unreadReadAt=new Map(),unreadStops=new Map(),unreadStarting=new Map(),unreadDesiredRoomIds=new Set(),unreadRefreshGeneration=0,stopBanWatch=null,featureModalRoot=null,featureModalContent=null,messageAudio=null,batteryRealtimePaused=false;
 let stopCommunityGroups=null,communityChannelStops=new Map(),communityRoleStops=new Map(),communityMemberStops=new Map(),communityGroups=new Map(),communityChannels=new Map(),communityRoleDefinitions=new Map(),communityMembers=new Map(),activeCommunityGroupId=null,activeCommunityChannelId=null,communityIconDraft=null,communityIconPreviewUrl=null,communityIconRemoved=false;
+let stopBaseRoomSettings=null,baseRoomSettings=defaultBaseRoomSettings();
 
 const COMMUNITY_PERMISSION_GROUPS=[
-  {title:"Básico",items:[
-    ["viewChannels","Ver canais"],["sendMessages","Enviar mensagens"],["attachFiles","Anexar arquivos"],["embedLinks","Incorporar links"],["createPolls","Criar enquetes"],["viewMembers","Ver participantes"]
-  ]},
-  {title:"Comunicação",items:[
-    ["manageMessages","Gerenciar mensagens"],["pinMessages","Fixar mensagens"],["managePolls","Gerenciar enquetes"]
-  ]},
-  {title:"Administração",items:[
-    ["manageChannels","Gerenciar canais"],["manageMembers","Gerenciar participantes"],["createInvites","Criar convites"],["manageGroup","Gerenciar comunidade"]
-  ]}
+  {title:"Canais de texto",items:[["viewChannels","Ver canal"],["sendMessages","Enviar mensagens"],["readHistory","Ler histórico"],["attachFiles","Anexar arquivos"],["embedLinks","Pré-visualizar links"],["addReactions","Adicionar reações"],["createPolls","Criar enquetes"]]},
+  {title:"Chamadas de voz",items:[["connectToVoice","Entrar na chamada"],["speak","Falar"],["useVideo","Usar vídeo"],["shareScreen","Compartilhar tela"]]},
+  {title:"Moderação",items:[["manageMessages","Gerenciar mensagens"],["pinMessages","Fixar mensagens"],["managePolls","Gerenciar enquetes"]]},
+  {title:"Administração",items:[["manageChannels","Gerenciar chats e chamadas"],["manageMembers","Gerenciar participantes"],["createInvites","Criar convites"],["manageGroup","Gerenciar comunidade"]]}
 ];
-const COMMUNITY_DEFAULT_PERMISSIONS={viewChannels:true,sendMessages:true,readHistory:true,attachFiles:true,embedLinks:true,addReactions:true,createPolls:true,viewMembers:true};
+const COMMUNITY_DEFAULT_PERMISSIONS={viewChannels:true,sendMessages:true,readHistory:true,attachFiles:true,embedLinks:true,addReactions:true,createPolls:true,viewMembers:true,connectToVoice:true,speak:true,useVideo:true,shareScreen:true};
 const COMMUNITY_ALL_PERMISSIONS=Object.fromEntries(COMMUNITY_PERMISSION_GROUPS.flatMap(group=>group.items.map(([key])=>[key,true])));
 function communityRole(group,uid){
   const id=uid||auth.currentUser&&auth.currentUser.uid;
@@ -1121,58 +1130,59 @@ function renderCommunityNav(){
   home.classList.toggle("hidden",showingCommunity);community.classList.toggle("hidden",!showingCommunity);
   $("homeRailBtn").classList.toggle("active",!showingCommunity);
   if(!showingCommunity){renderCommunityRail();renderUnreadBadges();return}
-  $("communitySidebarName").textContent=group.name||"Comunidade";
-  $("communitySidebarDescription").textContent=group.description||"";
+  $("communitySidebarName").textContent=group.name||"Comunidade";$("communitySidebarDescription").textContent=group.description||"";
   const iconHost=$("communitySidebarIcon");iconHost.textContent="";
   if(group.iconData){const image=document.createElement("img");image.alt="";image.src="data:"+(group.iconType||"image/jpeg")+";base64,"+group.iconData;iconHost.appendChild(image)}
   else iconHost.textContent=String(group.icon||"🧩").slice(0,4);
   iconHost.style.background=communityAccent(group);
+  const canManageChannels=communityHasPermission(group.id,"manageChannels");
   $("communityManageBtn").classList.toggle("hidden",!communityHasPermission(group.id,"manageGroup"));
   $("communityInviteBtn").classList.toggle("hidden",!communityHasPermission(group.id,"createInvites"));
   $("communityLeaveBtn").classList.toggle("hidden",group.ownerId===auth.currentUser.uid);
   host.textContent="";
-  const channels=Array.from(communityChannels.values()).filter(channel=>channel.groupId===group.id&&communityHasPermission(group.id,"viewChannels",channel.id))
-    .sort((a,b)=>(Number(a.position)||0)-(Number(b.position)||0)||String(a.name).localeCompare(String(b.name),"pt-BR"));
-  const canManageChannels=communityHasPermission(group.id,"manageChannels");
-  if(canManageChannels){
+  const rooms=Array.from(communityChannels.values()).filter(channel=>channel.groupId===group.id&&communityHasPermission(group.id,"viewChannels",channel.id)).sort((a,b)=>(Number(a.position)||0)-(Number(b.position)||0)||String(a.name).localeCompare(String(b.name),"pt-BR"));
+  const textChannels=rooms.filter(channel=>channel.type!=="voice"),voiceChannels=rooms.filter(channel=>channel.type==="voice");
+  const appendSection=(title,items,type)=>{
     const toolbar=document.createElement("div");toolbar.className="community-channel-toolbar";
-    const label=document.createElement("span");label.className="community-channel-toolbar-label";label.textContent="CANAIS";
-    const add=document.createElement("button");add.type="button";add.className="community-channel-add";add.textContent="＋";add.title="Criar canal";add.setAttribute("aria-label","Criar canal");
-    add.addEventListener("click",()=>createCommunityChannel(group.id));toolbar.append(label,add);host.appendChild(toolbar);
-  }
-  channels.forEach(channel=>{
-    const row=document.createElement("div");row.className="community-channel-row";
-    const button=document.createElement("button");button.type="button";button.className="community-channel-link"+(activeCommunityChannelId===channel.id?" active":"");button.dataset.room=channel.id;
-    const hash=document.createElement("span");hash.className="community-channel-hash";hash.textContent="#";
-    const label=document.createElement("span");label.className="community-channel-name";label.textContent=channel.name||"canal";
-    button.append(hash,label);button.addEventListener("click",()=>openCommunityChannel(channel.id));row.appendChild(button);
-    if(canManageChannels){const settings=document.createElement("button");settings.type="button";settings.className="community-channel-settings";settings.textContent="⚙";settings.title="Permissões do canal";settings.addEventListener("click",()=>openCommunityPermissionEditor(group.id,channel.id));row.appendChild(settings)}
-    host.appendChild(row);
-  });
-  if(!channels.length){const empty=document.createElement("p");empty.className="muted community-empty";empty.textContent=canManageChannels?"Este grupo ainda não tem canais. Use ＋ para criar o primeiro.":"Você não tem acesso aos canais deste grupo.";host.appendChild(empty)}
+    const label=document.createElement("span");label.className="community-channel-toolbar-label";label.textContent=title;toolbar.appendChild(label);
+    if(canManageChannels){const add=document.createElement("button");add.type="button";add.className="community-channel-add";add.textContent="＋";add.title=type==="voice"?"Criar chamada":"Criar canal de texto";add.setAttribute("aria-label",add.title);add.addEventListener("click",()=>createCommunityChannel(group.id,type));toolbar.appendChild(add)}
+    host.appendChild(toolbar);
+    items.forEach(channel=>{
+      const row=document.createElement("div");row.className="community-channel-row";
+      const button=document.createElement("button");button.type="button";button.className=(type==="voice"?"community-voice-link":"community-channel-link")+(activeCommunityChannelId===channel.id?" active":"");button.dataset.room=channel.id;
+      const symbol=document.createElement("span");symbol.className=type==="voice"?"community-voice-icon":"community-channel-hash";symbol.textContent=channel.icon||(type==="voice"?"🎧":"#");
+      const label=document.createElement("span");label.className="community-channel-name";label.textContent=channel.name||(type==="voice"?"Chamada":"canal");
+      button.append(symbol,label);button.addEventListener("click",()=>type==="voice"?openCommunityVoiceRoom(channel.id):openCommunityChannel(channel.id));row.appendChild(button);
+      if(canManageChannels){const settings=document.createElement("button");settings.type="button";settings.className="community-channel-settings";settings.textContent="⚙";settings.title="Configurações de "+(type==="voice"?"chamada":"canal");settings.addEventListener("click",()=>openCommunityRoomSettings(group.id,channel.id));row.appendChild(settings)}
+      host.appendChild(row);
+    });
+  };
+  appendSection("CANAIS DE TEXTO",textChannels,"text");
+  host.appendChild(Object.assign(document.createElement("div"),{className:"sidebar-section-divider community-inner-divider"}));
+  appendSection("CHAMADAS DE VOZ",voiceChannels,"voice");
+  if(!rooms.length){const empty=document.createElement("p");empty.className="muted community-empty";empty.textContent=canManageChannels?"Este grupo ainda não tem salas. Use ＋ para criar um canal ou uma chamada.":"Você não tem acesso às salas deste grupo.";host.appendChild(empty)}
   renderCommunityRail();renderUnreadBadges();
 }
 function selectCommunityServer(groupId){
   const group=communityGroups.get(groupId);if(!group)return;
   activeCommunityGroupId=groupId;
-  const channels=Array.from(communityChannels.values()).filter(channel=>channel.groupId===groupId&&communityHasPermission(groupId,"viewChannels",channel.id))
-    .sort((a,b)=>(Number(a.position)||0)-(Number(b.position)||0));
-  renderCommunityNav();
-  if(channels.length){openCommunityChannel(channels[0].id);return}
+  const channels=Array.from(communityChannels.values()).filter(channel=>channel.groupId===groupId&&channel.type!=="voice"&&communityHasPermission(groupId,"viewChannels",channel.id)).sort((a,b)=>(Number(a.position)||0)-(Number(b.position)||0));
+  const voice=Array.from(communityChannels.values()).filter(channel=>channel.groupId===groupId&&channel.type==="voice"&&communityHasPermission(groupId,"viewChannels",channel.id)).sort((a,b)=>(Number(a.position)||0)-(Number(b.position)||0));
+  renderCommunityNav();if(channels.length){openCommunityChannel(channels[0].id);return}if(voice.length){openCommunityVoiceRoom(voice[0].id);return}
   $("roomTitle").textContent=group.name||"Comunidade";
   $("roomSubtitle").textContent="Comunidade · nenhum canal disponível";
   if(communityHasPermission(groupId,"manageChannels"))openCommunityManager(groupId);
   else $("messages").textContent="Este grupo ainda não tem canais disponíveis.";
 }
-async function createCommunityChannel(groupId){
+async function createCommunityChannel(groupId,type){
   if(!communityHasPermission(groupId,"manageChannels"))return;
-  const raw=prompt("Nome do novo canal:");if(raw===null)return;
-  const name=communitySlug(raw);if(!name){alert("Digite um nome válido para o canal.");return}
+  const voice=type==="voice",raw=prompt(voice?"Nome da nova chamada:":"Nome do novo canal de texto:");if(raw===null)return;
+  const name=communitySlug(raw);if(!name){alert("Digite um nome válido para a sala.");return}
   try{
     const list=Array.from(communityChannels.values()).filter(channel=>channel.groupId===groupId),ref=db.collection("groupChannels").doc();
-    const data={groupId,name,position:list.length,permissionOverrides:{},createdBy:auth.currentUser.uid,createdAt:firebase.firestore.FieldValue.serverTimestamp()};
-    await ref.set(data);communityChannels.set(ref.id,{id:ref.id,...data});renderCommunityNav();openCommunityChannel(ref.id);
-  }catch(error){console.error(error);alert("Não foi possível criar o canal. Confira as regras atualizadas do Firestore.")}
+    const data={groupId,name,type:voice?"voice":"text",icon:voice?"🎧":"#",description:"",color:"#8b7cff",position:list.length,permissionOverrides:{},createdBy:auth.currentUser.uid,createdAt:firebase.firestore.FieldValue.serverTimestamp()};
+    await ref.set(data);communityChannels.set(ref.id,{id:ref.id,...data});renderCommunityNav();if(voice)openCommunityVoiceRoom(ref.id);else openCommunityChannel(ref.id);
+  }catch(error){console.error(error);alert("Não foi possível criar a sala. Confira as novas regras do Firestore.")}
 }
 function stopCommunityListeners(){
   if(stopCommunityGroups){stopCommunityGroups();stopCommunityGroups=null}
@@ -1251,6 +1261,7 @@ function applyCommunityComposerPermissions(channelId){
 }
 function openCommunityChannel(channelId){
   const channel=communityChannels.get(channelId),group=channel&&communityGroups.get(channel.groupId);
+  if(channel&&channel.type==="voice"){openCommunityVoiceRoom(channelId);return}
   if(!channel||!group||!(group.members||[]).includes(auth.currentUser&&auth.currentUser.uid)||!communityHasPermission(group.id,"viewChannels",channelId)){
     alert("Este canal não está disponível para sua conta.");return;
   }
@@ -1262,6 +1273,12 @@ function openCommunityChannel(channelId){
   applyCommunityComposerPermissions(channelId);
   applyCommunityAccent();renderCommunityNav();
   listenToMessages(getRoomMessagesCollection(channelId));listenPins();listenTyping();markRoomRead(channelId);updateHeaderStatus();
+}
+function openCommunityVoiceRoom(channelId){
+  const channel=communityChannels.get(channelId),group=channel&&communityGroups.get(channel.groupId);
+  if(!channel||!group||channel.type!=="voice"||!communityHasPermission(group.id,"viewChannels",channelId)||!communityHasPermission(group.id,"connectToVoice",channelId)){alert("Você não tem permissão para acessar esta chamada.");return}
+  activeCommunityGroupId=group.id;activeCommunityChannelId=channelId;renderCommunityNav();applyCommunityAccent();
+  showVoiceCallComingSoon(channel.name||"Chamada",channel.description||"");
 }
 function communityField(host,title,control){
   const wrap=document.createElement("div");wrap.className="field";
@@ -1282,12 +1299,13 @@ async function createCommunityGroup(values){
   const name=values.name.trim().slice(0,40),description=values.description.trim().slice(0,180),icon=values.icon.trim().slice(0,4)||"🧩";
   if(name.length<2){alert("O nome do grupo precisa ter pelo menos 2 caracteres.");return}
   const colorMode=values.colorMode==="group"?"group":"individual",color=/^#[0-9a-f]{6}$/i.test(values.color)?values.color:"#5865f2",privacy=values.privacy==="private"?"private":"public";
-  const groupRef=db.collection("groups").doc(),channelRef=db.collection("groupChannels").doc(),inviteCode=communityInviteCode();
+  const groupRef=db.collection("groups").doc(),channelRef=db.collection("groupChannels").doc(),voiceRef=db.collection("groupChannels").doc(),inviteCode=communityInviteCode();
   const data={name,description,icon,colorMode,color,privacy,ownerId:auth.currentUser.uid,members:[auth.currentUser.uid],roles:{[auth.currentUser.uid]:"owner"},createdAt:firebase.firestore.FieldValue.serverTimestamp()};
   if(values.iconData){data.iconData=values.iconData;data.iconType="image/jpeg"}
   await groupRef.set(data);
   const batch=db.batch();
-  batch.set(channelRef,{groupId:groupRef.id,name:"geral",position:0,permissionOverrides:{},createdBy:auth.currentUser.uid,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+  batch.set(channelRef,{groupId:groupRef.id,name:"geral",type:"text",icon:"#",description:"Canal geral da comunidade.",color:"#8b7cff",position:0,permissionOverrides:{},createdBy:auth.currentUser.uid,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+  batch.set(voiceRef,{groupId:groupRef.id,name:"Geral",type:"voice",icon:"🎧",description:"Sala de voz da comunidade.",color:"#8b7cff",position:1,permissionOverrides:{},createdBy:auth.currentUser.uid,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
   batch.set(db.collection("groupInvites").doc(inviteCode),{groupId:groupRef.id,createdBy:auth.currentUser.uid,createdAt:firebase.firestore.FieldValue.serverTimestamp(),active:true});
   await batch.commit();
   await loadCommunityGroupData(groupRef.id);
@@ -1423,27 +1441,55 @@ function openCommunityRoleManager(host,groupId){
   });
   host.appendChild(section);
 }
-const COMMUNITY_CHANNEL_PERMISSIONS=[
-  ["viewChannels","Ver canal"],["sendMessages","Enviar mensagens"],["attachFiles","Anexar arquivos"],["embedLinks","Incorporar links"],["createPolls","Criar enquetes"],["pinMessages","Fixar mensagens"],["manageMessages","Gerenciar mensagens"],["managePolls","Gerenciar enquetes"]
+const COMMUNITY_TEXT_CHANNEL_PERMISSIONS=[
+  ["viewChannels","Ver canal"],["sendMessages","Enviar mensagens"],["readHistory","Ler histórico"],["attachFiles","Anexar arquivos"],["embedLinks","Pré-visualizar links"],["addReactions","Adicionar reações"],["createPolls","Criar enquetes"],["pinMessages","Fixar mensagens"],["manageMessages","Gerenciar mensagens"],["managePolls","Gerenciar enquetes"]
 ];
+const COMMUNITY_VOICE_CHANNEL_PERMISSIONS=[
+  ["viewChannels","Ver sala"],["connectToVoice","Entrar na chamada"],["speak","Falar"],["useVideo","Usar vídeo"],["shareScreen","Compartilhar tela"]
+];
+function openCommunityRoomSettings(groupId,channelId){
+  const group=communityGroups.get(groupId),channel=communityChannels.get(channelId);
+  if(!group||!channel||!communityHasPermission(groupId,"manageChannels")){alert("Você não tem permissão para configurar esta sala.");return}
+  const voice=channel.type==="voice";
+  openFeatureModal("Configurações · "+(channel.name||(voice?"chamada":"canal")));
+  const host=featureModalContent;const intro=document.createElement("p");intro.className="muted";intro.style.fontSize="12px";
+  intro.textContent=voice?"Personalize a sala de voz e configure quem pode vê-la, entrar e falar. A conexão de áudio ainda está em desenvolvimento.":"Personalize o canal de texto e escolha quem pode ver, escrever, anexar e usar os recursos.";
+  host.appendChild(intro);
+  const name=communityField(host,"Nome",communityInput("text",channel.name||"",40));
+  const icon=communityField(host,"Ícone (emoji ou símbolo)",communityInput("text",channel.icon||(voice?"🎧":"#"),8));
+  const description=communityField(host,"Descrição / tópico",communityInput("text",channel.description||"",180));
+  const color=communityField(host,"Cor de destaque",communityInput("color",/^#[0-9a-f]{6}$/i.test(channel.color||"")?channel.color:"#8b7cff"));
+  const status=document.createElement("p");status.className="hint";host.appendChild(status);
+  const actions=document.createElement("div");actions.className="modal-actions";
+  const permissions=communityButton("Configurar permissões",()=>openCommunityPermissionEditor(groupId,channelId),true);
+  const save=communityButton("Salvar alterações",async()=>{
+    const nextName=communitySlug(name.value);if(!nextName){status.textContent="Digite um nome válido.";return}
+    save.disabled=true;status.textContent="Salvando...";
+    try{
+      const update={name:nextName,type:voice?"voice":"text",icon:icon.value.trim().slice(0,8)||(voice?"🎧":"#"),description:description.value.trim().slice(0,180),color:/^#[0-9a-f]{6}$/i.test(color.value)?color.value:"#8b7cff",updatedAt:firebase.firestore.FieldValue.serverTimestamp()};
+      await db.collection("groupChannels").doc(channelId).update(update);Object.assign(channel,update);renderCommunityNav();closeFeatureModal();
+    }catch(error){console.error(error);status.textContent="Não foi possível salvar. Confira se as novas regras do Firestore foram publicadas."}
+    finally{save.disabled=false}
+  });
+  actions.append(permissions,save);host.appendChild(actions);
+}
 function openCommunityPermissionEditor(groupId,documentId){
-  const group=communityGroups.get(groupId),targetChannel=communityChannels.get(documentId);
-  if(!group||!targetChannel||!communityHasPermission(groupId,"manageChannels")){alert("Você não tem permissão para editar este canal.");return}
-  openFeatureModal("Permissões do canal · "+(targetChannel.name||"canal"));
-  const host=featureModalContent;
+  const group=communityGroups.get(groupId),channel=communityChannels.get(documentId);
+  if(!group||!channel||!communityHasPermission(groupId,"manageChannels")){alert("Você não tem permissão para editar esta sala.");return}
+  const voice=channel.type==="voice",permissions=voice?COMMUNITY_VOICE_CHANNEL_PERMISSIONS:COMMUNITY_TEXT_CHANNEL_PERMISSIONS;
+  openFeatureModal("Permissões · "+(channel.name||"sala"));const host=featureModalContent;
   const intro=document.createElement("p");intro.className="muted";intro.style.fontSize="11px";
-  intro.textContent="Defina permissões que substituem as permissões gerais do cargo. Herdado mantém o comportamento normal; permitir ou negar vale apenas neste canal.";host.appendChild(intro);
+  intro.textContent=voice?"Defina quem pode ver e acessar esta sala. As permissões de áudio ficam salvas para quando a conexão de voz for ativada.":"Defina quem pode ver, escrever e usar os recursos deste canal.";host.appendChild(intro);
   const targets=[["@everyone","Todos os membros"],["builtin:member","Membros"],["builtin:moderator","Moderadores"],["builtin:admin","Administradores"],...(communityRoleDefinitions.get(groupId)||[]).map(role=>[role.id,role.name])];
   const targetSelect=communitySelect(targets,targets[0][0]);communityField(host,"Aplicar permissões a",targetSelect);
   const permissionHost=document.createElement("div");host.appendChild(permissionHost);const states=new Map();
   function renderStates(){
     permissionHost.textContent="";const targetId=targetSelect.value;
-    COMMUNITY_CHANNEL_PERMISSIONS.forEach(([key,label])=>{
-      const override=targetChannel.permissionOverrides&&targetChannel.permissionOverrides[key]||{};
+    permissions.forEach(([key,label])=>{
+      const override=channel.permissionOverrides&&channel.permissionOverrides[key]||{};
       const allow=Array.isArray(override.allowRoles)?override.allowRoles:[],deny=Array.isArray(override.denyRoles)?override.denyRoles:[];
       const initial=allow.includes(targetId)?"allow":deny.includes(targetId)?"deny":"inherit";
-      const row=document.createElement("div");row.className="community-permission-row";
-      const name=document.createElement("span");name.textContent=label;
+      const row=document.createElement("div");row.className="community-permission-row";const name=document.createElement("span");name.textContent=label;
       const state=communitySelect([["Herdar","inherit"],["Permitir","allow"],["Negar","deny"]],states.has(key)?states.get(key):initial);
       state.className="community-permission-select";state.addEventListener("change",()=>states.set(key,state.value));
       row.append(name,state);permissionHost.appendChild(row);states.set(key,state.value);
@@ -1453,14 +1499,15 @@ function openCommunityPermissionEditor(groupId,documentId){
   const save=communityButton("Salvar permissões",async()=>{
     save.disabled=true;
     try{
-      const overrides={...(targetChannel.permissionOverrides||{})};
-      COMMUNITY_CHANNEL_PERMISSIONS.forEach(([key])=>{
+      const overrides={...(channel.permissionOverrides||{})};
+      permissions.forEach(([key])=>{
         const entry={...(overrides[key]||{})},allow=new Set(Array.isArray(entry.allowRoles)?entry.allowRoles:[]),deny=new Set(Array.isArray(entry.denyRoles)?entry.denyRoles:[]);
         allow.delete(targetSelect.value);deny.delete(targetSelect.value);
         const value=states.get(key);if(value==="allow")allow.add(targetSelect.value);else if(value==="deny")deny.add(targetSelect.value);
         entry.allowRoles=Array.from(allow);entry.denyRoles=Array.from(deny);overrides[key]=entry;
       });
-      await db.collection("groupChannels").doc(documentId).update({permissionOverrides:overrides,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});closeFeatureModal();
+      await db.collection("groupChannels").doc(documentId).update({permissionOverrides:overrides,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+      channel.permissionOverrides=overrides;closeFeatureModal();renderCommunityNav();
     }catch(error){console.error(error);alert("Não foi possível salvar as permissões. Confira as regras atualizadas do Firestore.")}
     finally{save.disabled=false}
   });
@@ -1602,31 +1649,29 @@ function openCommunityManager(groupId){
   host.appendChild(inviteSection);
   }
   if(communityHasPermission(groupId,"manageChannels")){
-  const channelsSection=document.createElement("section");channelsSection.className="community-manager-section";
-  const channelsTitle=document.createElement("h3");channelsTitle.textContent="Canais de texto";channelsSection.appendChild(channelsTitle);
-  const channelName=communityInput("text","",32);channelName.placeholder="Nome do canal";
-  const channelRow=document.createElement("div");channelRow.className="community-manager-row";channelRow.append(channelName,communityButton("＋",async()=>{
-    const value=communitySlug(channelName.value);if(value.length<1){alert("Digite um nome válido para o canal.");return}
-    try{const list=Array.from(communityChannels.values()).filter(ch=>ch.groupId===groupId);const ref=db.collection("groupChannels").doc();await ref.set({groupId,name:value,position:list.length,permissionOverrides:{},createdBy:auth.currentUser.uid,createdAt:firebase.firestore.FieldValue.serverTimestamp()});channelName.value="";await loadCommunityGroupData(groupId);renderCommunityNav()}
-    catch(error){console.error(error);alert("Não foi possível criar o canal. Confira as regras do Firestore.")}
-  }));
-  channelsSection.appendChild(channelRow);
-  Array.from(communityChannels.values()).filter(ch=>ch.groupId===groupId).sort((a,b)=>(Number(a.position)||0)-(Number(b.position)||0)).forEach(channel=>{
-    const row=document.createElement("div");row.className="community-manager-row";
-    const input=communityInput("text",channel.name,32);
-    row.append(input,communityButton("Salvar",()=>db.collection("groupChannels").doc(channel.id).update({name:communitySlug(input.value)}).catch(()=>alert("Não foi possível atualizar o canal.")),true));
-    const remove=communityButton("×",async()=>{
-      const messages=await db.collection("groupChannels").doc(channel.id).collection("messages").limit(1).get();
-      if(!messages.empty){alert("Este canal já tem mensagens. Por segurança, só é possível excluir canais vazios.");return}
-      const remaining=Array.from(communityChannels.values()).filter(ch=>ch.groupId===groupId&&ch.id!==channel.id);
-      if(!remaining.length){alert("Um grupo precisa manter pelo menos um canal.");return}
-      if(!confirm("Excluir o canal #"+channel.name+"?"))return;
-      await db.collection("groupChannels").doc(channel.id).delete().catch(()=>alert("Não foi possível excluir o canal."));
-      if(activeCommunityChannelId===channel.id)openCommunityChannel(remaining[0].id);
-    },true);
-    row.appendChild(remove);channelsSection.appendChild(row);
-  });
-  host.appendChild(channelsSection);
+    const roomsSection=document.createElement("section");roomsSection.className="community-manager-section";
+    const roomsTitle=document.createElement("h3");roomsTitle.textContent="Chats e chamadas";roomsSection.appendChild(roomsTitle);
+    const createRow=document.createElement("div");createRow.className="community-manager-row";
+    createRow.append(communityButton("＋ Canal de texto",()=>createCommunityChannel(groupId,"text"),true),communityButton("＋ Chamada de voz",()=>createCommunityChannel(groupId,"voice"),true));
+    roomsSection.appendChild(createRow);
+    Array.from(communityChannels.values()).filter(room=>room.groupId===groupId).sort((a,b)=>(Number(a.position)||0)-(Number(b.position)||0)).forEach(room=>{
+      const row=document.createElement("div");row.className="community-manager-row community-manager-room-row";
+      const label=document.createElement("span");label.className="community-manager-room-label";label.textContent=(room.icon||(room.type==="voice"?"🎧":"#"))+" "+(room.name||"Sala");
+      row.append(label,communityButton("Configurar",()=>openCommunityRoomSettings(groupId,room.id),true));
+      const remove=communityButton("×",async()=>{
+        if(room.type!=="voice"){
+          const messages=await db.collection("groupChannels").doc(room.id).collection("messages").limit(1).get();
+          if(!messages.empty){alert("Este canal já tem mensagens. Por segurança, só é possível excluir canais vazios.");return}
+          const remaining=Array.from(communityChannels.values()).filter(ch=>ch.groupId===groupId&&ch.id!==room.id&&ch.type!=="voice");
+          if(!remaining.length){alert("Um grupo precisa manter pelo menos um canal de texto.");return}
+        }
+        if(!confirm("Excluir "+(room.type==="voice"?"a chamada ":"o canal #")+(room.name||"Sala")+"?"))return;
+        try{await db.collection("groupChannels").doc(room.id).delete();if(activeCommunityChannelId===room.id)selectCommunityServer(groupId)}
+        catch(error){console.error(error);alert("Não foi possível excluir esta sala.")}
+      },true);
+      row.appendChild(remove);roomsSection.appendChild(row);
+    });
+    host.appendChild(roomsSection);
   }
   if(communityCanManageRoles(groupId))openCommunityRoleManager(host,groupId);
   if(communityHasPermission(groupId,"viewMembers")||communityHasPermission(groupId,"manageMembers")){
@@ -2807,7 +2852,7 @@ async function refreshUnreadListeners(){
   const uid=auth.currentUser?.uid;
   if(!uid)return;
   const generation=unreadRefreshGeneration;
-  const rooms=[{id:"general",ref:db.collection("messages")}].concat(Array.from(communityChannels.values()).filter(channel=>communityHasPermission(channel.groupId,"viewChannels",channel.id)).map(channel=>({id:channel.id,ref:getRoomMessagesCollection(channel.id)})),privateListRows.map(row=>({id:row.id,ref:db.collection("conversations").doc(row.id).collection("messages")})));
+  const rooms=(baseRoomHasAccess("general")?[{id:"general",ref:db.collection("messages")}]:[]).concat(Array.from(communityChannels.values()).filter(channel=>channel.type!=="voice"&&communityHasPermission(channel.groupId,"viewChannels",channel.id)).map(channel=>({id:channel.id,ref:getRoomMessagesCollection(channel.id)})),privateListRows.map(row=>({id:row.id,ref:db.collection("conversations").doc(row.id).collection("messages")})));
   const desiredIds=new Set(rooms.map(room=>room.id));
   unreadDesiredRoomIds=desiredIds;
   unreadStops.forEach((stop,id)=>{
@@ -3609,17 +3654,81 @@ function resetCommunityComposerPermissions(){
 function showHomeCommunitySidebar(){
   activeCommunityGroupId=null;activeCommunityChannelId=null;renderCommunityNav();applyCommunityAccent();
 }
-function showVoiceCallComingSoon(callName){
+function defaultBaseRoomSettings(){
+  return {general:{name:"geral",icon:"#",description:"Chat principal do CoopResenha.",allowedUserIds:[]},voiceGeneral:{name:"Geral",icon:"🎧",description:"Sala de voz Geral.",allowedUserIds:[]},voiceSm64:{name:"SM64CoopDX",icon:"🎧",description:"Sala de voz SM64CoopDX.",allowedUserIds:[]}};
+}
+function normalizeBaseRoomSettings(data){
+  const defaults=defaultBaseRoomSettings(),source=data&&data.rooms&&typeof data.rooms==="object"?data.rooms:{};
+  Object.keys(defaults).forEach(key=>{const room=source[key]&&typeof source[key]==="object"?source[key]:{};defaults[key]={name:String(room.name||defaults[key].name).slice(0,40),icon:String(room.icon||defaults[key].icon).slice(0,8),description:String(room.description!==undefined?room.description:defaults[key].description).slice(0,180),allowedUserIds:Array.isArray(room.allowedUserIds)?room.allowedUserIds.slice(0,100):[]}});
+  return defaults;
+}
+function baseRoomHasAccess(roomKey){
+  const room=baseRoomSettings[roomKey]||defaultBaseRoomSettings()[roomKey],uid=auth.currentUser&&auth.currentUser.uid;
+  return !!uid&&(isModerator(auth.currentUser)||!room.allowedUserIds.length||room.allowedUserIds.includes(uid));
+}
+function renderBaseRoomNav(){
+  const general=baseRoomSettings.general,voiceGeneral=baseRoomSettings.voiceGeneral,voiceSm64=baseRoomSettings.voiceSm64;
+  $("generalNavIcon").textContent=general.icon||"#";$("generalNavName").textContent=general.name||"geral";
+  $("callRoomOneIcon").textContent=voiceGeneral.icon||"🎧";$("callRoomOneName").textContent=voiceGeneral.name||"Geral";
+  $("callRoomTwoIcon").textContent=voiceSm64.icon||"🎧";$("callRoomTwoName").textContent=voiceSm64.name||"SM64CoopDX";
+  [["generalNav","generalSettingsBtn","general"],["callRoomOneNav","callRoomOneSettings","voiceGeneral"],["callRoomTwoNav","callRoomTwoSettings","voiceSm64"]].forEach(([n,settings,k])=>{$(n).classList.toggle("hidden",!baseRoomHasAccess(k));$(settings).classList.toggle("hidden",!isModerator(auth.currentUser));$(n).title=baseRoomSettings[k].name});
+  if(currentRoomKey==="general"&&!activeConversationId&&!activeCommunityChannelId){$("roomTitle").textContent=(general.icon||"#")+" "+(general.name||"geral");$("roomSubtitle").textContent=general.description||"CoopResenha · sala de conversa"}
+}
+async function loadBaseRoomSettings(){
+  try{const snap=await db.collection("appSettings").doc("rooms").get();baseRoomSettings=normalizeBaseRoomSettings(snap.exists?snap.data():null)}
+  catch(error){console.warn("Configurações de salas indisponíveis; publique as novas regras do Firestore para habilitá-las.",error);baseRoomSettings=defaultBaseRoomSettings()}
+  renderBaseRoomNav();
+}
+function listenBaseRoomSettings(){
+  if(stopBaseRoomSettings){stopBaseRoomSettings();stopBaseRoomSettings=null}
+  stopBaseRoomSettings=db.collection("appSettings").doc("rooms").onSnapshot(snap=>{baseRoomSettings=normalizeBaseRoomSettings(snap.exists?snap.data():null);renderBaseRoomNav();if(currentRoomKey==="general"&&!baseRoomHasAccess("general"))openGeneral();refreshUnreadListeners()},error=>console.warn("Não foi possível acompanhar as configurações das salas.",error));
+}
+function openBaseRoomSettings(roomKey){
+  if(!isModerator(auth.currentUser)){alert("Somente moderadores podem configurar as salas do CoopResenha.");return}
+  const current=baseRoomSettings[roomKey];if(!current)return;
+  const labels={general:"canal de texto",voiceGeneral:"chamada Geral",voiceSm64:"chamada SM64CoopDX"};
+  openFeatureModal("Configurações · "+labels[roomKey]);const host=featureModalContent;
+  const intro=document.createElement("p");intro.className="muted";intro.style.fontSize="12px";intro.textContent="Altere nome, ícone, descrição e quem pode acessar esta sala.";host.appendChild(intro);
+  const name=communityField(host,"Nome",communityInput("text",current.name,40));
+  const icon=communityField(host,"Ícone (emoji ou símbolo)",communityInput("text",current.icon,8));
+  const description=communityField(host,"Descrição / tópico",communityInput("text",current.description,180));
+  const access=communityField(host,"Quem pode acessar",communitySelect([["Todos os usuários ativos","all"],["Somente usuários selecionados","selected"]],current.allowedUserIds.length?"selected":"all"));
+  const userHost=document.createElement("div");userHost.className="base-room-access-list";host.appendChild(userHost);const selected=new Set(current.allowedUserIds||[]);
+  function renderUserChoices(){
+    userHost.textContent="";
+    if(access.value!=="selected"){const note=document.createElement("p");note.className="hint";note.textContent="A sala ficará disponível para todas as contas ativas.";userHost.appendChild(note);return}
+    const profiles=Array.from(profileCache.entries()).sort((a,b)=>displayName(a[0],a[1].username).localeCompare(displayName(b[0],b[1].username),"pt-BR"));
+    if(!profiles.length){const note=document.createElement("p");note.className="hint";note.textContent="A lista de usuários ainda está carregando.";userHost.appendChild(note);return}
+    profiles.forEach(([uid,profile])=>{const row=document.createElement("label");row.className="base-room-user-option";const checkbox=document.createElement("input");checkbox.type="checkbox";checkbox.checked=selected.has(uid);checkbox.disabled=uid===auth.currentUser.uid;checkbox.addEventListener("change",()=>{if(checkbox.checked){if(selected.size>=100){checkbox.checked=false;alert("O limite é de 100 usuários por sala.");return}selected.add(uid)}else selected.delete(uid)});const label=document.createElement("span");label.textContent=displayName(uid,profile.username||"Jogador")+(uid===auth.currentUser.uid?" · você":"");row.append(checkbox,label);userHost.appendChild(row)});
+  }
+  access.addEventListener("change",renderUserChoices);renderUserChoices();
+  const hint=document.createElement("p");hint.className="hint";host.appendChild(hint);
+  const save=communityButton("Salvar configurações",async()=>{
+    const nextName=name.value.trim().slice(0,40);if(!nextName){hint.textContent="O nome não pode ficar vazio.";return}
+    if(access.value==="selected"&&!selected.size){hint.textContent="Selecione ao menos uma pessoa ou escolha Todos os usuários ativos.";return}
+    save.disabled=true;hint.textContent="Salvando...";
+    try{const next=normalizeBaseRoomSettings({rooms:baseRoomSettings});next[roomKey]={name:nextName,icon:icon.value.trim().slice(0,8)||current.icon,description:description.value.trim().slice(0,180),allowedUserIds:access.value==="selected"?Array.from(selected):[]};await db.collection("appSettings").doc("rooms").set({rooms:next,updatedBy:auth.currentUser.uid,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});baseRoomSettings=next;renderBaseRoomNav();closeFeatureModal();if(roomKey==="general"&&currentRoomKey==="general")openGeneral()}
+    catch(error){console.error(error);hint.textContent="Não foi possível salvar. Publique as novas regras do Firestore e tente novamente."}
+    finally{save.disabled=false}
+  });
+  host.appendChild(save);
+}
+function openBaseVoiceRoom(roomKey){
+  if(!baseRoomHasAccess(roomKey)){alert("Você não tem permissão para acessar esta chamada.");return}
+  const room=baseRoomSettings[roomKey];showVoiceCallComingSoon(room.name,room.description);
+}
+function showVoiceCallComingSoon(callName,description){
   openFeatureModal(callName+" · Em desenvolvimento");
   const notice=document.createElement("p");notice.className="muted";notice.style.fontSize="13px";notice.style.lineHeight="1.6";
-  notice.textContent="A sala "+callName+" já aparece na lista de chamadas do CoopResenha, mas a conexão de voz ainda está em desenvolvimento.";
-  const label=document.createElement("p");label.className="hint";label.textContent="Nenhuma chamada será iniciada até o recurso de voz ficar pronto.";
-  featureModalContent.append(notice,label);
+  notice.textContent="A sala "+callName+" já aparece na lista de chamadas do CoopResenha, mas a conexão de voz ainda está em desenvolvimento.";featureModalContent.appendChild(notice);
+  if(description){const detail=document.createElement("p");detail.className="muted";detail.style.fontSize="12px";detail.textContent=description;featureModalContent.appendChild(detail)}
+  const label=document.createElement("p");label.className="hint";label.textContent="Nenhuma chamada será iniciada até o recurso de voz ficar pronto.";featureModalContent.appendChild(label);
 }
 function openGeneral(){
   stopTypingIndicator();activeConversationId=null;activeGroupRoomId=null;showHomeCommunitySidebar();currentRoomKey="general";mentionAllowedUids=null;markMentionNotificationsReadForRoom(currentRoomKey);
-  resetCommunityComposerPermissions();
-  $("roomTitle").textContent="# geral";$("generalNav").classList.add("active");
+  renderBaseRoomNav();resetCommunityComposerPermissions();
+  if(!baseRoomHasAccess("general")){stopCurrentMessages();$("roomTitle").textContent="Acesso restrito";$("roomSubtitle").textContent="Você não tem permissão para ver este canal.";$("messages").textContent="O acesso a este canal foi restringido pela configuração da sala.";$("message").disabled=true;$("sendBtn").disabled=true;$("attachBtn").disabled=true;$("gifBtn").disabled=true;$("generalNav").classList.remove("active");return}
+  $("roomTitle").textContent=(baseRoomSettings.general.icon||"#")+" "+(baseRoomSettings.general.name||"geral");$("roomSubtitle").textContent=baseRoomSettings.general.description||"CoopResenha · sala de conversa";$("generalNav").classList.add("active");
   document.querySelectorAll(".private-link").forEach(x=>x.classList.remove("active"));
   $("message").placeholder="Escreva uma mensagem...";
   listenToMessages(db.collection("messages"));listenPins();listenTyping();markRoomRead("general");updateHeaderStatus();
@@ -3741,13 +3850,14 @@ async function enterChat(user){
   if(isModerator(user))$("myName").insertAdjacentHTML("afterend"," <span class=\"role-badge\">MODERADOR</span>");
   show("chatView");
   ensureFeatureUi();try{await loadUserSettings()}catch(e){console.warn("Configurações pessoais indisponíveis até publicar as novas regras.",e);userSettings={theme:"dark",soundEnabled:false,desktopNotificationsEnabled:false,batterySaverEnabled:false};applyTheme()}
+  await loadBaseRoomSettings();listenBaseRoomSettings();
   listenProfiles();listenPresence();listenToConversations();listenCommunityGroups();startPresence();openGeneral();listenMentionNotifications();refreshUnreadListeners();
   const pendingInvite=new URLSearchParams(location.search).get("join");if(pendingInvite)acceptCommunityInvite(pendingInvite,true);
   if(shouldPauseRealtimeForBattery())pauseRealtimeForBattery();
 }
 
 applyProfileNavigationTheme();applyProfileThemePalette();
-auth.onAuthStateChanged(user=>{if(user)enterChat(user).catch(err=>{console.error(err);show("welcome")});else{stopCurrentMessages();stopUnreadListeners();if(stopBanWatch){stopBanWatch();stopBanWatch=null}if(stopConversations){stopConversations();stopConversations=null}if(stopMentionNotifications){stopMentionNotifications();stopMentionNotifications=null}mentionNotifications=[];renderMentionBadge();dismissMentionToast();if(stopProfiles){stopProfiles();stopProfiles=null}if(stopPresence){stopPresence();stopPresence=null}stopCommunityListeners();communityGroups.clear();communityChannels.clear();activeCommunityGroupId=null;activeCommunityChannelId=null;if(stopPins){stopPins();stopPins=null}if(stopTyping){stopTyping();stopTyping=null}if(presenceInterval){clearInterval(presenceInterval);presenceInterval=null}typingActive=false;closeFeatureModal();$("viewProfileModal").classList.add("hidden");$("messageMenu").classList.add("hidden");profileCache.clear();presenceCache.clear();applyProfileNavigationTheme();applyProfileThemePalette();privateListRows=[];allPrivateListRows=[];activePins=[];unreadCounts.clear();unreadReadAt.clear();userSettings={theme:"dark",soundEnabled:false,desktopNotificationsEnabled:false,batterySaverEnabled:false};batteryRealtimePaused=false;document.body.classList.remove("light");show("welcome")}});
+auth.onAuthStateChanged(user=>{if(user)enterChat(user).catch(err=>{console.error(err);show("welcome")});else{stopCurrentMessages();stopUnreadListeners();if(stopBanWatch){stopBanWatch();stopBanWatch=null}if(stopConversations){stopConversations();stopConversations=null}if(stopMentionNotifications){stopMentionNotifications();stopMentionNotifications=null}mentionNotifications=[];renderMentionBadge();dismissMentionToast();if(stopProfiles){stopProfiles();stopProfiles=null}if(stopPresence){stopPresence();stopPresence=null}stopCommunityListeners();communityGroups.clear();communityChannels.clear();activeCommunityGroupId=null;activeCommunityChannelId=null;if(stopBaseRoomSettings){stopBaseRoomSettings();stopBaseRoomSettings=null}baseRoomSettings=defaultBaseRoomSettings();if(stopPins){stopPins();stopPins=null}if(stopTyping){stopTyping();stopTyping=null}if(presenceInterval){clearInterval(presenceInterval);presenceInterval=null}typingActive=false;closeFeatureModal();$("viewProfileModal").classList.add("hidden");$("messageMenu").classList.add("hidden");profileCache.clear();presenceCache.clear();applyProfileNavigationTheme();applyProfileThemePalette();privateListRows=[];allPrivateListRows=[];activePins=[];unreadCounts.clear();unreadReadAt.clear();userSettings={theme:"dark",soundEnabled:false,desktopNotificationsEnabled:false,batterySaverEnabled:false};batteryRealtimePaused=false;document.body.classList.remove("light");show("welcome")}});
 const audioMimeByExtension={mp3:"audio/mpeg",wav:"audio/wav",ogg:"audio/ogg",oga:"audio/ogg",opus:"audio/ogg",m4a:"audio/mp4",aac:"audio/aac",flac:"audio/flac",weba:"audio/webm"};
 function getAudioAttachmentInfo(attachment){
   const name=String(attachment&&attachment.name||""),rawType=String(attachment&&attachment.type||""),normalizedType=rawType.toLowerCase();
@@ -4116,7 +4226,7 @@ $("searchInput").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDef
 $("pinMessage").onclick=pinSelectedMessage;
 $("unpinMessage").onclick=unpinSelectedMessage;
 $("editMessage").onclick=editSelectedMessage;$("deleteMessage").onclick=deleteSelectedMessage;
-$("logout").onclick=async()=>{try{if(auth.currentUser)await db.collection("presence").doc(auth.currentUser.uid).delete()}catch(err){console.warn("Não foi possível atualizar a presença antes de sair.",err)}await stopTypingIndicator();await auth.signOut()};$("homeRailBtn").onclick=openGeneral;$("createCommunityBtn").onclick=()=>{communityIconDraft=null;communityIconRemoved=false;openCommunityManager(null)};$("exploreCommunitiesBtn").onclick=openExploreCommunities;$("communitySidebarHeader").onclick=()=>openCommunityManager(activeCommunityGroupId);$("communityManageBtn").onclick=()=>openCommunityManager(activeCommunityGroupId);$("communityInviteBtn").onclick=()=>openCommunityInviteDialog(activeCommunityGroupId);$("communityLeaveBtn").onclick=()=>leaveCommunityGroup(activeCommunityGroupId);$("generalNav").onclick=openGeneral;$("callRoomOneNav").onclick=()=>showVoiceCallComingSoon("Geral");$("callRoomTwoNav").onclick=()=>showVoiceCallComingSoon("SM64CoopDX");$("addPrivate").onclick=()=>{const uid=pendingPrivateUid;$("messageMenu").classList.add("hidden");if(uid)startPrivateChat(uid).catch(err=>{console.error(err);alert("Não foi possível criar o chat privado. Verifique as regras do Firestore.")})};document.addEventListener("click",ev=>{if(!ev.target.closest("#messageMenu")&&!ev.target.closest(".msg"))$("messageMenu").classList.add("hidden")});
+$("logout").onclick=async()=>{try{if(auth.currentUser)await db.collection("presence").doc(auth.currentUser.uid).delete()}catch(err){console.warn("Não foi possível atualizar a presença antes de sair.",err)}await stopTypingIndicator();await auth.signOut()};$("homeRailBtn").onclick=openGeneral;$("createCommunityBtn").onclick=()=>{communityIconDraft=null;communityIconRemoved=false;openCommunityManager(null)};$("exploreCommunitiesBtn").onclick=openExploreCommunities;$("communitySidebarHeader").onclick=()=>openCommunityManager(activeCommunityGroupId);$("communityManageBtn").onclick=()=>openCommunityManager(activeCommunityGroupId);$("communityInviteBtn").onclick=()=>openCommunityInviteDialog(activeCommunityGroupId);$("communityLeaveBtn").onclick=()=>leaveCommunityGroup(activeCommunityGroupId);$("generalNav").onclick=openGeneral;$("generalSettingsBtn").onclick=()=>openBaseRoomSettings("general");$("callRoomOneNav").onclick=()=>openBaseVoiceRoom("voiceGeneral");$("callRoomTwoNav").onclick=()=>openBaseVoiceRoom("voiceSm64");$("callRoomOneSettings").onclick=()=>openBaseRoomSettings("voiceGeneral");$("callRoomTwoSettings").onclick=()=>openBaseRoomSettings("voiceSm64");$("addPrivate").onclick=()=>{const uid=pendingPrivateUid;$("messageMenu").classList.add("hidden");if(uid)startPrivateChat(uid).catch(err=>{console.error(err);alert("Não foi possível criar o chat privado. Verifique as regras do Firestore.")})};document.addEventListener("click",ev=>{if(!ev.target.closest("#messageMenu")&&!ev.target.closest(".msg"))$("messageMenu").classList.add("hidden")});
 })().catch(err=>{console.error(err);document.body.insertAdjacentHTML("afterbegin",'<p style="padding:16px;color:#ff9eaa">Não foi possível iniciar o CoopResenha. Verifique a conexão e recarregue a página.</p>')});
 </script>
 </body></html>
