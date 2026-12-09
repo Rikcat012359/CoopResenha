@@ -389,7 +389,6 @@ service cloud.firestore {
         && request.resource.data.roleIds.size() <= 30
         && request.resource.data.roleIds.toSet().size() == request.resource.data.roleIds.size()
         && validCommunityRolePermissions(request.resource.data.permissions)
-        && (!('createdAt' in request.resource.data) || request.resource.data.createdAt == request.time)
         && (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt == request.time);
     }
 
@@ -400,7 +399,7 @@ service cloud.firestore {
       let oldRoles = resource.data.get('roles', {});
       let newRoles = request.resource.data.get('roles', {});
       return isCommunityAdmin(groupId)
-        && changed.hasOnly(['name', 'description', 'icon', 'colorMode', 'color', 'privacy', 'members', 'roles', 'updatedAt'])
+        && changed.hasOnly(['name', 'description', 'icon', 'iconData', 'iconType', 'colorMode', 'color', 'privacy', 'members', 'roles', 'updatedAt'])
         && request.resource.data.name is string
         && request.resource.data.name.size() >= 2
         && request.resource.data.name.size() <= 40
@@ -408,6 +407,8 @@ service cloud.firestore {
         && request.resource.data.description.size() <= 180
         && request.resource.data.icon is string
         && request.resource.data.icon.size() <= 8
+        && (!('iconData' in request.resource.data) || (request.resource.data.iconData is string && request.resource.data.iconData.size() <= 70000))
+        && (!('iconType' in request.resource.data) || request.resource.data.iconType == 'image/jpeg')
         && request.resource.data.colorMode in ['group', 'individual']
         && request.resource.data.color is string
         && request.resource.data.color.matches('^#[0-9a-fA-F]{6}$')
@@ -565,7 +566,7 @@ service cloud.firestore {
       allow get, list: if activeUser()
         && (resource.data.privacy == 'public' || request.auth.uid in resource.data.members);
       allow create: if activeUser()
-        && request.resource.data.keys().hasOnly(['name', 'description', 'icon', 'colorMode', 'color', 'privacy', 'ownerId', 'members', 'roles', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['name', 'description', 'icon', 'iconData', 'iconType', 'colorMode', 'color', 'privacy', 'ownerId', 'members', 'roles', 'createdAt'])
         && request.resource.data.keys().hasAll(['name', 'description', 'icon', 'colorMode', 'color', 'privacy', 'ownerId', 'members', 'roles', 'createdAt'])
         && request.resource.data.name is string
         && request.resource.data.name.size() >= 2
@@ -574,6 +575,8 @@ service cloud.firestore {
         && request.resource.data.description.size() <= 180
         && request.resource.data.icon is string
         && request.resource.data.icon.size() <= 8
+        && (!('iconData' in request.resource.data) || (request.resource.data.iconData is string && request.resource.data.iconData.size() <= 70000))
+        && (!('iconType' in request.resource.data) || request.resource.data.iconType == 'image/jpeg')
         && request.resource.data.colorMode in ['group', 'individual']
         && request.resource.data.color is string
         && request.resource.data.color.matches('^#[0-9a-fA-F]{6}$')
