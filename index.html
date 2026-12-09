@@ -1743,9 +1743,9 @@ function openCommunityManager(groupId){
   if(communityIsOwner(groupId)){
     const danger=document.createElement("section");danger.className="community-danger-section";
     const dangerTitle=document.createElement("h3");dangerTitle.textContent="Zona de perigo";danger.appendChild(dangerTitle);
-    const warning=document.createElement("p");warning.textContent="Excluir esta comunidade remove seus canais, mensagens, enquetes, votos, cargos, participantes e convites. Esta ação é permanente e não pode ser desfeita.";danger.appendChild(warning);
+    const warning=document.createElement("p");warning.textContent="Excluir este grupo remove seus canais, mensagens, enquetes, votos, cargos, participantes e convites. Esta ação é permanente e não pode ser desfeita.";danger.appendChild(warning);
     const progress=document.createElement("p");progress.className="hint";danger.appendChild(progress);
-    const remove=communityButton("Excluir comunidade",()=>deleteCommunityGroup(groupId,remove,progress),false);remove.classList.add("community-danger-button");danger.appendChild(remove);
+    const remove=communityButton("Excluir grupo",()=>deleteCommunityGroup(groupId,remove,progress),false);remove.classList.add("community-danger-button");danger.appendChild(remove);
     host.appendChild(danger);
   }
 }
@@ -1791,9 +1791,9 @@ async function deleteCommunityPollsForRoom(roomId){
 }
 async function deleteCommunityGroup(groupId,button,progress){
   const group=communityGroups.get(groupId),uid=auth.currentUser&&auth.currentUser.uid;
-  if(!group||!uid||group.ownerId!==uid){alert("Somente o dono da comunidade pode excluí-la.");return}
+  if(!group||!uid||group.ownerId!==uid){alert("Somente o dono do grupo pode excluí-lo.");return}
   const expectedName=String(group.name||"").trim();
-  const typed=prompt("Esta ação é permanente. Para confirmar, digite exatamente o nome da comunidade:\n\n"+expectedName);
+  const typed=prompt("Esta ação é permanente. Para confirmar, digite exatamente o nome do grupo:\n\n"+expectedName);
   if(typed===null)return;
   if(typed.trim()!==expectedName){alert("O nome digitado não corresponde. A comunidade não foi excluída.");return}
   if(!confirm("Excluir permanentemente \""+expectedName+"\" e todo o conteúdo vinculado?"))return;
