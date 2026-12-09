@@ -1030,6 +1030,7 @@ body.light .voice-call-close{background:#e4ece5;color:#263c2b}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="./voice-config.js"></script>
 <script type="module">
 (async()=>{
 const firebaseBaseConfig={authDomain:"coopresenha-1aee8.firebaseapp.com",projectId:"coopresenha-1aee8",storageBucket:"coopresenha-1aee8.firebasestorage.app",messagingSenderId:"745350586091",appId:"1:745350586091:web:d2b3e60bfecfe5ffa5a8ae"};
@@ -3890,12 +3891,50 @@ function openBaseRoomSettings(roomKey){
 }
 
 const VOICE_CALL_RUNTIME_CONFIG=window.COOPRESENHA_VOICE_CONFIG&&typeof window.COOPRESENHA_VOICE_CONFIG==="object"?window.COOPRESENHA_VOICE_CONFIG:{};
-const VOICE_CALL_ICE_SERVERS=[
+const VOICE_CALL_BASE_ICE_SERVERS=[
   {urls:"stun:stun.l.google.com:19302"},
-  {urls:"stun:stun1.l.google.com:19302"},
-  ...(Array.isArray(VOICE_CALL_RUNTIME_CONFIG.iceServers)?VOICE_CALL_RUNTIME_CONFIG.iceServers:[])
+  {urls:"stun:stun1.l.google.com:19302"}
 ];
-const VOICE_CALL_ICE_POLICY=VOICE_CALL_RUNTIME_CONFIG.forceRelay===true?"relay":"all";
+const VOICE_CALL_MANUAL_ICE_SERVERS=Array.isArray(VOICE_CALL_RUNTIME_CONFIG.iceServers)?VOICE_CALL_RUNTIME_CONFIG.iceServers:[];
+const VOICE_CALL_ICE_SERVERS=[...VOICE_CALL_BASE_ICE_SERVERS,...VOICE_CALL_MANUAL_ICE_SERVERS];
+let VOICE_CALL_ICE_POLICY="all";
+let VOICE_CALL_METERED_ICE_SERVERS_READY=false;
+let VOICE_CALL_METERED_PREPARE_PROMISE=null;
+async function voiceCallPrepareIceServers(){
+  const rawDomain=String(VOICE_CALL_RUNTIME_CONFIG.meteredDomain||"").trim();
+  let domain=rawDomain;
+  if(domain.startsWith("https://"))domain=domain.slice(8);
+  else if(domain.startsWith("http://"))domain=domain.slice(7);
+  domain=domain.split("/")[0].trim();
+  const apiKey=String(VOICE_CALL_RUNTIME_CONFIG.meteredApiKey||"").trim();
+  if(!domain||!apiKey)return false;
+  if(VOICE_CALL_METERED_PREPARE_PROMISE)return VOICE_CALL_METERED_PREPARE_PROMISE;
+  VOICE_CALL_METERED_PREPARE_PROMISE=(async()=>{
+    if(!/^[a-z0-9.-]+$/i.test(domain)||!domain.includes("."))throw new Error("Domínio Metered inválido. Use o domínio mostrado em Developers.");
+    const endpoint="https://"+domain+"/api/v1/turn/credentials?apiKey="+encodeURIComponent(apiKey);
+    const response=await fetch(endpoint,{method:"GET",cache:"no-store",credentials:"omit"});
+    if(!response.ok)throw new Error("A API TURN da Metered respondeu HTTP "+response.status+". Confira o domínio e a API Key da credencial.");
+    const received=await response.json();
+    if(!Array.isArray(received)||!received.length)throw new Error("A Metered não retornou uma lista de servidores ICE válida.");
+    const hasTurn=received.some(server=>{
+      const urls=Array.isArray(server&&server.urls)?server.urls:[server&&server.urls];
+      return urls.some(url=>typeof url==="string"&&/^turns?:/i.test(url));
+    });
+    if(!hasTurn)throw new Error("A resposta da Metered não contém servidores TURN.");
+    const validServers=received.filter(server=>server&&(typeof server.urls==="string"||Array.isArray(server.urls)));
+    VOICE_CALL_ICE_SERVERS.splice(0,VOICE_CALL_ICE_SERVERS.length,...VOICE_CALL_BASE_ICE_SERVERS,...validServers,...VOICE_CALL_MANUAL_ICE_SERVERS);
+    VOICE_CALL_METERED_ICE_SERVERS_READY=true;
+    VOICE_CALL_ICE_POLICY=VOICE_CALL_RUNTIME_CONFIG.forceRelay===true?"relay":"all";
+    console.info("[CoopResenha] Servidores TURN da Metered carregados.");
+    return true;
+  })().catch(error=>{
+    VOICE_CALL_METERED_ICE_SERVERS_READY=false;
+    VOICE_CALL_ICE_POLICY="all";
+    console.warn("[CoopResenha] Metered TURN indisponível; a chamada tentará usar STUN.",error);
+    return false;
+  });
+  return VOICE_CALL_METERED_PREPARE_PROMISE;
+}
 const VOICE_CALL_MAX_PARTICIPANTS=4;
 const VOICE_CALL_HEARTBEAT_MS=15000;
 const VOICE_CALL_STALE_MS=65000;
@@ -4282,6 +4321,7 @@ async function startVoiceCall(roomId,roomName,description,permissionCanSpeak,per
   if(!auth.currentUser)return;
   if(activeVoiceCall&&activeVoiceCall.roomId===roomId){if(voiceCallRoot)voiceCallRoot.classList.remove("hidden");return}
   if(activeVoiceCall)await leaveVoiceCall();
+  await voiceCallPrepareIceServers();
   const uid=auth.currentUser.uid;
   const roomRef=db.collection("voiceRooms").doc(roomId);
   const participantsRef=roomRef.collection("participants");
