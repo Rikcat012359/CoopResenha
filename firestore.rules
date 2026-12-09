@@ -523,21 +523,23 @@ service cloud.firestore {
     }
 
     function canAccessRoom(roomId) {
-      return isPublicGroup(roomId) || isGroupChannelMember(roomId) || isConversationParticipant(roomId);
+      return isPublicGroup(roomId)
+        || (isGroupChannelMember(roomId) && communityChannelPermission(roomId, 'viewChannels'))
+        || isConversationParticipant(roomId);
     }
 
     function canPinRoom(roomId) {
       return isPublicGroup(roomId)
         ? isModerator()
         : (isGroupChannelMember(roomId)
-          ? isCommunityModerator(get(/databases/$(database)/documents/groupChannels/$(roomId)).data.groupId)
+          ? communityChannelPermission(roomId, 'pinMessages')
           : isConversationParticipant(roomId));
     }
 
     function canManageCommunityPoll(roomId) {
       return isModerator() || (
         isGroupChannelMember(roomId)
-        && isCommunityModerator(get(/databases/$(database)/documents/groupChannels/$(roomId)).data.groupId)
+        && communityChannelPermission(roomId, 'managePolls')
       );
     }
 
@@ -556,6 +558,7 @@ service cloud.firestore {
         && getAfter(/databases/$(database)/documents/groups/$(roomId)/messages/$(messageId)).data.uid == userId
       ) || (
         isGroupChannelMember(roomId)
+        && communityChannelPermission(roomId, 'createPolls')
         && existsAfter(/databases/$(database)/documents/groupChannels/$(roomId)/messages/$(messageId))
         && getAfter(/databases/$(database)/documents/groupChannels/$(roomId)/messages/$(messageId)).data.pollId == pollId
         && getAfter(/databases/$(database)/documents/groupChannels/$(roomId)/messages/$(messageId)).data.uid == userId
@@ -638,15 +641,88 @@ service cloud.firestore {
           && request.resource.data.name.size() >= 2
           && request.resource.data.name.size() <= 28
           && request.resource.data.color is string
-          && request.resource.data.color.matches('^#[0-9a-fA-F]{6}$')
+          && request.resource.data.color.matches('^#[0-9a-fA-F]{6}
+        allow update: if isCommunityOwner(groupId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'color', 'position', 'permissions', 'updatedAt'])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() >= 2
+          && request.resource.data.name.size() <= 28
+          && request.resource.data.color is string
+          && request.resource.data.color.matches('^#[0-9a-fA-F]{6}
+      }
+
+      match /members/{userId} {
+        allow read: if isCommunityMember(groupId)
+          && (request.auth.uid == userId
+            || communityHasPermission(groupId, 'viewMembers')
+            || communityHasPermission(groupId, 'manageRoles'));
+        allow create: if isCommunityMemberAfter(groupId, userId)
+          && request.auth.uid == userId
+          && validCommunityMemberRecord(userId)
+          && request.resource.data.roleIds == []
+          && validDefaultCommunityPermissions(request.resource.data.permissions)
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.updatedAt == request.time
+          || (
+            isCommunityOwner(groupId)
+            && validCommunityMemberRecord(userId)
+          );
+        allow update: if isCommunityOwner(groupId)
+          && resource.data.uid == userId
+          && validCommunityMemberRecord(userId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['uid', 'roleIds', 'permissions', 'updatedAt'])
+          && request.resource.data.createdAt == resource.data.createdAt;
+        allow delete: if (
+          activeUser()
+          && request.auth.uid == userId
+          && exists(/databases/$(database)/documents/groups/$(groupId))
+          && get(/databases/$(database)/documents/groups/$(groupId)).data.ownerId != request.auth.uid
+          && isCommunityMember(groupId)
+        ) || communityHasPermission(groupId, 'manageMembers');
+      }
+
+      match /categories/{categoryId} {
+        allow read: if isCommunityMember(groupId);
+        allow create: if communityHasPermission(groupId, 'manageCategories')
+          && request.resource.data.keys().hasOnly(['name', 'position', 'permissionOverrides', 'createdBy', 'createdAt'])
+          && request.resource.data.keys().hasAll(['name', 'position', 'createdBy', 'createdAt'])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() >= 1
+          && request.resource.data.name.size() <= 32
+          && request.resource.data.position is int
+          && (!('permissionOverrides' in request.resource.data) || validCommunityPermissionOverrides(request.resource.data.permissionOverrides))
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.createdAt == request.time;
+        allow update: if communityHasPermission(groupId, 'manageCategories')
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'position', 'permissionOverrides', 'updatedAt'])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() >= 1
+          && request.resource.data.name.size() <= 32
+          && (!('permissionOverrides' in request.resource.data) || validCommunityPermissionOverrides(request.resource.data.permissionOverrides))
+          && (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt == request.time);
+        allow delete: if communityHasPermission(groupId, 'manageCategories');
+      }
+    }
+
+)
           && request.resource.data.position is int
           && validCommunityRolePermissions(request.resource.data.permissions)
           && request.resource.data.createdBy == request.auth.uid
-          && request.resource.data.createdAt == request.time
-          || (
+          && request.resource.data.createdAt == request.time;
+        allow update: if (
+            isCommunityOwner(groupId)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'color', 'position', 'permissions', 'updatedAt'])
+            && request.resource.data.name is string
+            && request.resource.data.name.size() >= 2
+            && request.resource.data.name.size() <= 28
+            && request.resource.data.color is string
+            && request.resource.data.color.matches('^#[0-9a-fA-F]{6}$')
+            && request.resource.data.position is int
+            && validCommunityRolePermissions(request.resource.data.permissions)
+            && (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt == request.time)
+          ) || (
             communityHasPermission(groupId, 'manageRoles')
-            && request.resource.data.keys().hasOnly(['name', 'color', 'position', 'permissions', 'createdBy', 'createdAt'])
-            && request.resource.data.keys().hasAll(['name', 'color', 'position', 'permissions', 'createdBy', 'createdAt'])
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'color', 'position', 'permissions', 'updatedAt'])
             && request.resource.data.name is string
             && request.resource.data.name.size() >= 2
             && request.resource.data.name.size() <= 28
@@ -654,9 +730,129 @@ service cloud.firestore {
             && request.resource.data.color.matches('^#[0-9a-fA-F]{6}$')
             && request.resource.data.position is int
             && validAssignableCommunityRolePermissions(request.resource.data.permissions)
-            && request.resource.data.createdBy == request.auth.uid
-            && request.resource.data.createdAt == request.time
+            && (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt == request.time)
           );
+        allow delete: if isCommunityOwner(groupId) || communityHasPermission(groupId, 'manageRoles');
+      }
+
+      match /members/{userId} {
+        allow read: if isCommunityMember(groupId)
+          && (request.auth.uid == userId
+            || communityHasPermission(groupId, 'viewMembers')
+            || communityHasPermission(groupId, 'manageRoles'));
+        allow create: if isCommunityMemberAfter(groupId, userId)
+          && request.auth.uid == userId
+          && validCommunityMemberRecord(userId)
+          && request.resource.data.roleIds == []
+          && validDefaultCommunityPermissions(request.resource.data.permissions)
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.updatedAt == request.time
+          || (
+            isCommunityOwner(groupId)
+            && validCommunityMemberRecord(userId)
+          );
+        allow update: if isCommunityOwner(groupId)
+          && resource.data.uid == userId
+          && validCommunityMemberRecord(userId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['uid', 'roleIds', 'permissions', 'updatedAt'])
+          && request.resource.data.createdAt == resource.data.createdAt;
+        allow delete: if (
+          activeUser()
+          && request.auth.uid == userId
+          && exists(/databases/$(database)/documents/groups/$(groupId))
+          && get(/databases/$(database)/documents/groups/$(groupId)).data.ownerId != request.auth.uid
+          && isCommunityMember(groupId)
+        ) || communityHasPermission(groupId, 'manageMembers');
+      }
+
+      match /categories/{categoryId} {
+        allow read: if isCommunityMember(groupId);
+        allow create: if communityHasPermission(groupId, 'manageCategories')
+          && request.resource.data.keys().hasOnly(['name', 'position', 'permissionOverrides', 'createdBy', 'createdAt'])
+          && request.resource.data.keys().hasAll(['name', 'position', 'createdBy', 'createdAt'])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() >= 1
+          && request.resource.data.name.size() <= 32
+          && request.resource.data.position is int
+          && (!('permissionOverrides' in request.resource.data) || validCommunityPermissionOverrides(request.resource.data.permissionOverrides))
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.createdAt == request.time;
+        allow update: if communityHasPermission(groupId, 'manageCategories')
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'position', 'permissionOverrides', 'updatedAt'])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() >= 1
+          && request.resource.data.name.size() <= 32
+          && (!('permissionOverrides' in request.resource.data) || validCommunityPermissionOverrides(request.resource.data.permissionOverrides))
+          && (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt == request.time);
+        allow delete: if communityHasPermission(groupId, 'manageCategories');
+      }
+    }
+
+)
+          && request.resource.data.position is int
+          && validCommunityRolePermissions(request.resource.data.permissions)
+          && (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt == request.time);
+        allow delete: if isCommunityOwner(groupId);
+      }
+
+      match /members/{userId} {
+        allow read: if isCommunityMember(groupId)
+          && (request.auth.uid == userId
+            || communityHasPermission(groupId, 'viewMembers')
+            || communityHasPermission(groupId, 'manageRoles'));
+        allow create: if isCommunityMemberAfter(groupId, userId)
+          && request.auth.uid == userId
+          && validCommunityMemberRecord(userId)
+          && request.resource.data.roleIds == []
+          && validDefaultCommunityPermissions(request.resource.data.permissions)
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.updatedAt == request.time
+          || (
+            isCommunityOwner(groupId)
+            && validCommunityMemberRecord(userId)
+          );
+        allow update: if isCommunityOwner(groupId)
+          && resource.data.uid == userId
+          && validCommunityMemberRecord(userId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['uid', 'roleIds', 'permissions', 'updatedAt'])
+          && request.resource.data.createdAt == resource.data.createdAt;
+        allow delete: if (
+          activeUser()
+          && request.auth.uid == userId
+          && exists(/databases/$(database)/documents/groups/$(groupId))
+          && get(/databases/$(database)/documents/groups/$(groupId)).data.ownerId != request.auth.uid
+          && isCommunityMember(groupId)
+        ) || communityHasPermission(groupId, 'manageMembers');
+      }
+
+      match /categories/{categoryId} {
+        allow read: if isCommunityMember(groupId);
+        allow create: if communityHasPermission(groupId, 'manageCategories')
+          && request.resource.data.keys().hasOnly(['name', 'position', 'permissionOverrides', 'createdBy', 'createdAt'])
+          && request.resource.data.keys().hasAll(['name', 'position', 'createdBy', 'createdAt'])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() >= 1
+          && request.resource.data.name.size() <= 32
+          && request.resource.data.position is int
+          && (!('permissionOverrides' in request.resource.data) || validCommunityPermissionOverrides(request.resource.data.permissionOverrides))
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.createdAt == request.time;
+        allow update: if communityHasPermission(groupId, 'manageCategories')
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'position', 'permissionOverrides', 'updatedAt'])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() >= 1
+          && request.resource.data.name.size() <= 32
+          && (!('permissionOverrides' in request.resource.data) || validCommunityPermissionOverrides(request.resource.data.permissionOverrides))
+          && (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt == request.time);
+        allow delete: if communityHasPermission(groupId, 'manageCategories');
+      }
+    }
+
+)
+          && request.resource.data.position is int
+          && validCommunityRolePermissions(request.resource.data.permissions)
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.createdAt == request.time;
         allow update: if (
             isCommunityOwner(groupId)
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'color', 'position', 'permissions', 'updatedAt'])
