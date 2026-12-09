@@ -4333,7 +4333,7 @@ async function startVoiceCall(roomId,roomName,description,permissionCanSpeak,per
       const stamp=firebase.firestore.FieldValue.serverTimestamp();
       transaction.set(reservedSlotRef,{uid,sessionId,joinedAt:stamp,heartbeatAt:stamp});
       transaction.set(participantRef,{
-        uid,displayName:session.displayName,muted:session.muted,
+        uid,displayName:session.displayName,muted:session.muted,slotId:String(slotIndex),
         joinedAt:stamp,heartbeatAt:stamp
       });
     });
