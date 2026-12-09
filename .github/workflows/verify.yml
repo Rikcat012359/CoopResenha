@@ -76,7 +76,11 @@ jobs:
             'setDisplayMediaRequestHandler(',
             'desktopCapturer.getSources(',
             'request.userGesture !== true',
-            'dialog.showMessageBox('
+            'dialog.showMessageBox(',
+            'coopresenha:select-screen-source',
+            'selectScreenSource: () => ipcRenderer.invoke("coopresenha:select-screen-source")',
+            'chromeMediaSourceId:selected.sourceId',
+            'function voiceCallCaptureScreenStream()'
           ];
           const missingDesktopMedia = desktopMediaChecks.filter(value => !main.includes(value));
           if (missingDesktopMedia.length) {
