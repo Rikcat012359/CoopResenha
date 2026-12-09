@@ -465,15 +465,16 @@ button:focus-visible,.tools-trigger:focus-visible,a:focus-visible,input:focus-vi
 }
 
 /* Enquetes CoopResenha: cada cartão usa a cor de perfil de quem publicou */
-.poll-card{--poll-author-accent:var(--profile-theme-a2e2b8,#a2a4e2);--poll-author-border:var(--profile-theme-3e7052,#403a70);--poll-option-background:var(--profile-theme-213f32,#27213f);--poll-option-selected:var(--profile-theme-2c6244,#302c62);--poll-author-muted:var(--profile-theme-a2b7a4,#aaa5d0);margin-top:10px;padding:13px;border:1px solid var(--poll-author-border);border-radius:13px;background:var(--poll-card-background,var(--profile-theme-192c20,#19192c));color:var(--text-color,#f1f1f7);max-width:520px;width:100%;box-sizing:border-box}
+.poll-card{--poll-author-accent:var(--profile-theme-a2e2b8,#a2a4e2);--poll-author-border:var(--profile-theme-3e7052,#403a70);--poll-option-background:var(--profile-theme-213f32,#27213f);--poll-option-hover:var(--profile-theme-2c6244,#302c62);--poll-option-selected:var(--profile-theme-2c6244,#302c62);--poll-action-secondary:var(--profile-theme-213f32,#27213f);--poll-action-secondary-hover:var(--profile-theme-2c6244,#302c62);--poll-author-muted:var(--profile-theme-a2b7a4,#aaa5d0);margin-top:10px;padding:13px;border:1px solid var(--poll-author-border);border-radius:13px;background:var(--poll-card-background,var(--profile-theme-192c20,#19192c));color:var(--text-color,#f1f1f7);max-width:520px;width:100%;box-sizing:border-box}
 .poll-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
 .poll-kind{font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--poll-author-accent)}
 .poll-closed{font-size:10px;font-weight:700;padding:4px 7px;border-radius:99px;background:#77777722;color:var(--poll-author-muted)}
 .poll-question{font-size:14px;font-weight:750;line-height:1.4;overflow-wrap:anywhere;margin:0 0 11px}
 .poll-option-list{display:grid;gap:7px}
 .poll-option{width:100%;display:flex;align-items:center;gap:9px;justify-content:flex-start;text-align:left;padding:9px 11px;border:1px solid var(--poll-author-border);border-radius:9px;background:var(--poll-option-background);color:inherit;font-size:12px;min-height:38px;transition:background .16s,border-color .16s,transform .16s}
-.poll-option:hover{border-color:var(--poll-author-accent);transform:translateY(-1px)}
+.poll-option:hover{background:var(--poll-option-hover);border-color:var(--poll-author-accent);transform:translateY(-1px)}
 .poll-option.selected{border-color:var(--poll-author-accent);background:var(--poll-option-selected)}
+.poll-option.selected:hover{background:var(--poll-option-hover)}
 .poll-option-mark{width:16px;height:16px;flex:none;border:1px solid var(--poll-author-accent);border-radius:50%;display:grid;place-items:center;font-size:10px}
 .poll-option.selected .poll-option-mark{background:var(--poll-author-accent);border-color:var(--poll-author-accent);color:#fff}
 .poll-option[data-multiple="true"] .poll-option-mark{border-radius:4px}
@@ -487,8 +488,10 @@ button:focus-visible,.tools-trigger:focus-visible,a:focus-visible,input:focus-vi
 .poll-total{font-size:11px;color:var(--poll-author-muted)}
 .poll-actions{display:flex;gap:6px;flex-wrap:wrap}
 .poll-actions button{font-size:11px;padding:7px 10px;border-color:var(--poll-author-border)}
-.poll-actions button:not(.secondary){background:var(--poll-author-accent)}
-.poll-actions button:not(.secondary):hover{filter:brightness(1.08)}
+.poll-actions button.secondary{background:var(--poll-action-secondary);border-color:var(--poll-author-border);color:inherit}
+.poll-actions button.secondary:hover{background:var(--poll-action-secondary-hover);border-color:var(--poll-author-accent)}
+.poll-actions button:not(.secondary){background:var(--poll-author-accent);border-color:var(--poll-author-accent);color:#fff}
+.poll-actions button:not(.secondary):hover{background:var(--poll-author-accent);filter:brightness(1.08)}
 .poll-create-card{width:min(520px,100%);max-height:90dvh;overflow:auto}
 .poll-create-card textarea{width:100%;min-height:68px;resize:vertical;box-sizing:border-box}
 .poll-create-label{display:block;font-size:12px;font-weight:700;margin:12px 0 6px}
@@ -503,7 +506,10 @@ button:focus-visible,.tools-trigger:focus-visible,a:focus-visible,input:focus-vi
 @media(max-width:640px){.poll-card{padding:11px}.poll-create-card{padding:16px}.poll-option{padding:9px}.poll-footer{align-items:flex-start}}
 body.light .poll-card{color:#202020}
 body.light .poll-option{background:var(--poll-option-background,#fff);border-color:var(--poll-author-border,#d6d6e0);color:#202020}
+body.light .poll-option:hover{background:var(--poll-option-hover,#dedcf5)}
 body.light .poll-option.selected{background:var(--poll-option-selected,#dedcf5);border-color:var(--poll-author-accent,#8b7cff)}
+body.light .poll-actions button.secondary{background:var(--poll-action-secondary,#fff);color:#202020}
+body.light .poll-actions button.secondary:hover{background:var(--poll-action-secondary-hover,#dedcf5)}
 body.light .poll-fixed-option{background:#fff;border-color:#d6d6e0;color:#202020}
 
 
@@ -2166,10 +2172,14 @@ function applyPollCardAppearance(card,uid){
   const accent=getPollAuthorAccent(uid),light=document.body.classList.contains("light");
   card.dataset.pollAuthorUid=uid;
   card.style.setProperty("--poll-author-accent",accent);
-  card.style.setProperty("--poll-card-background",mixProfileTone(accent,light?"#f6f9f6":"#111712",light?.20:.38));
+  const darkBase=light?"#f6f9f6":"#080d0a",optionBase=light?"#ffffff":"#0d120f";
+  card.style.setProperty("--poll-card-background",mixProfileTone(accent,darkBase,light?.11:.20));
   card.style.setProperty("--poll-author-border",mixProfileTone(accent,light?"#d2d8d2":"#354039",light?.42:.58));
-  card.style.setProperty("--poll-option-background",mixProfileTone(accent,light?"#ffffff":"#111712",light?.11:.28));
-  card.style.setProperty("--poll-option-selected",mixProfileTone(accent,light?"#ffffff":"#111712",light?.24:.56));
+  card.style.setProperty("--poll-option-background",mixProfileTone(accent,optionBase,light?.10:.16));
+  card.style.setProperty("--poll-option-hover",mixProfileTone(accent,optionBase,light?.24:.36));
+  card.style.setProperty("--poll-option-selected",mixProfileTone(accent,optionBase,light?.28:.46));
+  card.style.setProperty("--poll-action-secondary",mixProfileTone(accent,optionBase,light?.13:.23));
+  card.style.setProperty("--poll-action-secondary-hover",mixProfileTone(accent,optionBase,light?.27:.42));
   card.style.setProperty("--poll-author-muted",mixProfileTone(accent,light?"#59645b":"#c4cec6",.42));
 }
 function refreshRenderedPollAppearance(){
