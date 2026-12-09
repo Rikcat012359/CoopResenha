@@ -4,7 +4,11 @@ Chat em tempo real para a comunidade SM64CoopDX.
 
 ## Recursos
 - Cadastro e login com nome de usuário e senha.
-- Sala geral, grupos **Mods** e **SMWCoopDX**.
+- Sala geral e salas oficiais **Mods** e **SMWCoopDX**.
+
+- Comunidades personalizáveis: criação de grupos públicos ou privados, ícone, descrição e cor própria ou cor individual.
+- Categorias recolhíveis e canais de texto com convites por link.
+- Cargos de dono, administrador, moderador e membro; administração de participantes e saída voluntária do grupo.
 - Conversas privadas entre dois usuários.
 - Envio de mensagens e anexos de até 500 KB.
 - Perfis com apelido, descrição e foto.
@@ -22,7 +26,7 @@ Chat em tempo real para a comunidade SM64CoopDX.
 1. Em **Authentication > Sign-in method**, ative **Email/Password**.
 2. Em **Authentication > Settings > Authorized domains**, autorize `rikcat012359.github.io`.
 3. Em **Firestore Database > Rules**, publique o conteúdo atualizado de `firestore.rules` da branch `main`.
-4. O projeto usa Firestore para perfis, mensagens, grupos, conversas, presença e preferências.
+4. O projeto usa Firestore para perfis, mensagens, comunidades, canais, convites, conversas, presença e preferências. As regras de `firestore.rules` precisam ser publicadas manualmente após atualizações de segurança.
 
 **Atenção:** atualizar `firestore.rules` no GitHub não publica as regras no Firebase. É necessário copiar o arquivo e clicar em **Publicar** no Console do Firebase.
 
