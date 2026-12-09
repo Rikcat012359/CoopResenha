@@ -447,11 +447,6 @@ service cloud.firestore {
         );
     }
 
-    function isCommunityModerator(groupId) {
-      return isCommunityMember(groupId)
-        && get(/databases/$(database)/documents/groups/$(groupId)).data.roles.get(request.auth.uid, 'member') in ['owner', 'admin', 'moderator'];
-    }
-
     function isGroupChannelMember(channelId) {
       return exists(/databases/$(database)/documents/groupChannels/$(channelId))
         && isCommunityMember(get(/databases/$(database)/documents/groupChannels/$(channelId)).data.groupId);
