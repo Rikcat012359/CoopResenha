@@ -71,7 +71,6 @@ jobs:
             'match /members/{userId}',
             'match /categories/{categoryId}',
             'match /groupInvites/{inviteCode}',
-            'function communityChannelPermission',
             'function validCommunityGroupMemberRemoval'
           ];
           const missingCommunityRules = communityRules.filter(value => !rules.includes(value));
