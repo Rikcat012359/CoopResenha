@@ -260,15 +260,137 @@ service cloud.firestore {
       return activeUser() && isCommunityMemberUid(groupId, request.auth.uid);
     }
 
-    function isCommunityAdmin(groupId) {
-      return isCommunityMember(groupId)
-        && get(/databases/$(database)/documents/groups/$(groupId)).data.roles.get(request.auth.uid, 'member') in ['owner', 'admin'];
-    }
-
     function isCommunityOwner(groupId) {
       return isCommunityMember(groupId)
         && get(/databases/$(database)/documents/groups/$(groupId)).data.ownerId == request.auth.uid
         && get(/databases/$(database)/documents/groups/$(groupId)).data.roles.get(request.auth.uid, 'member') == 'owner';
+    }
+
+    function communityMemberPath(groupId, userId) {
+      return /databases/$(database)/documents/groups/$(groupId)/members/$(userId);
+    }
+
+    function communityMemberRoleIds(groupId, userId) {
+      let groupData = get(/databases/$(database)/documents/groups/$(groupId)).data;
+      let memberPath = communityMemberPath(groupId, userId);
+      let customRoles = exists(memberPath) ? get(memberPath).data.get('roleIds', []) : [];
+      let baseRole = groupData.roles.get(userId, 'member');
+      return customRoles.concat(['@everyone', 'builtin:' + baseRole]);
+    }
+
+    function communityHasPermission(groupId, permission) {
+      let groupData = get(/databases/$(database)/documents/groups/$(groupId)).data;
+      let legacyRole = groupData.roles.get(request.auth.uid, 'member');
+      let memberPath = communityMemberPath(groupId, request.auth.uid);
+      let memberPermissions = exists(memberPath) ? get(memberPath).data.get('permissions', {}) : {};
+      return activeUser()
+        && request.auth.uid in groupData.members
+        && (
+          legacyRole in ['owner', 'admin']
+          || memberPermissions.get(permission, false) == true
+          || (legacyRole == 'moderator' && permission in ['manageMessages', 'pinMessages', 'managePolls'])
+          || (legacyRole == 'member' && permission in ['viewChannels', 'sendMessages', 'readHistory', 'attachFiles', 'embedLinks', 'addReactions', 'createPolls', 'viewMembers'])
+        );
+    }
+
+    function communityPermissionOverrideAllows(override, userId, roleIds, baseAllowed) {
+      let allowRoles = override.get('allowRoles', []);
+      let denyRoles = override.get('denyRoles', []);
+      let allowUsers = override.get('allowUsers', []);
+      let denyUsers = override.get('denyUsers', []);
+      return (userId in allowUsers || roleIds.hasAny(allowRoles))
+        || (baseAllowed && !(userId in denyUsers) && !roleIds.hasAny(denyRoles));
+    }
+
+    function communityChannelPermission(channelId, permission) {
+      let channel = get(/databases/$(database)/documents/groupChannels/$(channelId)).data;
+      let groupId = channel.groupId;
+      let categoryId = channel.get('categoryId', '');
+      let categoryPath = /databases/$(database)/documents/groups/$(groupId)/categories/$(categoryId);
+      let roleIds = communityMemberRoleIds(groupId, request.auth.uid);
+      let categoryOverrides = categoryId is string && categoryId.size() > 0 && exists(categoryPath)
+        ? get(categoryPath).data.get('permissionOverrides', {}).get(permission, {})
+        : {};
+      let channelOverrides = channel.get('permissionOverrides', {}).get(permission, {});
+      let baseAllowed = communityHasPermission(groupId, permission);
+      let categoryAllowed = communityPermissionOverrideAllows(categoryOverrides, request.auth.uid, roleIds, baseAllowed);
+      return communityPermissionOverrideAllows(channelOverrides, request.auth.uid, roleIds, categoryAllowed);
+    }
+
+    function isCommunityAdmin(groupId) {
+      return communityHasPermission(groupId, 'manageGroup');
+    }
+
+    function isCommunityModerator(groupId) {
+      return communityHasPermission(groupId, 'manageMessages');
+    }
+
+    function isCommunityMemberAfter(groupId, userId) {
+      let groupPath = /databases/$(database)/documents/groups/$(groupId);
+      return existsAfter(groupPath) && userId in getAfter(groupPath).data.members;
+    }
+
+    function validCommunityPermissionOverrides(overrides) {
+      return overrides is map
+        && overrides.keys().hasOnly(['viewChannels', 'sendMessages', 'readHistory', 'attachFiles', 'embedLinks', 'addReactions', 'createPolls', 'pinMessages', 'manageMessages', 'managePolls'])
+        && (!('viewChannels' in overrides) || overrides.viewChannels is map)
+        && (!('sendMessages' in overrides) || overrides.sendMessages is map)
+        && (!('readHistory' in overrides) || overrides.readHistory is map)
+        && (!('attachFiles' in overrides) || overrides.attachFiles is map)
+        && (!('embedLinks' in overrides) || overrides.embedLinks is map)
+        && (!('addReactions' in overrides) || overrides.addReactions is map)
+        && (!('createPolls' in overrides) || overrides.createPolls is map)
+        && (!('pinMessages' in overrides) || overrides.pinMessages is map)
+        && (!('manageMessages' in overrides) || overrides.manageMessages is map)
+        && (!('managePolls' in overrides) || overrides.managePolls is map);
+    }
+
+    function validCommunityRolePermissions(permissions) {
+      return permissions is map
+        && permissions.keys().hasOnly(['viewChannels', 'sendMessages', 'readHistory', 'attachFiles', 'embedLinks', 'addReactions', 'createPolls', 'viewMembers', 'mentionEveryone', 'manageMessages', 'pinMessages', 'managePolls', 'manageChannels', 'manageCategories', 'manageRoles', 'manageMembers', 'createInvites', 'manageGroup'])
+        && (!('viewChannels' in permissions) || permissions.viewChannels is bool)
+        && (!('sendMessages' in permissions) || permissions.sendMessages is bool)
+        && (!('readHistory' in permissions) || permissions.readHistory is bool)
+        && (!('attachFiles' in permissions) || permissions.attachFiles is bool)
+        && (!('embedLinks' in permissions) || permissions.embedLinks is bool)
+        && (!('addReactions' in permissions) || permissions.addReactions is bool)
+        && (!('createPolls' in permissions) || permissions.createPolls is bool)
+        && (!('viewMembers' in permissions) || permissions.viewMembers is bool)
+        && (!('mentionEveryone' in permissions) || permissions.mentionEveryone is bool)
+        && (!('manageMessages' in permissions) || permissions.manageMessages is bool)
+        && (!('pinMessages' in permissions) || permissions.pinMessages is bool)
+        && (!('managePolls' in permissions) || permissions.managePolls is bool)
+        && (!('manageChannels' in permissions) || permissions.manageChannels is bool)
+        && (!('manageCategories' in permissions) || permissions.manageCategories is bool)
+        && (!('manageRoles' in permissions) || permissions.manageRoles is bool)
+        && (!('manageMembers' in permissions) || permissions.manageMembers is bool)
+        && (!('createInvites' in permissions) || permissions.createInvites is bool)
+        && (!('manageGroup' in permissions) || permissions.manageGroup is bool);
+    }
+
+    function validDefaultCommunityPermissions(permissions) {
+      return permissions is map
+        && permissions.keys().hasOnly(['viewChannels', 'sendMessages', 'readHistory', 'attachFiles', 'embedLinks', 'addReactions', 'createPolls', 'viewMembers'])
+        && permissions.get('viewChannels', false) == true
+        && permissions.get('sendMessages', false) == true
+        && permissions.get('readHistory', false) == true
+        && permissions.get('attachFiles', false) == true
+        && permissions.get('embedLinks', false) == true
+        && permissions.get('addReactions', false) == true
+        && permissions.get('createPolls', false) == true
+        && permissions.get('viewMembers', false) == true;
+    }
+
+    function validCommunityMemberRecord(userId) {
+      return request.resource.data.keys().hasOnly(['uid', 'roleIds', 'permissions', 'createdAt', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['uid', 'roleIds', 'permissions'])
+        && request.resource.data.uid == userId
+        && request.resource.data.roleIds is list
+        && request.resource.data.roleIds.size() <= 30
+        && request.resource.data.roleIds.toSet().size() == request.resource.data.roleIds.size()
+        && validCommunityRolePermissions(request.resource.data.permissions)
+        && (!('createdAt' in request.resource.data) || request.resource.data.createdAt == request.time)
+        && (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt == request.time);
     }
 
     function validCommunityGroupAdminUpdate(groupId) {
