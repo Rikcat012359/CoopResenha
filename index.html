@@ -3818,6 +3818,7 @@ function renderMessageDocs(docs){
 }
 function stopCurrentMessages(){if(stopMessages){stopMessages();stopMessages=null}}
 function listenToMessages(ref){
+  if(replyTarget&&replyTarget.roomKey!==currentRoomKey){replyTarget=null;renderReplyComposerPreview()}
   stopCurrentMessages();Array.from($("messages").querySelectorAll(".msg")).forEach(cleanupMessagePoll);currentMessagesCollection=ref;searchModeActive=false;$("searchStatus").classList.add("hidden");
   $("messages").innerHTML='<p class="muted">Carregando mensagens...</p>';
   let firstMessageSnapshot=true;
