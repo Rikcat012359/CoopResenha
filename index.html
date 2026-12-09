@@ -40,7 +40,10 @@ input:focus{border-color:var(--profile-theme-3bb875,#463bb8);box-shadow:0 0 0 3p
 .side-title{font-size:11px;color:var(--profile-theme-8ba08d,#8b91a0);font-weight:800;text-transform:uppercase;letter-spacing:.1em;padding:4px 10px 9px}
 .nav-item{display:block;width:100%;text-align:left;background:transparent;color:var(--profile-theme-cbdccb,#cbd1dc);padding:11px 12px;border-radius:10px;margin:3px 0;font-weight:650}
 #privateNav{display:flex;flex-wrap:wrap;gap:5px;align-items:flex-start}
-#privateNav .private-row{display:flex;align-items:center;gap:3px;max-width:100%;margin:0 0 3px}\n#privateNav .private-link{display:inline-flex;width:auto;max-width:100%;flex:0 1 auto;white-space:normal;overflow-wrap:anywhere;margin:0}\n#privateNav .private-remove{background:transparent;color:var(--profile-theme-a4b7a5,#a4aab7);border:0;border-radius:7px;padding:5px 7px;font-size:14px;line-height:1;flex:none}\n#privateNav .private-remove:hover{background:#3a2634;color:#ffb5c0}
+#privateNav .private-row{display:flex;align-items:center;gap:3px;max-width:100%;margin:0 0 3px}
+#privateNav .private-link{display:inline-flex;width:auto;max-width:100%;flex:0 1 auto;white-space:normal;overflow-wrap:anywhere;margin:0}
+#privateNav .private-remove{background:transparent;color:var(--profile-theme-a4b7a5,#a4aab7);border:0;border-radius:7px;padding:5px 7px;font-size:14px;line-height:1;flex:none}
+#privateNav .private-remove:hover{background:#3a2634;color:#ffb5c0}
 .nav-item.active,.nav-item:hover{background:var(--profile-theme-234b38,#29234b);color:var(--profile-theme-fff,#fff)}
 .chat-main{min-width:0;flex:1;display:flex;flex-direction:column;background:linear-gradient(180deg,var(--profile-theme-172a1d,#17182a),var(--profile-theme-112219,#131122))}
 .chat-main .chathead,.chat-main .composer{flex:none}
@@ -577,16 +580,160 @@ body.light .composer-actions-trigger::after{background:rgba(0,0,0,.045)}
 .external-gif-credit a{color:var(--profile-theme-a1e5ba,#a1a2e5);text-decoration:underline}
 
 
-.community-sidebar-section{margin-top:20px;padding-top:14px;border-top:1px solid var(--profile-theme-2c4934,#2c2f49)}\n.community-sidebar-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:9px}\n.community-sidebar-actions button{min-width:0;padding:8px 7px;font-size:11px}\n.community-empty{font-size:11px;padding:3px 9px;line-height:1.5}\n.community-group{margin:7px 0 13px}\n.community-group-head{display:flex;align-items:center;gap:5px;margin-bottom:5px}\n.community-group-open{display:flex;align-items:center;gap:8px;min-width:0;flex:1;padding:6px 8px;background:transparent;text-align:left;color:var(--profile-theme-e4efe5,#e4e7ef);font-size:12px}\n.community-group-icon{display:grid;place-items:center;flex:none;width:27px;height:27px;border-radius:8px;background:var(--community-accent,var(--profile-theme-248c57,#30248c));color:#fff;font-size:15px}\n.community-group-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n.community-group-settings{flex:none;padding:6px 8px;background:transparent;color:var(--profile-theme-a4b7a5,#a4aab7)}
+.community-sidebar-section{margin-top:20px;padding-top:14px;border-top:1px solid var(--profile-theme-2c4934,#2c2f49)}
+.community-sidebar-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:9px}
+.community-sidebar-actions button{min-width:0;padding:8px 7px;font-size:11px}
+.community-empty{font-size:11px;padding:3px 9px;line-height:1.5}
+.community-group{margin:7px 0 13px}
+.community-group-head{display:flex;align-items:center;gap:5px;margin-bottom:5px}
+.community-group-open{display:flex;align-items:center;gap:8px;min-width:0;flex:1;padding:6px 8px;background:transparent;text-align:left;color:var(--profile-theme-e4efe5,#e4e7ef);font-size:12px}
+.community-group-icon{display:grid;place-items:center;flex:none;width:27px;height:27px;border-radius:8px;background:var(--community-accent,var(--profile-theme-248c57,#30248c));color:#fff;font-size:15px}
+.community-group-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.community-group-settings{flex:none;padding:6px 8px;background:transparent;color:var(--profile-theme-a4b7a5,#a4aab7)}
 .community-group-leave{color:#f0a4a4}
-\n.community-category{margin:8px 0 3px}\n.community-category-toggle{display:flex;align-items:center;gap:5px;width:100%;padding:5px 7px;text-align:left;background:transparent;color:var(--profile-theme-95ad98,#959bad);font-size:10px;letter-spacing:.06em;text-transform:uppercase}\n.community-category-toggle:hover{background:transparent;color:var(--profile-theme-e4efe5,#e4e7ef)}\n.community-channel-link{display:flex;align-items:center;gap:7px;width:100%;margin:2px 0;padding:8px 9px;background:transparent;color:var(--profile-theme-cbdccb,#cbd1dc);font-size:12px;text-align:left;font-weight:650}\n.community-channel-link:hover,.community-channel-link.active{background:var(--community-active-bg,var(--profile-theme-234b38,#29234b));color:var(--profile-theme-fff,#fff)}\n.community-channel-hash{color:var(--profile-theme-8ba08d,#8b91a0);font-weight:800}\n.community-channel-name{min-width:0;flex:1;overflow-wrap:anywhere}\n.community-channel-link .badge-count{flex:none}\n.community-accent-preview{display:inline-block;width:15px;height:15px;border-radius:50%;vertical-align:middle;margin-right:5px;border:1px solid #ffffff55}\n.community-manager-section{margin-top:17px;padding-top:13px;border-top:1px solid var(--profile-theme-34533b,#343953)}\n.community-manager-section h3{font-size:14px;margin:0 0 9px}\n.community-manager-row{display:flex;align-items:center;gap:7px;margin:7px 0;min-width:0}\n.community-manager-row input,.community-manager-row select{min-width:0;flex:1;padding:9px 10px}\n.community-manager-row button{flex:none;padding:8px 10px;font-size:11px}\n.community-member-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--profile-theme-34533b,#343953)}\n.community-member-name{min-width:0;flex:1;font-size:12px;overflow-wrap:anywhere}\n.community-member-row select{width:110px;min-width:0;padding:7px;font-size:11px}\n.community-invite-link{font-size:11px;color:var(--profile-theme-9de3b6,#9d9ee3);overflow-wrap:anywhere;padding:8px;border-radius:8px;background:var(--profile-theme-12231a,#141223)}\n.community-explore-card{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--profile-theme-34533b,#343953);border-radius:11px;margin:8px 0}\n.community-explore-card .community-explore-info{min-width:0;flex:1}\n.community-explore-card strong{display:block;font-size:13px}\n.community-explore-card p{font-size:11px;margin:3px 0 0;color:var(--profile-theme-a4b7a5,#a4aab7)}
-@media(max-width:640px){.sidebar{max-height:230px}.community-sidebar-actions{display:flex}.community-sidebar-actions button{flex:1}.community-group{margin:5px 0 8px}.community-group-head{margin-bottom:2px}.community-channel-link{display:inline-flex;width:auto;max-width:100%;margin:2px;padding:7px 9px}.community-category{margin:3px 0}.community-category-toggle{padding:4px 6px}}\n</style>
+
+.community-category{margin:8px 0 3px}
+.community-category-toggle{display:flex;align-items:center;gap:5px;width:100%;padding:5px 7px;text-align:left;background:transparent;color:var(--profile-theme-95ad98,#959bad);font-size:10px;letter-spacing:.06em;text-transform:uppercase}
+.community-category-toggle:hover{background:transparent;color:var(--profile-theme-e4efe5,#e4e7ef)}
+.community-channel-link{display:flex;align-items:center;gap:7px;width:100%;margin:2px 0;padding:8px 9px;background:transparent;color:var(--profile-theme-cbdccb,#cbd1dc);font-size:12px;text-align:left;font-weight:650}
+.community-channel-link:hover,.community-channel-link.active{background:var(--community-active-bg,var(--profile-theme-234b38,#29234b));color:var(--profile-theme-fff,#fff)}
+.community-channel-hash{color:var(--profile-theme-8ba08d,#8b91a0);font-weight:800}
+.community-channel-name{min-width:0;flex:1;overflow-wrap:anywhere}
+.community-channel-link .badge-count{flex:none}
+.community-accent-preview{display:inline-block;width:15px;height:15px;border-radius:50%;vertical-align:middle;margin-right:5px;border:1px solid #ffffff55}
+.community-manager-section{margin-top:17px;padding-top:13px;border-top:1px solid var(--profile-theme-34533b,#343953)}
+.community-manager-section h3{font-size:14px;margin:0 0 9px}
+.community-manager-row{display:flex;align-items:center;gap:7px;margin:7px 0;min-width:0}
+.community-manager-row input,.community-manager-row select{min-width:0;flex:1;padding:9px 10px}
+.community-manager-row button{flex:none;padding:8px 10px;font-size:11px}
+.community-member-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--profile-theme-34533b,#343953)}
+.community-member-name{min-width:0;flex:1;font-size:12px;overflow-wrap:anywhere}
+.community-member-row select{width:110px;min-width:0;padding:7px;font-size:11px}
+.community-invite-link{font-size:11px;color:var(--profile-theme-9de3b6,#9d9ee3);overflow-wrap:anywhere;padding:8px;border-radius:8px;background:var(--profile-theme-12231a,#141223)}
+.community-explore-card{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--profile-theme-34533b,#343953);border-radius:11px;margin:8px 0}
+.community-explore-card .community-explore-info{min-width:0;flex:1}
+.community-explore-card strong{display:block;font-size:13px}
+.community-explore-card p{font-size:11px;margin:3px 0 0;color:var(--profile-theme-a4b7a5,#a4aab7)}
+@media(max-width:640px){.sidebar{max-height:230px}.community-sidebar-actions{display:flex}.community-sidebar-actions button{flex:1}.community-group{margin:5px 0 8px}.community-group-head{margin-bottom:2px}.community-channel-link{display:inline-flex;width:auto;max-width:100%;margin:2px;padding:7px 9px}.community-category{margin:3px 0}.community-category-toggle{padding:4px 6px}}
+
+/* Discord-inspired community navigation */
+.chat-layout{display:flex;flex:1;min-height:0}
+.server-rail{width:68px;flex:none;display:flex;flex-direction:column;align-items:center;gap:9px;padding:12px 8px;background:var(--profile-theme-0c120e,#0c120e);border-right:1px solid var(--profile-theme-28372c,#28372c);overflow:auto}
+.server-rail-btn{position:relative;display:grid;place-items:center;width:46px;height:46px;min-height:46px;flex:none;padding:0;border:0;border-radius:16px;background:var(--profile-theme-1c2b21,#1c2b21);color:var(--profile-theme-e4efe5,#e4efe5);font-weight:850;font-size:15px;transition:border-radius .18s ease,background .18s ease,transform .18s ease}
+.server-rail-btn:hover,.server-rail-btn.active{border-radius:14px;background:var(--community-accent,#43c99a);color:#fff;transform:translateY(-1px)}
+.server-rail-btn.active:before{content:"";position:absolute;left:-9px;top:9px;bottom:9px;width:4px;border-radius:0 5px 5px 0;background:var(--profile-theme-fff,#fff)}
+.server-rail-btn img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.server-rail-btn .server-rail-fallback{display:grid;place-items:center;width:100%;height:100%}
+.server-rail-divider{width:30px;height:2px;flex:none;border-radius:2px;background:var(--profile-theme-35463a,#35463a)}
+.server-rail-list{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%}
+.server-rail-empty{margin:0;color:var(--profile-theme-a4b7a5,#a4b7a5);font-weight:800}
+.server-rail-bottom{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:auto}
+.server-rail-add{background:var(--profile-theme-14241a,#14241a);color:var(--profile-theme-63d99e,#63d99e);font-size:24px}
+.server-rail-explore{background:var(--profile-theme-14241a,#14241a);color:var(--profile-theme-9db8a4,#9db8a4);font-size:23px}
+.sidebar{width:246px;min-width:220px;flex:none;display:flex;flex-direction:column;padding:0;overflow:auto;background:var(--profile-theme-101f16,#101f16);border-right:1px solid var(--profile-theme-2c4934,#2c4934)}
+#homeSidebar,#communitySidebar{min-height:0;display:flex;flex-direction:column}
+#homeSidebar{padding:18px 12px}
+#communitySidebar{height:100%}
+#homeSidebar.hidden,#communitySidebar.hidden{display:none}
+.community-server-header-wrap{position:sticky;top:0;z-index:2;padding:0 12px 9px;background:var(--profile-theme-101f16,#101f16);border-bottom:1px solid var(--profile-theme-2c4934,#2c4934)}
+.community-server-header{display:flex;align-items:center;gap:9px;width:100%;padding:14px 7px 10px;background:transparent;text-align:left;color:var(--profile-theme-e4efe5,#e4efe5);font-size:14px;font-weight:850;border-bottom:1px solid transparent}
+.community-server-header:hover{background:var(--profile-theme-172a1d,#172a1d)}
+.community-server-header-icon{width:30px;height:30px;flex:none;display:grid;place-items:center;border-radius:9px;background:var(--community-accent,#43c99a);color:white;overflow:hidden}
+.community-server-header-icon img{width:100%;height:100%;object-fit:cover}
+.community-server-header-name{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.community-server-header-chevron{color:var(--profile-theme-9aab9d,#9aab9d)}
+.community-server-description{padding:0 8px 3px;color:var(--profile-theme-95ad98,#95ad98);font-size:10px;line-height:1.4}
+#communityNav{flex:1;min-height:0;overflow:auto;padding:10px 9px 14px}
+.community-group{margin:0}
+.community-category{margin:5px 0 9px}
+.community-category-head{display:flex;align-items:center;gap:4px}
+.community-category-toggle{display:flex;align-items:center;gap:6px;flex:1;min-width:0;padding:8px 7px;text-align:left;background:transparent;color:var(--profile-theme-95ad98,#95ad98);font-size:10px;font-weight:850;letter-spacing:.07em;text-transform:uppercase}
+.community-category-toggle:hover{color:var(--profile-theme-e4efe5,#e4efe5)}
+.community-category-add{width:26px;height:26px;flex:none;padding:0;background:transparent;color:var(--profile-theme-95ad98,#95ad98);font-size:19px}
+.community-channel-row{display:flex;align-items:center;gap:3px;margin:2px 0}
+.community-channel-link{display:flex;align-items:center;gap:7px;min-width:0;flex:1;width:auto;margin:0;padding:8px 9px;border-radius:7px;background:transparent;color:var(--profile-theme-cbdccb,#cbdccb);font-size:12px;text-align:left;font-weight:650}
+.community-channel-link:hover,.community-channel-link.active{background:var(--community-active-bg,#234b38);color:var(--profile-theme-fff,#fff)}
+.community-channel-hash{color:var(--profile-theme-8ba08d,#8ba08d);font-weight:800}
+.community-channel-name{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.community-channel-settings{width:25px;height:27px;flex:none;padding:0;background:transparent;color:var(--profile-theme-8ba08d,#8ba08d);font-size:13px;opacity:0}
+.community-channel-row:hover .community-channel-settings,.community-channel-row:focus-within .community-channel-settings{opacity:1}
+.community-channel-link .badge-count{flex:none}
+.community-empty{font-size:11px;padding:8px 9px;line-height:1.5}
+.community-sidebar-footer{display:flex;gap:6px;padding:9px 11px;border-top:1px solid var(--profile-theme-2c4934,#2c4934)}
+.community-sidebar-footer button{flex:1;padding:8px 7px;font-size:11px}
+.community-icon-preview{display:flex;align-items:center;gap:12px;margin:8px 0 14px}
+.community-icon-preview img,.community-icon-preview .community-icon-fallback{width:64px;height:64px;border-radius:18px;object-fit:cover;display:grid;place-items:center;background:var(--community-accent,#43c99a);color:white;font-size:23px;font-weight:850}
+.community-role-row{display:flex;align-items:center;gap:8px;padding:9px 2px;border-bottom:1px solid var(--profile-theme-28372c,#28372c)}
+.community-role-swatch{width:13px;height:13px;border-radius:50%;flex:none}
+.community-permission-group{padding:10px 0;border-bottom:1px solid var(--profile-theme-28372c,#28372c)}
+.community-permission-group h4{margin:0 0 7px;font-size:12px}
+.community-permission-check{display:flex;align-items:center;gap:8px;padding:6px 1px;font-size:12px;color:var(--profile-theme-cbdccb,#cbdccb)}
+.community-permission-check input{width:16px;height:16px;flex:none}
+.community-role-chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.community-role-chip{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--profile-theme-35463a,#35463a);border-radius:99px;padding:4px 8px;font-size:10px}
+.community-permission-state{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px}
+.community-permission-state button{padding:7px 4px;font-size:10px}
+.community-permission-state button.active{outline:2px solid var(--community-accent,#43c99a)}
+@media(max-width:640px){
+ .chat-layout{flex-direction:column}
+ .server-rail{width:100%;height:60px;min-height:60px;flex-direction:row;justify-content:flex-start;gap:8px;padding:7px 9px;border-right:0;border-bottom:1px solid var(--profile-theme-28372c,#28372c);overflow-x:auto;overflow-y:hidden}
+ .server-rail-btn{width:42px;height:42px;min-height:42px;border-radius:14px}
+ .server-rail-btn.active:before{left:7px;right:7px;top:auto;bottom:-7px;width:auto;height:3px;border-radius:4px 4px 0 0}
+ .server-rail-divider{width:2px;height:28px}
+ .server-rail-list,.server-rail-bottom{flex-direction:row;width:auto;gap:7px;margin:0}
+ .server-rail-bottom{margin-left:auto}
+ .sidebar{width:100%;min-width:0;max-height:174px;padding:0;border-right:0;border-bottom:1px solid var(--profile-theme-2c4934,#2c4934)}
+ #homeSidebar{padding:8px 10px}
+ #communitySidebar{max-height:174px}
+ .community-server-header-wrap{padding:0 9px 5px}
+ .community-server-header{padding:6px 5px}
+ .community-server-header-icon{width:26px;height:26px}
+ .community-server-description{display:none}
+ #communityNav{padding:5px 8px 8px}
+ .community-category{display:inline-block;vertical-align:top;min-width:100%;margin:0 0 3px}
+ .community-category-toggle{padding:4px 6px}
+ .community-channel-row{display:inline-flex;max-width:100%;margin:1px 3px 2px 0;vertical-align:top}
+ .community-channel-link{max-width:100%;padding:7px 9px}
+ .community-channel-settings{opacity:1}
+ .community-sidebar-footer{padding:5px 8px}
+}
+</style>
 </head>
 <body>
 <div class="wrap">
   <section id="welcome" class="center"><div class="panel welcome"><div class="brand">Coop<span>Resenha</span></div><p class="muted">Um lugar simples para conversar com a galera do SM64CoopDX.</p><div class="actions"><button id="goLogin">Entrar</button><button class="secondary" id="goRegister">Criar conta</button></div><p class="hint">Use um nome de usuário. Não coloque dados pessoais na conversa.</p></div></section>
   <section id="authView" class="center hidden"><div class="panel welcome"><div class="brand">Coop<span>Resenha</span></div><h2 id="authTitle">Entrar</h2><form id="authForm"><div class="field"><label for="username">Nome de usuário</label><input id="username" autocomplete="username" minlength="3" maxlength="20" required placeholder="Ex.: jogador_64"></div><div class="field"><label for="password">Senha</label><input id="password" type="password" autocomplete="current-password" minlength="6" required placeholder="Mínimo de 6 caracteres"></div><button id="authSubmit" type="submit" style="width:100%">Entrar</button></form><p id="authError" class="error"></p><button id="back" class="secondary">Voltar</button><p class="hint">O nome pode ter letras, números e _. Não use sua senha em outros sites.</p></div></section>
-  <section id="chatView" class="center hidden"><div class="panel chat"><div class="chat-layout"><aside class="sidebar"><div class="side-section"><div class="side-title">Salas oficiais</div><button id="generalNav" class="nav-item active"># geral</button><button id="modsNav" class="nav-item group-link"># Mods</button><button id="smwcoopdxNav" class="nav-item group-link"># SMWCoopDX</button></div><div class="side-section community-sidebar-section"><div class="side-title">Minhas comunidades</div><div id="communityNav"><p class="muted community-empty">Você ainda não participa de grupos.</p></div><div class="community-sidebar-actions"><button id="createCommunityBtn" class="secondary" type="button">＋ Criar grupo</button><button id="exploreCommunitiesBtn" class="secondary" type="button">⌕ Explorar</button></div></div><div class="side-section"><div class="side-title">Chats privados</div><div id="privateNav"><p class="muted" style="font-size:12px;padding:0 9px">Nenhum chat privado.</p></div></div></aside><div class="chat-main"><header class="chathead">
+  <section id="chatView" class="center hidden"><div class="panel chat"><div class="chat-layout">
+<nav class="server-rail" aria-label="Servidores e comunidades">
+  <button id="homeRailBtn" class="server-rail-btn is-home active" type="button" title="Início" aria-label="Início"><span>CR</span></button>
+  <div class="server-rail-divider"></div>
+  <div id="communityRail" class="server-rail-list"><p class="server-rail-empty">+</p></div>
+  <div class="server-rail-bottom">
+    <button id="createCommunityBtn" class="server-rail-btn server-rail-add" type="button" title="Criar comunidade" aria-label="Criar comunidade">＋</button>
+    <button id="exploreCommunitiesBtn" class="server-rail-btn server-rail-explore" type="button" title="Explorar comunidades" aria-label="Explorar comunidades">⌕</button>
+  </div>
+</nav>
+<aside class="sidebar">
+  <div id="homeSidebar">
+    <div class="side-section"><div class="side-title">Salas oficiais</div><button id="generalNav" class="nav-item active"># geral</button><button id="modsNav" class="nav-item group-link"># Mods</button><button id="smwcoopdxNav" class="nav-item group-link"># SMWCoopDX</button></div>
+    <div class="side-section"><div class="side-title">Mensagens diretas</div><div id="privateNav"><p class="muted" style="font-size:12px;padding:0 9px">Nenhum chat privado.</p></div></div>
+  </div>
+  <div id="communitySidebar" class="hidden">
+    <div class="community-server-header-wrap">
+      <button id="communitySidebarHeader" class="community-server-header" type="button" title="Configurações da comunidade">
+        <span id="communitySidebarIcon" class="community-server-header-icon">🧩</span>
+        <span id="communitySidebarName" class="community-server-header-name">Comunidade</span>
+        <span class="community-server-header-chevron">⌄</span>
+      </button>
+      <div id="communitySidebarDescription" class="community-server-description"></div>
+    </div>
+    <div id="communityNav"><p class="muted community-empty">Carregando canais...</p></div>
+    <div class="community-sidebar-footer">
+      <button id="communityInviteBtn" class="secondary" type="button">Convidar</button>
+      <button id="communityManageBtn" class="secondary" type="button">Configurar</button>
+    </div>
+  </div>
+</aside><div class="chat-main"><header class="chathead">
   <div class="room-identity">
     <div class="brand-mark" aria-hidden="true">CR</div>
     <div class="room-heading">
@@ -664,7 +811,7 @@ let currentRoomKey="general",currentMessagesCollection=null,profileCache=new Map
 
 let userSettings={theme:"dark",soundEnabled:false,desktopNotificationsEnabled:false,batterySaverEnabled:false};
 let unreadCounts=new Map(),unreadReadAt=new Map(),unreadStops=new Map(),unreadStarting=new Map(),unreadDesiredRoomIds=new Set(),unreadRefreshGeneration=0,stopBanWatch=null,featureModalRoot=null,featureModalContent=null,messageAudio=null,batteryRealtimePaused=false;
-let stopCommunityGroups=null,communityChannelStops=new Map(),communityCategoryStops=new Map(),communityGroups=new Map(),communityChannels=new Map(),communityCategories=new Map(),activeCommunityGroupId=null,activeCommunityChannelId=null,collapsedCommunityCategories=new Set();
+let stopCommunityGroups=null,communityChannelStops=new Map(),communityCategoryStops=new Map(),communityRoleStops=new Map(),communityMemberStops=new Map(),communityGroups=new Map(),communityChannels=new Map(),communityCategories=new Map(),communityRoleDefinitions=new Map(),communityMembers=new Map(),activeCommunityGroupId=null,activeCommunityChannelId=null,collapsedCommunityCategories=new Set(),communityIconDraft=null,communityIconPreviewUrl=null;
 
 function communityRole(group,uid){
   const id=uid||auth.currentUser&&auth.currentUser.uid;
