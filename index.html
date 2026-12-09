@@ -4181,15 +4181,15 @@ async function voiceCallEnsurePeer(remote){
   const pc=new RTCPeerConnection({iceServers:VOICE_CALL_ICE_SERVERS,iceTransportPolicy:VOICE_CALL_ICE_POLICY});
   const cameraTransceiver=pc.addTransceiver("video",{direction:session.permissionCanUseVideo?"sendrecv":"recvonly"});
   const screenTransceiver=pc.addTransceiver("video",{direction:session.permissionCanShareScreen?"sendrecv":"recvonly"});
-  const peer={remote,pc,audio:null,cameraTransceiver,screenTransceiver,pendingCandidates:[],stopAnswer:null,offerId:null,handledOfferId:null};
+  const peer={remote,pc,audio:null,cameraTransceiver,screenTransceiver,videoTrackFailures:[],pendingCandidates:[],stopAnswer:null,offerId:null,handledOfferId:null};
   session.peers.set(remote.sessionId,peer);
   const tracks=session.localStream?session.localStream.getAudioTracks():[];
   if(tracks.length)tracks.forEach(track=>pc.addTrack(track,session.localStream));
   else pc.addTransceiver("audio",{direction:"recvonly"});
   const cameraTrack=session.cameraStream&&session.cameraStream.getVideoTracks()[0];
   const screenTrack=session.screenStream&&session.screenStream.getVideoTracks()[0];
-  if(cameraTrack)await voiceCallSetPeerVideoTrack(peer,"camera",cameraTrack);
-  if(screenTrack)await voiceCallSetPeerVideoTrack(peer,"screen",screenTrack);
+  if(cameraTrack&&!(await voiceCallSetPeerVideoTrack(peer,"camera",cameraTrack)))peer.videoTrackFailures.push("câmera");
+  if(screenTrack&&!(await voiceCallSetPeerVideoTrack(peer,"screen",screenTrack)))peer.videoTrackFailures.push("tela");
   pc.onicecandidate=event=>{
     if(!event.candidate||!event.candidate.candidate||activeVoiceCall!==session)return;
     session.roomRef.collection("candidates").add({
@@ -4219,7 +4219,12 @@ async function voiceCallEnsurePeer(remote){
       voiceCallSetStatus("O navegador bloqueou a reprodução automática. Toque em “Ativar áudio recebido”.");
     });
   };
-  pc.onconnectionstatechange=()=>{voiceCallRefreshStatus();voiceCallRenderRoster()};
+  pc.onconnectionstatechange=()=>{
+    voiceCallRefreshStatus();voiceCallRenderRoster();
+    if(pc.connectionState==="connected"&&peer.videoTrackFailures.length){
+      voiceCallSetStatus((remote.displayName||"Participante")+" conectou, mas não recebeu "+peer.videoTrackFailures.join(" e ")+".");
+    }
+  };
   pc.oniceconnectionstatechange=()=>{if(pc.iceConnectionState==="failed")voiceCallSetStatus("Não foi possível encontrar uma rota de mídia. Sua rede pode exigir um servidor TURN.")};
   if(voiceCallShouldInitiate(session,remote)){
     const offer=await pc.createOffer();
