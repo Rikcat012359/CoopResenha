@@ -166,6 +166,8 @@ input:focus{border-color:var(--profile-theme-3bb875,#463bb8);box-shadow:0 0 0 3p
 .sticker-choice{width:100%;min-width:0;padding:5px;display:flex;align-items:center;justify-content:center;background:transparent;border:0}
 .sticker-choice:hover{background:transparent}
 .sticker-choice img{height:104px}
+.sticker-choice img.sticker-gif-static-preview{background:var(--profile-theme-12231a,#141223)}
+#messages>.msg{content-visibility:auto;contain-intrinsic-size:auto 150px}
 .sticker-card-actions{display:flex;gap:5px;min-width:0}
 .sticker-card-actions button{flex:1;min-width:0;padding:6px 5px!important;font-size:10px!important;border-radius:8px}
 .sticker-card-actions .sticker-recent-remove{flex:0 0 30px;font-size:15px!important}
@@ -2397,13 +2399,16 @@ async function readStickerFile(file){
   });
 }
 async function refreshStickerManagerList(host){
+  host.querySelectorAll(".sticker-manager-gif").forEach(image=>releaseCoopLazyGif(image,host));
   host.innerHTML="";
   try{
     const snap=await db.collection("stickers").orderBy("createdAt","desc").limit(100).get();
     if(snap.empty){const empty=document.createElement("p");empty.className="muted";empty.textContent="Ainda não há imagens na biblioteca.";host.appendChild(empty);return}
     snap.forEach(doc=>{
       const data=doc.data(),row=document.createElement("div");row.className="feature-row sticker-manager-row";
-      const img=document.createElement("img");img.className="sticker-manager-image";img.alt=data.name||"Imagem PNG";img.src="data:"+(data.type||"image/png")+";base64,"+data.data;
+      const img=document.createElement("img");img.className="sticker-manager-image";img.alt=data.name||"Imagem PNG";img.decoding="async";img.loading="lazy";
+      if(getStickerFormat(data)==="gif"){img.classList.add("sticker-manager-gif");img.dataset.coopLazyGifSrc="data:"+(data.type||"image/gif")+";base64,"+data.data}
+      else img.src="data:"+(data.type||"image/png")+";base64,"+data.data;
       const name=document.createElement("span");name.className="sticker-manager-name";name.textContent=data.name||"Imagem PNG";
       const remove=document.createElement("button");remove.className="secondary";remove.type="button";remove.textContent="Excluir";
       remove.addEventListener("click",async()=>{
@@ -2413,6 +2418,7 @@ async function refreshStickerManagerList(host){
         catch(error){console.error(error);remove.disabled=false;alert("Não foi possível excluir a imagem. Confira as regras do Firestore.")}
       });
       row.append(img,name,remove);host.appendChild(row);
+      if(img.classList.contains("sticker-manager-gif"))observeCoopLazyGif(img,host);
     });
   }catch(error){console.error(error);const fail=document.createElement("p");fail.className="hint";fail.textContent="Não foi possível carregar a biblioteca. Confira se as regras atualizadas do Firestore foram publicadas.";host.appendChild(fail)}
 }
@@ -2515,13 +2521,100 @@ function matchesStickerFilter(sticker,filter){
   if(filter==="all"||filter==="recent"||filter==="favorites")return true;
   return getStickerFormat(sticker)===filter;
 }
+const stickerGifPosterCache=new Map();
+let stickerGifPosterQueue=Promise.resolve();
+const stickerGifPlaceholder="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="240" height="160" viewBox="0 0 240 160"><rect width="240" height="160" rx="12" fill="#17231d"/><rect x="82" y="57" width="76" height="46" rx="9" fill="#334c3d"/><text x="120" y="86" text-anchor="middle" font-family="Arial,sans-serif" font-size="20" font-weight="700" fill="#dcebe0">GIF</text></svg>');
+const coopLazyGifObservers=new WeakMap();
+function observeCoopLazyGif(image,root){
+  if(!image||!root||!image.dataset.coopLazyGifSrc)return;
+  if(typeof IntersectionObserver==="undefined"){
+    image.src=image.dataset.coopLazyGifSrc;
+    return;
+  }
+  let observer=coopLazyGifObservers.get(root);
+  if(!observer){
+    observer=new IntersectionObserver(entries=>{
+      entries.forEach(entry=>{
+        const target=entry.target,source=target.dataset.coopLazyGifSrc;
+        if(!source)return;
+        if(entry.isIntersecting){
+          if(!target.getAttribute("src"))target.src=source;
+        }else if(target.hasAttribute("src")){
+          target.removeAttribute("src");
+          target.classList.remove("is-loaded");
+        }
+      });
+    },{root,rootMargin:"140px 0px",threshold:.01});
+    coopLazyGifObservers.set(root,observer);
+  }
+  observer.observe(image);
+}
+function releaseCoopLazyGif(image,root){
+  if(!image)return;
+  const observer=root&&coopLazyGifObservers.get(root);
+  if(observer)observer.unobserve(image);
+  image.removeAttribute("src");
+  image.classList.remove("is-loaded");
+}
+function createStickerGifPoster(source){
+  return new Promise(resolve=>{
+    const decoder=new Image();
+    decoder.decoding="async";
+    decoder.onload=()=>{
+      let poster=null;
+      try{
+        const originalWidth=decoder.naturalWidth||decoder.width||1,originalHeight=decoder.naturalHeight||decoder.height||1;
+        const scale=Math.min(1,240/originalWidth,160/originalHeight);
+        const canvas=document.createElement("canvas");
+        canvas.width=Math.max(1,Math.round(originalWidth*scale));
+        canvas.height=Math.max(1,Math.round(originalHeight*scale));
+        const context=canvas.getContext("2d",{alpha:true});
+        if(context){
+          context.drawImage(decoder,0,0,canvas.width,canvas.height);
+          poster=canvas.toDataURL("image/webp",.78);
+          if(!poster||poster==="data:,")poster=canvas.toDataURL("image/png");
+        }
+      }catch(error){console.warn("Não foi possível criar a miniatura estática do GIF.",error)}
+      decoder.onload=null;decoder.onerror=null;decoder.removeAttribute("src");
+      resolve(poster);
+    };
+    decoder.onerror=()=>{decoder.onload=null;decoder.onerror=null;resolve(null)};
+    decoder.src=source;
+  });
+}
+function prepareStickerGifPreview(image,button,source,cacheKey){
+  const bindAnimation=poster=>{
+    const play=()=>{if(image.isConnected)image.src=source};
+    const pause=()=>{if(image.isConnected)image.src=poster};
+    button.addEventListener("pointerenter",play,{passive:true});
+    button.addEventListener("pointerleave",pause,{passive:true});
+    button.addEventListener("focus",play);
+    button.addEventListener("blur",pause);
+  };
+  const cached=stickerGifPosterCache.get(cacheKey);
+  if(cached){image.src=cached;bindAnimation(cached);return}
+  image.src=stickerGifPlaceholder;
+  stickerGifPosterQueue=stickerGifPosterQueue.then(async()=>{
+    if(!image.isConnected)return;
+    const poster=await createStickerGifPoster(source);
+    if(!poster||!image.isConnected)return;
+    if(stickerGifPosterCache.size>=64)stickerGifPosterCache.delete(stickerGifPosterCache.keys().next().value);
+    stickerGifPosterCache.set(cacheKey,poster);
+    image.src=poster;
+    bindAnimation(poster);
+  }).catch(error=>console.warn("Não foi possível preparar a prévia do GIF.",error));
+}
 function createStickerChoice(item,actions){
   const card=document.createElement("div");card.className="sticker-card";
   const button=document.createElement("button");button.type="button";button.className="sticker-choice";button.title="Selecionar imagem";button.setAttribute("aria-label","Selecionar imagem");
-  const img=document.createElement("img");img.alt="";img.decoding="async";
-  img.addEventListener("load",()=>img.classList.add("is-loaded"),{once:true});
-  img.addEventListener("error",()=>img.classList.add("is-loaded"),{once:true});
-  img.src="data:"+(item.data.type||"image/png")+";base64,"+item.data.data;
+  const img=document.createElement("img");img.alt="";img.decoding="async";img.loading="lazy";
+  img.addEventListener("load",()=>img.classList.add("is-loaded"));
+  img.addEventListener("error",()=>img.classList.add("is-loaded"));
+  const source="data:"+(item.data.type||"image/png")+";base64,"+item.data.data;
+  if(getStickerFormat(item.data)==="gif"){
+    img.classList.add("sticker-gif-static-preview");
+    prepareStickerGifPreview(img,button,source,String(item.id||item.data.name||"gif"));
+  }else img.src=source;
   button.appendChild(img);
   button.addEventListener("click",()=>{
     try{
@@ -2616,7 +2709,10 @@ function observeExternalGifVideo(video){
         if(entry.isIntersecting){
           if(!target.src){target.src=target.dataset.giphyMp4;target.load()}
           const playback=target.play();if(playback&&typeof playback.catch==="function")playback.catch(()=>{});
-        }else target.pause();
+        }else{
+          target.pause();
+          if(target.hasAttribute("src")){target.removeAttribute("src");target.load()}
+        }
       });
     },{root:$("messages"),rootMargin:"120px 0px",threshold:.01});
   }
@@ -2691,8 +2787,9 @@ function createExternalGifChoice(provider,item,previewUrl,searchQuery){
   const images=item&&item.images||{},media=images.fixed_height||images.fixed_width||images.fixed_height_small;
   const mp4Url=provider==="giphy"&&((images.fixed_height&&images.fixed_height.mp4)||(images.fixed_width&&images.fixed_width.mp4));
   if(mp4Url){
-    const video=document.createElement("video");video.className="sticker-choice-video";video.autoplay=true;video.loop=true;video.muted=true;video.playsInline=true;video.preload="metadata";
+    const video=document.createElement("video");video.className="sticker-choice-video";video.autoplay=false;video.loop=true;video.muted=true;video.playsInline=true;video.preload="none";
     video.poster=(images.fixed_height_still&&images.fixed_height_still.url)||(media&&media.webp)||previewUrl;
+    video.dataset.previewSrc=mp4Url;
     video.addEventListener("loadeddata",()=>video.classList.add("is-loaded"),{once:true});
     video.addEventListener("error",()=>{
       const fallback=document.createElement("img");fallback.alt="";fallback.decoding="async";fallback.loading="lazy";
@@ -2700,7 +2797,19 @@ function createExternalGifChoice(provider,item,previewUrl,searchQuery){
       fallback.src=(images.fixed_height&&images.fixed_height.webp)||(media&&media.webp)||(media&&media.url)||previewUrl;
       video.replaceWith(fallback);
     },{once:true});
-    video.src=mp4Url;
+    const startPreview=()=>{
+      if(!video.isConnected)return;
+      if(!video.hasAttribute("src")){video.src=video.dataset.previewSrc;video.load()}
+      const playback=video.play();if(playback&&typeof playback.catch==="function")playback.catch(()=>{});
+    };
+    const stopPreview=()=>{
+      video.pause();
+      if(video.hasAttribute("src")){video.removeAttribute("src");video.load()}
+    };
+    button.addEventListener("pointerenter",startPreview,{passive:true});
+    button.addEventListener("pointerleave",stopPreview,{passive:true});
+    button.addEventListener("focus",startPreview);
+    button.addEventListener("blur",stopPreview);
     button.appendChild(video);
   }else{
     const image=document.createElement("img");image.alt="";image.decoding="async";image.loading="lazy";
@@ -3515,9 +3624,12 @@ function renderMessageDocs(docs){
     if(d.attachment&&typeof d.attachment.data==="string"){
       const att=document.createElement("div");att.className="attachment-preview";const audioInfo=getAudioAttachmentInfo(d.attachment),mime=d.attachment.type||"application/octet-stream",url="data:"+(audioInfo.isAudio?audioInfo.mime:mime)+";base64,"+d.attachment.data,fileName=d.attachment.name||"arquivo";
       if(["image/png","image/jpeg","image/gif","image/webp"].includes(mime)){
-        const img=document.createElement("img");img.decoding="async";img.loading="lazy";
-        if(mime==="image/gif")img.className="attachment-gif-image";
-        img.src=url;img.alt=fileName;att.appendChild(img);
+        const img=document.createElement("img");img.decoding="async";img.loading="lazy";img.alt=fileName;
+        if(mime==="image/gif"){
+          img.className="attachment-gif-image attachment-local-gif-image";
+          img.dataset.coopLazyGifSrc=url;
+        }else img.src=url;
+        att.appendChild(img);
       }
       else if(audioInfo.isAudio){
         const playerCard=document.createElement("div");playerCard.className="audio-attachment";
@@ -3571,6 +3683,7 @@ function renderMessageDocs(docs){
     const current=box.children[index];
     if(current!==el)box.insertBefore(el,current||null);
   });
+  box.querySelectorAll(".attachment-local-gif-image").forEach(image=>observeCoopLazyGif(image,box));
   if(externalGifImages.length)hydrateExternalGifAttachments(externalGifImages).catch(error=>console.warn("Não foi possível resolver GIFs externos.",error));
   if(activeCommunityGroupId)refreshRenderedCommunityMessageBadges(activeCommunityGroupId);
   if(wasNearBottom)box.scrollTop=box.scrollHeight;
@@ -4760,8 +4873,11 @@ function cleanupMessagePoll(messageElement){
   }
   if(messageElement&&externalGifPlaybackObserver){
     messageElement.querySelectorAll(".attachment-gif-video").forEach(video=>{
-      externalGifPlaybackObserver.unobserve(video);video.pause();
+      externalGifPlaybackObserver.unobserve(video);video.pause();video.removeAttribute("src");video.load();
     });
+  }
+  if(messageElement){
+    messageElement.querySelectorAll(".attachment-local-gif-image").forEach(image=>releaseCoopLazyGif(image,$("messages")));
   }
 }
 function getPollAuthorAccent(uid){
