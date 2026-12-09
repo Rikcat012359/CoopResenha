@@ -1052,67 +1052,103 @@ function stopCommunityListeners(){
   if(stopCommunityGroups){stopCommunityGroups();stopCommunityGroups=null}
   communityChannelStops.forEach(stop=>stop());communityChannelStops.clear();
   communityCategoryStops.forEach(stop=>stop());communityCategoryStops.clear();
+  communityRoleStops.forEach(stop=>stop());communityRoleStops.clear();
+  communityMemberStops.forEach(stop=>stop());communityMemberStops.clear();
 }
 function loadCommunityGroupData(groupId){
+  const ref=db.collection("groups").doc(groupId);
   return Promise.all([
-    db.collection("groups").doc(groupId).get(),
+    ref.get(),
     db.collection("groupChannels").where("groupId","==",groupId).get(),
-    db.collection("groups").doc(groupId).collection("categories").get()
-  ]).then(([groupSnap,channelSnap,categorySnap])=>{
+    ref.collection("categories").get(),
+    ref.collection("roles").get(),
+    ref.collection("members").get()
+  ]).then(([groupSnap,channelSnap,categorySnap,roleSnap,memberSnap])=>{
     if(!groupSnap.exists)return null;
     communityGroups.set(groupId,{id:groupId,...groupSnap.data()});
     Array.from(communityChannels.entries()).forEach(([id,channel])=>{if(channel.groupId===groupId)communityChannels.delete(id)});
     channelSnap.forEach(doc=>communityChannels.set(doc.id,{id:doc.id,...doc.data()}));
     communityCategories.set(groupId,categorySnap.docs.map(doc=>({id:doc.id,...doc.data()})));
+    communityRoleDefinitions.set(groupId,roleSnap.docs.map(doc=>({id:doc.id,...doc.data()})).sort((a,b)=>(Number(b.position)||0)-(Number(a.position)||0)));
+    communityMembers.set(groupId,new Map(memberSnap.docs.map(doc=>[doc.id,{uid:doc.id,...doc.data()}])));
     renderCommunityNav();return communityGroups.get(groupId);
   });
 }
 function listenCommunityGroups(){
   if(!auth.currentUser)return;
   if(stopCommunityGroups)stopCommunityGroups();
-  communityChannelStops.forEach(stop=>stop());communityChannelStops.clear();
-  communityCategoryStops.forEach(stop=>stop());communityCategoryStops.clear();
-  communityGroups.clear();communityChannels.clear();communityCategories.clear();
+  stopCommunityListeners();
+  communityGroups.clear();communityChannels.clear();communityCategories.clear();communityRoleDefinitions.clear();communityMembers.clear();
   const uid=auth.currentUser.uid;
   stopCommunityGroups=db.collection("groups").where("members","array-contains",uid).onSnapshot(snapshot=>{
     const next=new Set(snapshot.docs.map(doc=>doc.id));
     snapshot.docs.forEach(doc=>communityGroups.set(doc.id,{id:doc.id,...doc.data()}));
-    Array.from(communityGroups.keys()).forEach(id=>{if(!next.has(id)){communityGroups.delete(id);communityCategories.delete(id);Array.from(communityChannels.entries()).forEach(([channelId,channel])=>{if(channel.groupId===id)communityChannels.delete(channelId)})}});
-    Array.from(communityChannelStops.keys()).forEach(id=>{if(!next.has(id)){communityChannelStops.get(id)();communityChannelStops.delete(id)}});
-    Array.from(communityCategoryStops.keys()).forEach(id=>{if(!next.has(id)){communityCategoryStops.get(id)();communityCategoryStops.delete(id)}});
+    Array.from(communityGroups.keys()).forEach(id=>{
+      if(!next.has(id)){
+        communityGroups.delete(id);communityCategories.delete(id);communityRoleDefinitions.delete(id);communityMembers.delete(id);
+        Array.from(communityChannels.entries()).forEach(([channelId,channel])=>{if(channel.groupId===id)communityChannels.delete(channelId)});
+      }
+    });
+    const stopStale=(stops)=>Array.from(stops.keys()).forEach(id=>{if(!next.has(id)){stops.get(id)();stops.delete(id)}});
+    stopStale(communityChannelStops);stopStale(communityCategoryStops);stopStale(communityRoleStops);stopStale(communityMemberStops);
     snapshot.docs.forEach(doc=>{
-      const groupId=doc.id;
+      const groupId=doc.id,ref=db.collection("groups").doc(groupId);
       if(!communityChannelStops.has(groupId)){
         const stop=db.collection("groupChannels").where("groupId","==",groupId).onSnapshot(channels=>{
           Array.from(communityChannels.entries()).forEach(([id,ch])=>{if(ch.groupId===groupId)communityChannels.delete(id)});
           channels.forEach(channel=>communityChannels.set(channel.id,{id:channel.id,...channel.data()}));
-          if(activeCommunityGroupId===groupId&&!communityChannels.has(activeCommunityChannelId)){activeCommunityGroupId=null;activeCommunityChannelId=null;openGeneral()}
+          if(activeCommunityGroupId===groupId&&activeCommunityChannelId&&!communityChannels.has(activeCommunityChannelId)){activeCommunityGroupId=null;activeCommunityChannelId=null;openGeneral()}
           renderCommunityNav();applyCommunityAccent();refreshUnreadListeners();
         },error=>console.warn("Não foi possível carregar os canais do grupo.",error));
         communityChannelStops.set(groupId,stop);
       }
       if(!communityCategoryStops.has(groupId)){
-        const stop=db.collection("groups").doc(groupId).collection("categories").onSnapshot(categories=>{
+        const stop=ref.collection("categories").onSnapshot(categories=>{
           communityCategories.set(groupId,categories.docs.map(item=>({id:item.id,...item.data()})));
           renderCommunityNav();
         },error=>console.warn("Não foi possível carregar as categorias do grupo.",error));
         communityCategoryStops.set(groupId,stop);
+      }
+      if(!communityRoleStops.has(groupId)){
+        const stop=ref.collection("roles").onSnapshot(roles=>{
+          communityRoleDefinitions.set(groupId,roles.docs.map(item=>({id:item.id,...item.data()})).sort((a,b)=>(Number(b.position)||0)-(Number(a.position)||0)));
+          renderCommunityNav();refreshRenderedCommunityMessageBadges(groupId);
+        },error=>console.warn("Não foi possível carregar os cargos do grupo.",error));
+        communityRoleStops.set(groupId,stop);
+      }
+      if(!communityMemberStops.has(groupId)){
+        const stop=ref.collection("members").onSnapshot(members=>{
+          communityMembers.set(groupId,new Map(members.docs.map(item=>[item.id,{uid:item.id,...item.data()}])));
+          renderCommunityNav();refreshRenderedCommunityMessageBadges(groupId);
+        },error=>console.warn("Não foi possível carregar os cargos dos participantes.",error));
+        communityMemberStops.set(groupId,stop);
       }
     });
     if(activeCommunityGroupId&&!next.has(activeCommunityGroupId)){activeCommunityGroupId=null;activeCommunityChannelId=null;openGeneral()}
     renderCommunityNav();applyCommunityAccent();refreshUnreadListeners();
   },error=>console.warn("Não foi possível carregar suas comunidades.",error));
 }
+function applyCommunityComposerPermissions(channelId){
+  const channel=communityChannels.get(channelId),group=channel&&communityGroups.get(channel.groupId);
+  const canSend=!!group&&communityHasPermission(group.id,"sendMessages",channelId);
+  const canAttach=!!group&&communityHasPermission(group.id,"attachFiles",channelId);
+  $("message").disabled=!canSend;$("sendBtn").disabled=!canSend;
+  $("message").placeholder=canSend?"Mensagem em #"+(channel&&channel.name||"canal")+"...":"Você não tem permissão para enviar mensagens neste canal.";
+  const attach=$("attachBtn"),gif=$("gifBtn");
+  if(attach)attach.disabled=!canAttach;if(gif)gif.disabled=!canAttach;
+}
 function openCommunityChannel(channelId){
   const channel=communityChannels.get(channelId),group=channel&&communityGroups.get(channel.groupId);
-  if(!channel||!group||!(group.members||[]).includes(auth.currentUser&&auth.currentUser.uid)){alert("Este canal não está disponível para sua conta.");return}
+  if(!channel||!group||!(group.members||[]).includes(auth.currentUser&&auth.currentUser.uid)||!communityHasPermission(group.id,"viewChannels",channelId)){
+    alert("Este canal não está disponível para sua conta.");return;
+  }
   stopTypingIndicator();activeConversationId=null;activeGroupRoomId=null;activeCommunityGroupId=group.id;activeCommunityChannelId=channelId;
   currentRoomKey=channelId;mentionAllowedUids=new Set(group.members||[]);markMentionNotificationsReadForRoom(currentRoomKey);
-  $("roomTitle").textContent=String(group.icon||"🧩")+"  # "+(channel.name||"canal");
+  $("roomTitle").textContent="# "+(channel.name||"canal");
   const category=(communityCategories.get(group.id)||[]).find(item=>item.id===channel.categoryId);
   $("roomSubtitle").textContent=(group.name||"Grupo")+(category?" · "+category.name:"");
   $("generalNav").classList.remove("active");document.querySelectorAll(".group-link,.private-link").forEach(x=>x.classList.remove("active"));
-  $("message").placeholder="Mensagem em #"+(channel.name||"canal")+"...";
+  applyCommunityComposerPermissions(channelId);
   applyCommunityAccent();renderCommunityNav();
   listenToMessages(getRoomMessagesCollection(channelId));listenPins();listenTyping();markRoomRead(channelId);updateHeaderStatus();
 }
