@@ -45,7 +45,15 @@ jobs:
             'batterySaverEnabled',
             'unreadStarting',
             'unreadDesiredRoomIds',
-            'notifyIncomingDesktopMessage(incoming,room.id)'
+            'notifyIncomingDesktopMessage(incoming,room.id)',
+            'class="server-rail"',
+            'id="communityRail"',
+            'id="communitySidebar"',
+            'function openCommunityRoleManager',
+            'function saveCommunityMemberAssignments',
+            'function openCommunityPermissionEditor',
+            'function communityHasPermission',
+            'function communityChannelPermission'
           ];
           const missing = required.filter(value => !html.includes(value));
           if (missing.length) {
@@ -54,6 +62,27 @@ jobs:
           }
           if (!rules.includes('service cloud.firestore')) {
             console.error('As regras do Firestore não foram encontradas.');
+            process.exit(1);
+          }
+          const communityRules = [
+            'match /groups/{groupId}',
+            'match /groupChannels/{channelId}',
+            'match /roles/{roleId}',
+            'match /members/{userId}',
+            'match /categories/{categoryId}',
+            'match /groupInvites/{inviteCode}',
+            'function communityChannelPermission',
+            'function validCommunityGroupMemberRemoval'
+          ];
+          const missingCommunityRules = communityRules.filter(value => !rules.includes(value));
+          if (missingCommunityRules.length) {
+            console.error('Regras de comunidades ausentes:', missingCommunityRules.join(', '));
+            process.exit(1);
+          }
+          const functionNames = [...rules.matchAll(/function\\s+([A-Za-z0-9_]+)\\s*\\(/g)].map(match => match[1]);
+          const duplicateFunctions = functionNames.filter((name, index) => functionNames.indexOf(name) !== index);
+          if (duplicateFunctions.length) {
+            console.error('Funções duplicadas nas regras do Firestore:', [...new Set(duplicateFunctions)].join(', '));
             process.exit(1);
           }
           const settingsStart = rules.indexOf('match /userSettings/{userId}');
