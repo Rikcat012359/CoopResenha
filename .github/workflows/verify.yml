@@ -115,7 +115,14 @@ jobs:
             'slotId:String(slotIndex)',
             'collection("voiceRooms").doc(roomId)',
             'function openBaseVoiceRoom(roomKey)',
-            'function openCommunityVoiceRoom(channelId)'
+            'function openCommunityVoiceRoom(channelId)',
+            'id="clearChatBtn"',
+            'function canClearCurrentChat()',
+            'function openClearCurrentChatDialog()',
+            'deleteCommunityPollsForRoom(roomKey)',
+            'deleteCommunityQueryDocuments(messagesRef)',
+            'Digite LIMPAR para confirmar',
+            '["manageMessages","managePolls","pinMessages"]'
           ];
           const missing = required.filter(value => !html.includes(value));
           if (missing.length) {
