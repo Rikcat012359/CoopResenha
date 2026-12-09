@@ -305,6 +305,14 @@ service cloud.firestore {
       return activeUser() && isCommunityMemberUid(groupId, request.auth.uid);
     }
 
+    function isCommunityOwnerForRoom(roomId) {
+      let channelPath = /databases/$(database)/documents/groupChannels/$(roomId);
+      return activeUser()
+        && exists(channelPath)
+        && exists(/databases/$(database)/documents/groups/$(get(channelPath).data.groupId))
+        && get(/databases/$(database)/documents/groups/$(get(channelPath).data.groupId)).data.ownerId == request.auth.uid;
+    }
+
     function isCommunityOwner(groupId) {
       return isCommunityMember(groupId)
         && get(/databases/$(database)/documents/groups/$(groupId)).data.ownerId == request.auth.uid
@@ -810,7 +818,7 @@ service cloud.firestore {
       match /messages/{messageId} {
         allow read: if isTextGroupChannel(channelId)
           && isGroupChannelMember(channelId)
-          && communityChannelPermission(channelId, 'viewChannels');
+          && (isCommunityOwnerForRoom(channelId) || communityChannelPermission(channelId, 'viewChannels'));
         allow create: if isTextGroupChannel(channelId)
           && isGroupChannelMember(channelId)
           && communityChannelPermission(channelId, 'sendMessages')
@@ -825,14 +833,15 @@ service cloud.firestore {
           && validEditedChatMessage();
         allow delete: if isTextGroupChannel(channelId)
           && isGroupChannelMember(channelId)
-          && (resource.data.uid == request.auth.uid
+          && (isCommunityOwnerForRoom(channelId)
+            || resource.data.uid == request.auth.uid
             || communityChannelPermission(channelId, 'manageMessages'));
       }
     }
 
     match /groupInvites/{inviteCode} {
-      allow get: if activeUser() && resource.data.active == true;
-      allow list: if false;
+      allow get: if activeUser() && (resource.data.active == true || isCommunityOwner(resource.data.groupId));
+      allow list: if activeUser() && isCommunityOwner(resource.data.groupId);
       allow create: if communityHasPermission(request.resource.data.groupId, 'createInvites')
         && request.resource.data.keys().hasOnly(['groupId', 'createdBy', 'createdAt', 'active'])
         && request.resource.data.keys().hasAll(['groupId', 'createdBy', 'createdAt', 'active'])
@@ -845,7 +854,7 @@ service cloud.firestore {
     }
 
     match /polls/{pollId} {
-      allow read: if activeUser() && canAccessRoom(resource.data.roomId);
+      allow read: if activeUser() && (canAccessRoom(resource.data.roomId) || isCommunityOwnerForRoom(resource.data.roomId));
       allow create: if activeUser()
         && request.resource.data.keys().hasOnly(['roomId', 'messageId', 'uid', 'username', 'type', 'question', 'options', 'closed', 'voteVersion', 'createdAt'])
         && request.resource.data.keys().hasAll(['roomId', 'messageId', 'uid', 'username', 'type', 'question', 'options', 'closed', 'voteVersion', 'createdAt'])
@@ -917,12 +926,14 @@ service cloud.firestore {
           )
         );
       allow delete: if activeUser()
-        && canAccessRoom(resource.data.roomId)
-        && (resource.data.uid == request.auth.uid || canManageCommunityPoll(resource.data.roomId));
+        && (isCommunityOwnerForRoom(resource.data.roomId)
+          || (canAccessRoom(resource.data.roomId)
+            && (resource.data.uid == request.auth.uid || canManageCommunityPoll(resource.data.roomId))));
 
       match /votes/{userId} {
         allow read: if activeUser()
-          && canAccessRoom(get(/databases/$(database)/documents/polls/$(pollId)).data.roomId);
+          && (canAccessRoom(get(/databases/$(database)/documents/polls/$(pollId)).data.roomId)
+            || isCommunityOwnerForRoom(get(/databases/$(database)/documents/polls/$(pollId)).data.roomId));
         allow create: if activeUser()
           && userId == request.auth.uid
           && validPollVote(pollId);
@@ -931,15 +942,14 @@ service cloud.firestore {
           && resource.data.uid == request.auth.uid
           && validPollVote(pollId);
         allow delete: if activeUser()
-          && (
-            get(/databases/$(database)/documents/polls/$(pollId)).data.uid == request.auth.uid
-            || canManageCommunityPoll(get(/databases/$(database)/documents/polls/$(pollId)).data.roomId)
-          );
+          && (isCommunityOwnerForRoom(get(/databases/$(database)/documents/polls/$(pollId)).data.roomId)
+            || get(/databases/$(database)/documents/polls/$(pollId)).data.uid == request.auth.uid
+            || canManageCommunityPoll(get(/databases/$(database)/documents/polls/$(pollId)).data.roomId));
       }
     }
 
     match /notifications/{notificationId} {
-      allow get, list: if activeUser() && resource.data.toUid == request.auth.uid;
+      allow get, list: if activeUser() && (resource.data.toUid == request.auth.uid || isCommunityOwnerForRoom(resource.data.roomId));
       allow create: if activeUser()
         && request.resource.data.keys().hasOnly(['toUid', 'fromUid', 'fromUsername', 'roomId', 'messageId', 'preview', 'read', 'createdAt'])
         && request.resource.data.keys().hasAll(['toUid', 'fromUid', 'fromUsername', 'roomId', 'messageId', 'preview', 'read', 'createdAt'])
@@ -985,7 +995,7 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read', 'readAt'])
         && request.resource.data.read == true
         && request.resource.data.readAt == request.time;
-      allow delete: if activeUser() && resource.data.toUid == request.auth.uid;
+      allow delete: if activeUser() && (resource.data.toUid == request.auth.uid || isCommunityOwnerForRoom(resource.data.roomId));
     }
 
     match /userSettings/{userId} {
@@ -1003,8 +1013,8 @@ service cloud.firestore {
     }
 
     match /readStates/{stateId} {
-      allow get: if activeUser() && (!exists(/databases/$(database)/documents/readStates/$(stateId)) || resource.data.uid == request.auth.uid);
-      allow list: if activeUser() && resource.data.uid == request.auth.uid;
+      allow get: if activeUser() && (!exists(/databases/$(database)/documents/readStates/$(stateId)) || resource.data.uid == request.auth.uid || isCommunityOwnerForRoom(resource.data.roomId));
+      allow list: if activeUser() && (resource.data.uid == request.auth.uid || isCommunityOwnerForRoom(resource.data.roomId));
       allow create, update: if activeUser()
         && request.resource.data.keys().hasOnly(['uid', 'roomId', 'lastReadAt'])
         && request.resource.data.keys().hasAll(['uid', 'roomId', 'lastReadAt'])
@@ -1014,7 +1024,7 @@ service cloud.firestore {
         && stateId == request.auth.uid + '_' + request.resource.data.roomId
         && request.resource.data.lastReadAt == request.time
         && canAccessRoom(request.resource.data.roomId);
-      allow delete: if false;
+      allow delete: if activeUser() && isCommunityOwnerForRoom(resource.data.roomId);
     }
 
     match /presence/{userId} {
@@ -1029,7 +1039,7 @@ service cloud.firestore {
     }
 
     match /typing/{typingId} {
-      allow read: if activeUser() && canAccessRoom(resource.data.roomId);
+      allow read: if activeUser() && (canAccessRoom(resource.data.roomId) || isCommunityOwnerForRoom(resource.data.roomId));
       allow create, update: if activeUser()
         && request.resource.data.keys().hasOnly(['uid', 'roomId', 'isTyping', 'updatedAt'])
         && request.resource.data.keys().hasAll(['uid', 'roomId', 'isTyping', 'updatedAt'])
@@ -1039,11 +1049,11 @@ service cloud.firestore {
         && request.resource.data.isTyping is bool
         && request.resource.data.updatedAt == request.time
         && canAccessRoom(request.resource.data.roomId);
-      allow delete: if activeUser() && resource.data.uid == request.auth.uid;
+      allow delete: if activeUser() && (resource.data.uid == request.auth.uid || isCommunityOwnerForRoom(resource.data.roomId));
     }
 
     match /pins/{pinId} {
-      allow read: if activeUser() && canAccessRoom(resource.data.roomId);
+      allow read: if activeUser() && (canAccessRoom(resource.data.roomId) || isCommunityOwnerForRoom(resource.data.roomId));
       allow create: if activeUser()
         && request.resource.data.keys().hasOnly(['roomId', 'messageId', 'uid', 'username', 'createdBy', 'text', 'createdAt'])
         && request.resource.data.keys().hasAll(['roomId', 'messageId', 'uid', 'username', 'createdBy', 'text', 'createdAt'])
@@ -1084,7 +1094,7 @@ service cloud.firestore {
           )
         );
       allow update: if false;
-      allow delete: if activeUser() && canPinRoom(resource.data.roomId);
+      allow delete: if activeUser() && (canPinRoom(resource.data.roomId) || isCommunityOwnerForRoom(resource.data.roomId));
     }
 
     match /conversations/{conversationId} {
