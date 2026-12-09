@@ -50,7 +50,7 @@ service cloud.firestore {
         && attachment.providerId.size() <= 180
         && (
           (
-            attachment.provider in ['giphy', 'klipy']
+            attachment.provider == 'giphy'
             && attachment.keys().hasOnly(['name', 'type', 'size', 'provider', 'providerId'])
           )
           || (
@@ -148,10 +148,9 @@ service cloud.firestore {
       allow list: if false;
       allow create, update: if isModerator()
         && settingId == 'gifProviders'
-        && request.resource.data.keys().hasOnly(['giphyKey', 'klipyAppKey', 'updatedBy', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['giphyKey', 'updatedBy', 'updatedAt'])
         && request.resource.data.keys().hasAll(['updatedBy', 'updatedAt'])
         && (!('giphyKey' in request.resource.data) || (request.resource.data.giphyKey is string && request.resource.data.giphyKey.size() <= 250))
-        && (!('klipyAppKey' in request.resource.data) || (request.resource.data.klipyAppKey is string && request.resource.data.klipyAppKey.size() <= 250))
         && request.resource.data.updatedBy == request.auth.uid
         && request.resource.data.updatedAt == request.time;
       allow delete: if false;
