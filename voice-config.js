@@ -8,7 +8,7 @@ window.COOPRESENHA_VOICE_CONFIG = {
 
   // Copie a API Key da credencial em Get credential > Show API Key.
   // Não use Username, Password nem a Secret Key geral da conta.
-  meteredApiKey: "",
+  meteredApiKey: "355a1c5ad670e7a43806cb8ff20e83ebc982",
 
   // Deixe false normalmente. true força o uso de TURN para diagnóstico.
   forceRelay: false
