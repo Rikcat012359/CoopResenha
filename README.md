@@ -18,6 +18,7 @@ Chat em tempo real para a comunidade SM64CoopDX.
 - Cargos personalizados com nome, cor, ordem e permissões. O dono pode atribuir vários cargos a uma mesma pessoa; até três cargos aparecem junto ao nome nas mensagens.
 - Cargos base de dono, administrador, moderador e membro; permissões para ver canais, enviar mensagens, anexar arquivos, incorporar links, criar enquetes, fixar e moderar mensagens, gerenciar canais/participantes e criar convites.
 - Participantes podem sair das comunidades; o dono permanece como proprietário.
+- O dono pode excluir permanentemente a comunidade com confirmação pelo nome; a limpeza inclui canais, mensagens, enquetes, votos, fixações, dados auxiliares, cargos, participantes e convites.
 - Conversas privadas entre dois usuários; cada conversa aparece com a foto de perfil da outra pessoa.
 - Envio de mensagens e anexos de até 500 KB.
 - Perfis com apelido, descrição e foto.
