@@ -906,6 +906,36 @@ body.light .nav-item.active,body.light .nav-item:hover{
   box-shadow:none!important;
 }
 </style>
+
+<style id="coopresenha-voice-call-styles">
+.voice-call-overlay{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(3,8,5,.78);backdrop-filter:blur(7px)}
+.voice-call-card{width:min(640px,100%);max-height:min(88vh,760px);overflow:auto;border:1px solid rgba(160,190,170,.2);border-radius:16px;padding:20px;background:#17221b;color:#edf5ee;box-shadow:0 22px 70px rgba(0,0,0,.42)}
+.voice-call-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
+.voice-call-title{margin:0;font-size:20px;font-weight:850;overflow-wrap:anywhere}
+.voice-call-description{margin:5px 0 0;color:#aebdb1;font-size:12px;line-height:1.45}
+.voice-call-status{margin:12px 0;padding:9px 11px;border-radius:9px;background:rgba(255,255,255,.06);color:#d4e1d6;font-size:12px}
+.voice-call-count{margin:15px 0 8px;font-size:11px;font-weight:850;letter-spacing:.08em;color:#a8b9ac}
+.voice-call-roster{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px}
+.voice-call-person{display:flex;align-items:center;gap:9px;min-width:0;padding:10px;border-radius:10px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.06)}
+.voice-call-avatar{width:34px;height:34px;display:grid;place-items:center;flex:none;border-radius:50%;background:#2d4434;color:#eff8f0;font-size:13px;font-weight:850}
+.voice-call-person-name{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:750}
+.voice-call-person-state{display:block;margin-top:3px;color:#aebdb1;font-size:10px}
+.voice-call-controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.voice-call-btn{min-height:38px;padding:8px 13px;border:0;border-radius:9px;background:#304537;color:#eef6ef;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
+.voice-call-btn:disabled{opacity:.48;cursor:not-allowed}
+.voice-call-btn.primary{background:#36885a;color:#fff}
+.voice-call-btn.danger{background:#a94141;color:#fff}
+.voice-call-close{width:32px;height:32px;flex:none;border:0;border-radius:8px;background:rgba(255,255,255,.08);color:inherit;font-size:18px;cursor:pointer}
+.voice-call-audio{display:none}
+.voice-call-note{margin:12px 0 0;color:#aebdb1;font-size:11px;line-height:1.5}
+body.light .voice-call-card{background:#f6faf6;color:#1a281e;border-color:#d8e3d9}
+body.light .voice-call-description,body.light .voice-call-person-state,body.light .voice-call-note{color:#65766a}
+body.light .voice-call-status,body.light .voice-call-person{background:#eaf1eb;color:#233328;border-color:#dce7dd}
+body.light .voice-call-count{color:#586b5c}
+body.light .voice-call-avatar{background:#d4e3d6;color:#263c2b}
+body.light .voice-call-close{background:#e4ece5;color:#263c2b}
+@media(max-width:520px){.voice-call-overlay{padding:7px}.voice-call-card{padding:15px;border-radius:13px;max-height:94vh}.voice-call-title{font-size:18px}.voice-call-roster{grid-template-columns:repeat(2,minmax(0,1fr))}.voice-call-controls .voice-call-btn{flex:1}}
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -1035,6 +1065,7 @@ let userSettings={theme:"dark",soundEnabled:false,desktopNotificationsEnabled:fa
 let unreadCounts=new Map(),unreadReadAt=new Map(),unreadStops=new Map(),unreadStarting=new Map(),unreadDesiredRoomIds=new Set(),unreadRefreshGeneration=0,stopBanWatch=null,featureModalRoot=null,featureModalContent=null,messageAudio=null,batteryRealtimePaused=false;
 let stopCommunityGroups=null,communityChannelStops=new Map(),communityRoleStops=new Map(),communityMemberStops=new Map(),communityGroups=new Map(),communityChannels=new Map(),communityRoleDefinitions=new Map(),communityMembers=new Map(),activeCommunityGroupId=null,activeCommunityChannelId=null,communityIconDraft=null,communityIconPreviewUrl=null,communityIconRemoved=false;
 let stopBaseRoomSettings=null,baseRoomSettings=defaultBaseRoomSettings();
+let activeVoiceCall=null,voiceCallRoot=null;
 
 const COMMUNITY_PERMISSION_GROUPS=[
   {title:"Canais de texto",items:[["viewChannels","Ver canal"],["sendMessages","Enviar mensagens"],["readHistory","Ler histórico"],["attachFiles","Anexar arquivos"],["embedLinks","Pré-visualizar links"],["addReactions","Adicionar reações"],["createPolls","Criar enquetes"],["viewMembers","Ver participantes"]]},
@@ -1307,7 +1338,7 @@ function openCommunityVoiceRoom(channelId){
   const channel=communityChannels.get(channelId),group=channel&&communityGroups.get(channel.groupId);
   if(!channel||!group||channel.type!=="voice"||!communityHasPermission(group.id,"viewChannels",channelId)||!communityHasPermission(group.id,"connectToVoice",channelId)){alert("Você não tem permissão para acessar esta chamada.");return}
   activeCommunityGroupId=group.id;activeCommunityChannelId=channelId;renderCommunityNav();applyCommunityAccent();
-  showVoiceCallComingSoon(channel.name||"Chamada",channel.description||"");
+  startVoiceCall(channelId,channel.name||"Chamada",channel.description||"",communityHasPermission(group.id,"speak",channelId));
 }
 function communityField(host,title,control){
   const wrap=document.createElement("div");wrap.className="field";
@@ -3852,17 +3883,373 @@ function openBaseRoomSettings(roomKey){
   });
   host.appendChild(save);
 }
+
+const VOICE_CALL_ICE_SERVERS=[
+  {urls:"stun:stun.l.google.com:19302"},
+  {urls:"stun:stun1.l.google.com:19302"}
+];
+const VOICE_CALL_MAX_PARTICIPANTS=6;
+const VOICE_CALL_HEARTBEAT_MS=15000;
+const VOICE_CALL_STALE_MS=45000;
+function voiceCallTimestampMs(value){
+  return value&&typeof value.toMillis==="function"?value.toMillis():0;
+}
+function voiceCallIsFresh(data){
+  const stamp=voiceCallTimestampMs(data&&data.heartbeatAt)||voiceCallTimestampMs(data&&data.joinedAt);
+  return !stamp||Date.now()-stamp<=VOICE_CALL_STALE_MS;
+}
+function voiceCallSetStatus(message){
+  const session=activeVoiceCall;
+  if(session&&session.statusNode)session.statusNode.textContent=message;
+}
+function voiceCallCreateButton(label,className,handler){
+  const button=document.createElement("button");
+  button.type="button";button.className="voice-call-btn"+(className?" "+className:"");
+  button.textContent=label;button.addEventListener("click",handler);
+  return button;
+}
+function voiceCallShowError(roomId,roomName,message){
+  if(voiceCallRoot)voiceCallRoot.remove();
+  const overlay=document.createElement("div");overlay.className="voice-call-overlay";
+  const card=document.createElement("section");card.className="voice-call-card";card.setAttribute("role","alertdialog");card.setAttribute("aria-modal","true");
+  const header=document.createElement("div");header.className="voice-call-header";
+  const heading=document.createElement("div");
+  const title=document.createElement("h2");title.className="voice-call-title";title.textContent=roomName+" · Não foi possível entrar";
+  const description=document.createElement("p");description.className="voice-call-description";description.textContent=message;
+  heading.append(title,description);
+  const close=document.createElement("button");close.type="button";close.className="voice-call-close";close.textContent="×";close.setAttribute("aria-label","Fechar");
+  close.onclick=()=>{overlay.remove();if(voiceCallRoot===overlay)voiceCallRoot=null};
+  header.append(heading,close);card.appendChild(header);
+  const controls=document.createElement("div");controls.className="voice-call-controls";
+  const retry=voiceCallCreateButton("Tentar novamente","primary",()=>{overlay.remove();if(voiceCallRoot===overlay)voiceCallRoot=null;startVoiceCall(roomId,roomName)});
+  const cancel=voiceCallCreateButton("Fechar","",()=>close.click());
+  controls.append(retry,cancel);card.appendChild(controls);overlay.appendChild(card);document.body.appendChild(overlay);voiceCallRoot=overlay;
+}
+function voiceCallRenderRoster(){
+  const session=activeVoiceCall;if(!session||!session.rosterNode)return;
+  const people=Array.from(session.participants.values());
+  if(!people.some(person=>person.sessionId===session.sessionId)){
+    people.unshift({sessionId:session.sessionId,uid:session.uid,displayName:session.displayName,muted:session.muted});
+  }
+  people.sort((a,b)=>a.sessionId===session.sessionId?-1:b.sessionId===session.sessionId?1:String(a.displayName||"").localeCompare(String(b.displayName||""),"pt-BR"));
+  session.countNode.textContent=people.length+" de "+VOICE_CALL_MAX_PARTICIPANTS+" participantes";
+  session.rosterNode.textContent="";
+  if(!people.length){
+    const empty=document.createElement("p");empty.className="voice-call-note";empty.textContent="Ainda não há participantes nesta chamada.";session.rosterNode.appendChild(empty);return;
+  }
+  people.forEach(person=>{
+    const self=person.sessionId===session.sessionId;
+    const card=document.createElement("div");card.className="voice-call-person";
+    const avatar=document.createElement("span");avatar.className="voice-call-avatar";
+    const name=String(person.displayName||"Jogador").trim();
+    avatar.textContent=(name[0]||"?").toLocaleUpperCase("pt-BR");
+    const details=document.createElement("span");details.style.minWidth="0";
+    const label=document.createElement("span");label.className="voice-call-person-name";label.textContent=name+(self?" · você":"");
+    const state=document.createElement("span");state.className="voice-call-person-state";
+    const peer=session.peers.get(person.sessionId);
+    const connection=peer&&peer.pc?peer.pc.connectionState:"connecting";
+    state.textContent=person.muted?"Microfone desligado":(connection==="connected"?"Áudio conectado":(self?"Seu microfone está ativo":"Conectando áudio"));
+    details.append(label,state);card.append(avatar,details);session.rosterNode.appendChild(card);
+  });
+  voiceCallUpdateMicButton();
+}
+function voiceCallUpdateMicButton(){
+  const session=activeVoiceCall;if(!session||!session.micButton)return;
+  session.micButton.disabled=!session.permissionCanSpeak;
+  session.micButton.textContent=!session.permissionCanSpeak?"Fala bloqueada pelo cargo":(session.muted?"Ativar microfone":"Silenciar microfone");
+}
+function voiceCallRefreshStatus(){
+  const session=activeVoiceCall;if(!session)return;
+  const peers=Array.from(session.peers.values());
+  const connected=peers.filter(peer=>peer.pc&&peer.pc.connectionState==="connected").length;
+  if(!peers.length)voiceCallSetStatus("Você entrou na chamada. Aguardando outras pessoas...");
+  else if(connected===peers.length)voiceCallSetStatus("Conectado · áudio funcionando");
+  else if(connected>0)voiceCallSetStatus("Áudio conectado com "+connected+" de "+peers.length+" participantes");
+  else voiceCallSetStatus("Conectando áudio · mantenha esta janela aberta");
+}
+function voiceCallBuildUi(session){
+  if(voiceCallRoot)voiceCallRoot.remove();
+  const overlay=document.createElement("div");overlay.className="voice-call-overlay";
+  const card=document.createElement("section");card.className="voice-call-card";card.setAttribute("role","dialog");card.setAttribute("aria-modal","true");card.setAttribute("aria-label","Chamada de voz");
+  const header=document.createElement("div");header.className="voice-call-header";
+  const heading=document.createElement("div");
+  const title=document.createElement("h2");title.className="voice-call-title";title.textContent="🎧 "+session.roomName;
+  const description=document.createElement("p");description.className="voice-call-description";description.textContent=session.description||"Chamada de voz do CoopResenha.";
+  heading.append(title,description);
+  const close=document.createElement("button");close.type="button";close.className="voice-call-close";close.textContent="×";close.setAttribute("aria-label","Sair da chamada");close.onclick=()=>leaveVoiceCall();
+  header.append(heading,close);card.appendChild(header);
+  const status=document.createElement("div");status.className="voice-call-status";status.textContent="Entrando na chamada...";
+  const count=document.createElement("div");count.className="voice-call-count";count.textContent="0 participantes";
+  const roster=document.createElement("div");roster.className="voice-call-roster";
+  const controls=document.createElement("div");controls.className="voice-call-controls";
+  const mic=voiceCallCreateButton("Silenciar microfone","primary",()=>voiceCallToggleMute());
+  const leave=voiceCallCreateButton("Sair da chamada","danger",()=>leaveVoiceCall());
+  const audioHelp=voiceCallCreateButton("Ativar áudio recebido","",()=>voiceCallActivateAudio());audioHelp.classList.add("hidden");
+  controls.append(mic,audioHelp,leave);
+  const note=document.createElement("p");note.className="voice-call-note";note.textContent="O áudio é transmitido entre os participantes pela conexão WebRTC. Sua chamada termina quando você sai desta sala.";
+  card.append(status,count,roster,controls,note);overlay.appendChild(card);document.body.appendChild(overlay);
+  session.root=overlay;session.statusNode=status;session.countNode=count;session.rosterNode=roster;session.micButton=mic;session.audioHelpButton=audioHelp;voiceCallRoot=overlay;
+}
+async function voiceCallToggleMute(){
+  const session=activeVoiceCall;if(!session||!session.permissionCanSpeak)return;
+  session.muted=!session.muted;
+  (session.localStream?session.localStream.getAudioTracks():[]).forEach(track=>{track.enabled=!session.muted});
+  try{await session.participantRef.update({muted:session.muted,heartbeatAt:firebase.firestore.FieldValue.serverTimestamp()})}
+  catch(error){console.warn("Não foi possível atualizar o estado do microfone.",error)}
+  voiceCallUpdateMicButton();voiceCallRenderRoster();
+}
+async function voiceCallActivateAudio(){
+  const session=activeVoiceCall;if(!session)return;
+  let failed=false;
+  for(const peer of session.peers.values()){
+    if(peer.audio)try{await peer.audio.play()}catch(error){failed=true}
+  }
+  if(!failed&&session.audioHelpButton)session.audioHelpButton.classList.add("hidden");
+}
+function voiceCallShouldInitiate(session,remote){
+  const localKey=session.uid+":"+session.sessionId;
+  const remoteKey=remote.uid+":"+remote.sessionId;
+  return localKey.localeCompare(remoteKey)>0;
+}
+async function voiceCallFlushCandidates(peer){
+  if(!peer.pc.remoteDescription||!peer.pendingCandidates.length)return;
+  const pending=peer.pendingCandidates.splice(0);
+  for(const candidate of pending){
+    try{await peer.pc.addIceCandidate(new RTCIceCandidate(candidate))}
+    catch(error){console.warn("Candidato ICE ignorado.",error)}
+  }
+}
+async function voiceCallEnsurePeer(remote){
+  const session=activeVoiceCall;if(!session||!remote||remote.sessionId===session.sessionId)return null;
+  if(session.peers.has(remote.sessionId))return session.peers.get(remote.sessionId);
+  const pc=new RTCPeerConnection({iceServers:VOICE_CALL_ICE_SERVERS});
+  const peer={remote,pc,audio:null,pendingCandidates:[],stopAnswer:null,offerId:null,handledOfferId:null};
+  session.peers.set(remote.sessionId,peer);
+  const tracks=session.localStream?session.localStream.getAudioTracks():[];
+  if(tracks.length)tracks.forEach(track=>pc.addTrack(track,session.localStream));
+  else pc.addTransceiver("audio",{direction:"recvonly"});
+  pc.onicecandidate=event=>{
+    if(!event.candidate||activeVoiceCall!==session)return;
+    session.roomRef.collection("candidates").add({
+      fromUid:session.uid,fromSessionId:session.sessionId,toUid:remote.uid,toSessionId:remote.sessionId,
+      candidate:event.candidate.toJSON(),createdAt:firebase.firestore.FieldValue.serverTimestamp()
+    }).catch(error=>console.warn("Não foi possível enviar um candidato de conexão.",error));
+  };
+  pc.ontrack=event=>{
+    if(activeVoiceCall!==session)return;
+    const stream=event.streams&&event.streams[0]?event.streams[0]:new MediaStream([event.track]);
+    if(!peer.audio){
+      const audio=document.createElement("audio");audio.className="voice-call-audio";audio.autoplay=true;audio.playsInline=true;audio.setAttribute("playsinline","");audio.srcObject=stream;session.root.appendChild(audio);peer.audio=audio;
+    }else peer.audio.srcObject=stream;
+    peer.audio.play().catch(()=>{
+      if(session.audioHelpButton)session.audioHelpButton.classList.remove("hidden");
+      voiceCallSetStatus("O navegador bloqueou a reprodução automática. Toque em “Ativar áudio recebido”.");
+    });
+  };
+  pc.onconnectionstatechange=()=>{voiceCallRefreshStatus();voiceCallRenderRoster()};
+  pc.oniceconnectionstatechange=()=>{if(pc.iceConnectionState==="failed")voiceCallSetStatus("Não foi possível encontrar uma rota de áudio. Sua rede pode exigir um servidor TURN.")};
+  if(voiceCallShouldInitiate(session,remote)){
+    const offer=await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    const offerId=session.sessionId+"_"+remote.sessionId;
+    const offerRef=session.roomRef.collection("offers").doc(offerId);
+    peer.offerId=offerId;
+    await offerRef.set({
+      fromUid:session.uid,fromSessionId:session.sessionId,toUid:remote.uid,toSessionId:remote.sessionId,
+      offer:pc.localDescription.toJSON(),createdAt:firebase.firestore.FieldValue.serverTimestamp()
+    });
+    peer.stopAnswer=offerRef.onSnapshot(async snapshot=>{
+      const data=snapshot.exists?snapshot.data():null;
+      if(!data||!data.answer||pc.remoteDescription||activeVoiceCall!==session)return;
+      try{await pc.setRemoteDescription(new RTCSessionDescription(data.answer));await voiceCallFlushCandidates(peer);voiceCallRefreshStatus()}
+      catch(error){console.warn("Não foi possível aplicar a resposta da chamada.",error);voiceCallSetStatus("Falha ao negociar o áudio com "+(remote.displayName||"um participante")+".")}
+    },error=>console.warn("Não foi possível acompanhar a resposta da chamada.",error));
+  }
+  voiceCallRefreshStatus();voiceCallRenderRoster();
+  return peer;
+}
+async function voiceCallHandleOffer(snapshot){
+  const session=activeVoiceCall;if(!session||!snapshot.exists)return;
+  const data=snapshot.data();
+  if(data.toUid!==session.uid||data.toSessionId!==session.sessionId||!data.offer)return;
+  const remote=(()=>{for(const person of session.participants.values())if(person.sessionId===data.fromSessionId)return person;return null})();
+  let participant=remote;
+  if(!participant){
+    try{const person=await session.roomRef.collection("participants").doc(data.fromSessionId).get();if(person.exists)participant={sessionId:person.id,...person.data()}}
+    catch(error){console.warn("Não foi possível localizar quem iniciou a chamada.",error);return}
+  }
+  if(!participant||!voiceCallIsFresh(participant)||voiceCallShouldInitiate(session,participant))return;
+  try{
+    const peer=await voiceCallEnsurePeer(participant);if(!peer)return;
+    if(peer.handledOfferId===snapshot.id&&peer.pc.remoteDescription)return;
+    await peer.pc.setRemoteDescription(new RTCSessionDescription(data.offer));
+    peer.handledOfferId=snapshot.id;
+    await voiceCallFlushCandidates(peer);
+    const answer=await peer.pc.createAnswer();await peer.pc.setLocalDescription(answer);
+    await snapshot.ref.update({answer:peer.pc.localDescription.toJSON(),answeredAt:firebase.firestore.FieldValue.serverTimestamp()});
+    voiceCallRefreshStatus();
+  }catch(error){console.error("Falha ao aceitar a oferta de voz.",error);voiceCallSetStatus("Não foi possível estabelecer áudio com "+(participant.displayName||"um participante")+".")}
+}
+async function voiceCallHandleCandidate(snapshot){
+  const session=activeVoiceCall;if(!session||!snapshot.exists)return;
+  const data=snapshot.data();
+  if(data.toUid!==session.uid||data.toSessionId!==session.sessionId||!data.candidate)return;
+  let peer=session.peers.get(data.fromSessionId);
+  if(!peer){
+    let remote=session.participants.get(data.fromSessionId);
+    if(!remote){
+      try{const person=await session.roomRef.collection("participants").doc(data.fromSessionId).get();if(person.exists)remote={sessionId:person.id,...person.data()}}
+      catch(error){return}
+    }
+    if(remote&&voiceCallIsFresh(remote))peer=await voiceCallEnsurePeer(remote);
+  }
+  if(!peer)return;
+  if(peer.pc.remoteDescription){
+    try{await peer.pc.addIceCandidate(new RTCIceCandidate(data.candidate))}
+    catch(error){console.warn("Não foi possível aplicar um candidato ICE.",error)}
+  }else peer.pendingCandidates.push(data.candidate);
+}
+async function voiceCallSyncPeers(){
+  const session=activeVoiceCall;if(!session||session.syncingPeers)return;
+  session.syncingPeers=true;
+  try{
+    const activeIds=new Set(session.participants.keys());
+    for(const remote of session.participants.values()){
+      if(remote.sessionId===session.sessionId||!voiceCallIsFresh(remote))continue;
+      if(!session.peers.has(remote.sessionId))await voiceCallEnsurePeer(remote);
+    }
+    for(const [sessionId,peer] of session.peers.entries()){
+      if(!activeIds.has(sessionId)){
+        if(peer.stopAnswer)peer.stopAnswer();
+        if(peer.audio){peer.audio.pause();peer.audio.srcObject=null;peer.audio.remove()}
+        peer.pc.close();session.peers.delete(sessionId);
+      }
+    }
+  }catch(error){console.error("Falha ao sincronizar participantes da chamada.",error)}
+  finally{session.syncingPeers=false;voiceCallRefreshStatus();voiceCallRenderRoster()}
+}
+async function voiceCallCleanupSignals(session){
+  const collections=["offers","candidates"];
+  for(const name of collections){
+    const ref=session.roomRef.collection(name);
+    try{
+      const snapshots=await Promise.all([
+        ref.where("fromUid","==",session.uid).get(),
+        ref.where("toUid","==",session.uid).get()
+      ]);
+      const docs=new Map();
+      snapshots.forEach(snapshot=>snapshot.forEach(doc=>{
+        const data=doc.data();
+        if(data.fromSessionId===session.sessionId||data.toSessionId===session.sessionId)docs.set(doc.ref.path,doc.ref);
+      }));
+      const refs=Array.from(docs.values());
+      for(let i=0;i<refs.length;i+=400){
+        const batch=db.batch();refs.slice(i,i+400).forEach(docRef=>batch.delete(docRef));await batch.commit();
+      }
+    }catch(error){console.warn("Não foi possível limpar todos os sinais antigos da chamada.",error)}
+  }
+}
+async function leaveVoiceCall(){
+  const session=activeVoiceCall;if(!session)return;
+  activeVoiceCall=null;
+  if(session.heartbeatTimer)clearInterval(session.heartbeatTimer);
+  if(session.stopParticipants)session.stopParticipants();
+  if(session.stopOffers)session.stopOffers();
+  if(session.stopCandidates)session.stopCandidates();
+  for(const peer of session.peers.values()){
+    if(peer.stopAnswer)peer.stopAnswer();
+    if(peer.audio){peer.audio.pause();peer.audio.srcObject=null;peer.audio.remove()}
+    try{peer.pc.close()}catch(error){}
+  }
+  session.peers.clear();
+  if(session.localStream)session.localStream.getTracks().forEach(track=>track.stop());
+  if(voiceCallRoot){voiceCallRoot.remove();voiceCallRoot=null}
+  try{await session.participantRef.delete()}catch(error){console.warn("Não foi possível remover sua presença da chamada.",error)}
+  await voiceCallCleanupSignals(session);
+}
+async function startVoiceCall(roomId,roomName,description,permissionCanSpeak){
+  if(!auth.currentUser)return;
+  if(activeVoiceCall&&activeVoiceCall.roomId===roomId){if(voiceCallRoot)voiceCallRoot.classList.remove("hidden");return}
+  if(activeVoiceCall)await leaveVoiceCall();
+  const uid=auth.currentUser.uid;
+  const roomRef=db.collection("voiceRooms").doc(roomId);
+  const participantsRef=roomRef.collection("participants");
+  try{
+    const current=await participantsRef.get();
+    const live=current.docs.filter(doc=>voiceCallIsFresh(doc.data())).length;
+    current.docs.filter(doc=>!voiceCallIsFresh(doc.data())).forEach(doc=>doc.ref.delete().catch(()=>{}));
+    if(live>=VOICE_CALL_MAX_PARTICIPANTS){
+      voiceCallShowError(roomId,roomName,"Esta chamada atingiu o limite inicial de "+VOICE_CALL_MAX_PARTICIPANTS+" participantes.");return;
+    }
+  }catch(error){
+    console.warn("Não foi possível verificar os participantes da chamada.",error);
+    voiceCallShowError(roomId,roomName,"O Firestore não autorizou a entrada. Publique as novas regras de voz do arquivo firestore.rules no Console do Firebase e tente novamente.");return;
+  }
+  let stream;
+  try{
+    if(permissionCanSpeak!==false){
+      if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error("Este ambiente não oferece acesso ao microfone. Abra o CoopResenha por HTTPS em um navegador compatível.");
+      stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
+    }else stream=new MediaStream();
+  }catch(error){
+    const message=error&&error.name==="NotAllowedError"?"A permissão do microfone foi negada. Libere o microfone para o CoopResenha nas permissões do navegador ou do Windows e tente novamente.":(error&&error.message||"Não foi possível acessar o microfone.");
+    voiceCallShowError(roomId,roomName,message);return;
+  }
+  const sessionId=participantsRef.doc().id;
+  const participantRef=participantsRef.doc(sessionId);
+  const session={
+    roomId,roomName,description:description||"",roomRef,participantsRef,participantRef,sessionId,uid,
+    displayName:displayName(uid,currentName),localStream:stream,permissionCanSpeak:permissionCanSpeak!==false,
+    muted:permissionCanSpeak===false,participants:new Map(),peers:new Map(),syncingPeers:false,
+    heartbeatTimer:null,stopParticipants:null,stopOffers:null,stopCandidates:null
+  };
+  activeVoiceCall=session;
+  if(stream.getAudioTracks)stream.getAudioTracks().forEach(track=>{track.enabled=!session.muted});
+  voiceCallBuildUi(session);voiceCallRenderRoster();
+  try{
+    await participantRef.set({
+      uid,displayName:session.displayName,muted:session.muted,
+      joinedAt:firebase.firestore.FieldValue.serverTimestamp(),
+      heartbeatAt:firebase.firestore.FieldValue.serverTimestamp()
+    });
+  }catch(error){
+    console.error("Não foi possível criar a sessão da chamada.",error);
+    await leaveVoiceCall();
+    voiceCallShowError(roomId,roomName,"A entrada na chamada foi bloqueada pelo Firestore. Publique as novas regras de voz do arquivo firestore.rules no Console do Firebase. Detalhe: "+(error&&error.code||error&&error.message||"erro desconhecido"));
+    return;
+  }
+  session.participants.set(sessionId,{sessionId,uid,displayName:session.displayName,muted:session.muted});
+  session.stopParticipants=participantsRef.onSnapshot(snapshot=>{
+    if(activeVoiceCall!==session)return;
+    const next=new Map();
+    snapshot.forEach(doc=>{
+      const data={sessionId:doc.id,...doc.data()};
+      if(voiceCallIsFresh(data))next.set(doc.id,data);
+      else doc.ref.delete().catch(()=>{});
+    });
+    if(!next.has(sessionId))next.set(sessionId,{sessionId,uid,displayName:session.displayName,muted:session.muted});
+    session.participants=next;
+    voiceCallRenderRoster();voiceCallSyncPeers();
+  },error=>{console.error("Listener de participantes da chamada falhou.",error);voiceCallSetStatus("A conexão com a sala foi interrompida. Verifique as regras e sua rede.")});
+  session.stopOffers=roomRef.collection("offers").where("toUid","==",uid).onSnapshot(snapshot=>{
+    snapshot.docChanges().forEach(change=>{if(change.type!=="removed")voiceCallHandleOffer(change.doc)});
+  },error=>console.warn("Não foi possível receber ofertas de voz.",error));
+  session.stopCandidates=roomRef.collection("candidates").where("toUid","==",uid).onSnapshot(snapshot=>{
+    snapshot.docChanges().forEach(change=>{if(change.type!=="removed")voiceCallHandleCandidate(change.doc)});
+  },error=>console.warn("Não foi possível receber candidatos de voz.",error));
+  session.heartbeatTimer=setInterval(()=>{
+    if(activeVoiceCall!==session)return;
+    participantRef.update({heartbeatAt:firebase.firestore.FieldValue.serverTimestamp()}).catch(error=>console.warn("Falha ao renovar a presença na chamada.",error));
+  },VOICE_CALL_HEARTBEAT_MS);
+  voiceCallSetStatus(session.permissionCanSpeak?"Microfone ativo · aguardando outras pessoas...":"Você entrou como ouvinte; seu cargo não permite falar.");
+  voiceCallRenderRoster();
+}
 function openBaseVoiceRoom(roomKey){
   if(!baseRoomHasAccess(roomKey)){alert("Você não tem permissão para acessar esta chamada.");return}
-  const room=baseRoomSettings[roomKey];showVoiceCallComingSoon(room.name,room.description);
+  const room=baseRoomSettings[roomKey];
+  startVoiceCall(roomKey,room.name,room.description,true);
 }
-function showVoiceCallComingSoon(callName,description){
-  openFeatureModal(callName+" · Em desenvolvimento");
-  const notice=document.createElement("p");notice.className="muted";notice.style.fontSize="13px";notice.style.lineHeight="1.6";
-  notice.textContent="A sala "+callName+" já aparece na lista de chamadas do CoopResenha, mas a conexão de voz ainda está em desenvolvimento.";featureModalContent.appendChild(notice);
-  if(description){const detail=document.createElement("p");detail.className="muted";detail.style.fontSize="12px";detail.textContent=description;featureModalContent.appendChild(detail)}
-  const label=document.createElement("p");label.className="hint";label.textContent="Nenhuma chamada será iniciada até o recurso de voz ficar pronto.";featureModalContent.appendChild(label);
-}
+
 function openGeneral(){
   stopTypingIndicator();activeConversationId=null;activeGroupRoomId=null;showHomeCommunitySidebar();currentRoomKey="general";mentionAllowedUids=null;markMentionNotificationsReadForRoom(currentRoomKey);
   renderBaseRoomNav();resetCommunityComposerPermissions();
@@ -3996,7 +4383,8 @@ async function enterChat(user){
 }
 
 applyProfileNavigationTheme();applyProfileThemePalette();
-auth.onAuthStateChanged(user=>{if(user)enterChat(user).catch(err=>{console.error(err);show("welcome")});else{stopCurrentMessages();stopUnreadListeners();if(stopBanWatch){stopBanWatch();stopBanWatch=null}if(stopConversations){stopConversations();stopConversations=null}if(stopMentionNotifications){stopMentionNotifications();stopMentionNotifications=null}mentionNotifications=[];renderMentionBadge();dismissMentionToast();if(stopProfiles){stopProfiles();stopProfiles=null}if(stopPresence){stopPresence();stopPresence=null}stopCommunityListeners();communityGroups.clear();communityChannels.clear();activeCommunityGroupId=null;activeCommunityChannelId=null;if(stopBaseRoomSettings){stopBaseRoomSettings();stopBaseRoomSettings=null}baseRoomSettings=defaultBaseRoomSettings();if(stopPins){stopPins();stopPins=null}if(stopTyping){stopTyping();stopTyping=null}if(presenceInterval){clearInterval(presenceInterval);presenceInterval=null}typingActive=false;closeFeatureModal();$("viewProfileModal").classList.add("hidden");$("messageMenu").classList.add("hidden");profileCache.clear();presenceCache.clear();applyProfileNavigationTheme();applyProfileThemePalette();privateListRows=[];allPrivateListRows=[];activePins=[];unreadCounts.clear();unreadReadAt.clear();userSettings={theme:"dark",soundEnabled:false,desktopNotificationsEnabled:false,batterySaverEnabled:false};batteryRealtimePaused=false;document.body.classList.remove("light");show("welcome")}});
+window.addEventListener("pagehide",()=>{if(activeVoiceCall)leaveVoiceCall().catch(()=>{})});
+auth.onAuthStateChanged(user=>{if(user)enterChat(user).catch(err=>{console.error(err);show("welcome")});else{if(activeVoiceCall)leaveVoiceCall().catch(error=>console.warn("Não foi possível encerrar a chamada ao sair.",error));stopCurrentMessages();stopUnreadListeners();if(stopBanWatch){stopBanWatch();stopBanWatch=null}if(stopConversations){stopConversations();stopConversations=null}if(stopMentionNotifications){stopMentionNotifications();stopMentionNotifications=null}mentionNotifications=[];renderMentionBadge();dismissMentionToast();if(stopProfiles){stopProfiles();stopProfiles=null}if(stopPresence){stopPresence();stopPresence=null}stopCommunityListeners();communityGroups.clear();communityChannels.clear();activeCommunityGroupId=null;activeCommunityChannelId=null;if(stopBaseRoomSettings){stopBaseRoomSettings();stopBaseRoomSettings=null}baseRoomSettings=defaultBaseRoomSettings();if(stopPins){stopPins();stopPins=null}if(stopTyping){stopTyping();stopTyping=null}if(presenceInterval){clearInterval(presenceInterval);presenceInterval=null}typingActive=false;closeFeatureModal();$("viewProfileModal").classList.add("hidden");$("messageMenu").classList.add("hidden");profileCache.clear();presenceCache.clear();applyProfileNavigationTheme();applyProfileThemePalette();privateListRows=[];allPrivateListRows=[];activePins=[];unreadCounts.clear();unreadReadAt.clear();userSettings={theme:"dark",soundEnabled:false,desktopNotificationsEnabled:false,batterySaverEnabled:false};batteryRealtimePaused=false;document.body.classList.remove("light");show("welcome")}});
 const audioMimeByExtension={mp3:"audio/mpeg",wav:"audio/wav",ogg:"audio/ogg",oga:"audio/ogg",opus:"audio/ogg",m4a:"audio/mp4",aac:"audio/aac",flac:"audio/flac",weba:"audio/webm"};
 function getAudioAttachmentInfo(attachment){
   const name=String(attachment&&attachment.name||""),rawType=String(attachment&&attachment.type||""),normalizedType=rawType.toLowerCase();
@@ -4365,7 +4753,7 @@ $("searchInput").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDef
 $("pinMessage").onclick=pinSelectedMessage;
 $("unpinMessage").onclick=unpinSelectedMessage;
 $("editMessage").onclick=editSelectedMessage;$("deleteMessage").onclick=deleteSelectedMessage;
-$("logout").onclick=async()=>{try{if(auth.currentUser)await db.collection("presence").doc(auth.currentUser.uid).delete()}catch(err){console.warn("Não foi possível atualizar a presença antes de sair.",err)}await stopTypingIndicator();await auth.signOut()};$("homeRailBtn").onclick=openGeneral;$("createCommunityBtn").onclick=()=>{communityIconDraft=null;communityIconRemoved=false;openCommunityManager(null)};$("exploreCommunitiesBtn").onclick=openExploreCommunities;$("communitySidebarHeader").onclick=()=>openCommunityManager(activeCommunityGroupId);$("communityManageBtn").onclick=()=>openCommunityManager(activeCommunityGroupId);$("communityInviteBtn").onclick=()=>openCommunityInviteDialog(activeCommunityGroupId);$("communityLeaveBtn").onclick=()=>leaveCommunityGroup(activeCommunityGroupId);$("generalNav").onclick=openGeneral;$("generalSettingsBtn").onclick=()=>openBaseRoomSettings("general");$("callRoomOneNav").onclick=()=>openBaseVoiceRoom("voiceGeneral");$("callRoomTwoNav").onclick=()=>openBaseVoiceRoom("voiceSm64");$("callRoomOneSettings").onclick=()=>openBaseRoomSettings("voiceGeneral");$("callRoomTwoSettings").onclick=()=>openBaseRoomSettings("voiceSm64");$("addPrivate").onclick=()=>{const uid=pendingPrivateUid;$("messageMenu").classList.add("hidden");if(uid)startPrivateChat(uid).catch(err=>{console.error(err);alert("Não foi possível criar o chat privado. Verifique as regras do Firestore.")})};document.addEventListener("click",ev=>{if(!ev.target.closest("#messageMenu")&&!ev.target.closest(".msg"))$("messageMenu").classList.add("hidden")});
+$("logout").onclick=async()=>{await leaveVoiceCall();try{if(auth.currentUser)await db.collection("presence").doc(auth.currentUser.uid).delete()}catch(err){console.warn("Não foi possível atualizar a presença antes de sair.",err)}await stopTypingIndicator();await auth.signOut()};$("homeRailBtn").onclick=openGeneral;$("createCommunityBtn").onclick=()=>{communityIconDraft=null;communityIconRemoved=false;openCommunityManager(null)};$("exploreCommunitiesBtn").onclick=openExploreCommunities;$("communitySidebarHeader").onclick=()=>openCommunityManager(activeCommunityGroupId);$("communityManageBtn").onclick=()=>openCommunityManager(activeCommunityGroupId);$("communityInviteBtn").onclick=()=>openCommunityInviteDialog(activeCommunityGroupId);$("communityLeaveBtn").onclick=()=>leaveCommunityGroup(activeCommunityGroupId);$("generalNav").onclick=openGeneral;$("generalSettingsBtn").onclick=()=>openBaseRoomSettings("general");$("callRoomOneNav").onclick=()=>openBaseVoiceRoom("voiceGeneral");$("callRoomTwoNav").onclick=()=>openBaseVoiceRoom("voiceSm64");$("callRoomOneSettings").onclick=()=>openBaseRoomSettings("voiceGeneral");$("callRoomTwoSettings").onclick=()=>openBaseRoomSettings("voiceSm64");$("addPrivate").onclick=()=>{const uid=pendingPrivateUid;$("messageMenu").classList.add("hidden");if(uid)startPrivateChat(uid).catch(err=>{console.error(err);alert("Não foi possível criar o chat privado. Verifique as regras do Firestore.")})};document.addEventListener("click",ev=>{if(!ev.target.closest("#messageMenu")&&!ev.target.closest(".msg"))$("messageMenu").classList.add("hidden")});
 })().catch(err=>{console.error(err);document.body.insertAdjacentHTML("afterbegin",'<p style="padding:16px;color:#ff9eaa">Não foi possível iniciar o CoopResenha. Verifique a conexão e recarregue a página.</p>')});
 </script>
 </body></html>
