@@ -143,16 +143,59 @@ service cloud.firestore {
       );
     }
 
-    match /appSettings/{settingId} {
-      allow get: if activeUser() && settingId == 'gifProviders';
-      allow list: if false;
-      allow create, update: if isModerator()
-        && settingId == 'gifProviders'
-        && request.resource.data.keys().hasOnly(['giphyKey', 'updatedBy', 'updatedAt'])
-        && request.resource.data.keys().hasAll(['updatedBy', 'updatedAt'])
-        && (!('giphyKey' in request.resource.data) || (request.resource.data.giphyKey is string && request.resource.data.giphyKey.size() <= 250))
+    function validBaseRoomEntry(room) {
+      return room is map
+        && room.keys().hasOnly(['name', 'icon', 'description', 'allowedUserIds'])
+        && room.keys().hasAll(['name', 'icon', 'description', 'allowedUserIds'])
+        && room.name is string
+        && room.name.size() >= 1
+        && room.name.size() <= 40
+        && room.icon is string
+        && room.icon.size() >= 1
+        && room.icon.size() <= 8
+        && room.description is string
+        && room.description.size() <= 180
+        && room.allowedUserIds is list
+        && room.allowedUserIds.size() <= 100
+        && room.allowedUserIds.toSet().size() == room.allowedUserIds.size();
+    }
+
+    function validBaseRoomSettings() {
+      let rooms = request.resource.data.rooms;
+      return request.resource.data.keys().hasOnly(['rooms', 'updatedBy', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['rooms', 'updatedBy', 'updatedAt'])
+        && rooms is map
+        && rooms.keys().hasOnly(['general', 'voiceGeneral', 'voiceSm64'])
+        && rooms.keys().hasAll(['general', 'voiceGeneral', 'voiceSm64'])
+        && validBaseRoomEntry(rooms.general)
+        && validBaseRoomEntry(rooms.voiceGeneral)
+        && validBaseRoomEntry(rooms.voiceSm64)
         && request.resource.data.updatedBy == request.auth.uid
         && request.resource.data.updatedAt == request.time;
+    }
+
+    function baseRoomAccess(roomId) {
+      let path = /databases/$(database)/documents/appSettings/rooms;
+      let settings = exists(path) ? get(path).data.get('rooms', {}) : {};
+      let room = settings.get(roomId, {});
+      let allowed = room.get('allowedUserIds', []);
+      return activeUser() && (allowed.size() == 0 || request.auth.uid in allowed || isModerator());
+    }
+
+    match /appSettings/{settingId} {
+      allow get: if activeUser() && settingId in ['gifProviders', 'rooms'];
+      allow list: if false;
+      allow create, update: if isModerator() && (
+        (
+          settingId == 'gifProviders'
+          && request.resource.data.keys().hasOnly(['giphyKey', 'updatedBy', 'updatedAt'])
+          && request.resource.data.keys().hasAll(['updatedBy', 'updatedAt'])
+          && (!('giphyKey' in request.resource.data) || (request.resource.data.giphyKey is string && request.resource.data.giphyKey.size() <= 250))
+          && request.resource.data.updatedBy == request.auth.uid
+          && request.resource.data.updatedAt == request.time
+        )
+        || (settingId == 'rooms' && validBaseRoomSettings())
+      );
       allow delete: if false;
     }
 
@@ -225,12 +268,12 @@ service cloud.firestore {
 
 
     match /messages/{messageId} {
-      allow read: if activeUser();
-      allow create: if activeUser() && validChatMessage() && validPollReference('general', messageId);
-      allow update: if activeUser()
+      allow read: if baseRoomAccess('general');
+      allow create: if baseRoomAccess('general') && validChatMessage() && validPollReference('general', messageId);
+      allow update: if baseRoomAccess('general')
         && resource.data.uid == request.auth.uid
         && validEditedChatMessage();
-      allow delete: if activeUser()
+      allow delete: if baseRoomAccess('general')
         && (resource.data.uid == request.auth.uid || isModerator());
     }
 
@@ -518,7 +561,7 @@ service cloud.firestore {
     }
 
     function canAccessRoom(roomId) {
-      return isPublicGroup(roomId)
+      return (roomId == 'general' ? baseRoomAccess('general') : isPublicGroup(roomId))
         || (isGroupChannelMember(roomId) && communityChannelPermission(roomId, 'viewChannels'))
         || isConversationParticipant(roomId);
     }
@@ -543,6 +586,7 @@ service cloud.firestore {
     function pollMessageMatches(roomId, messageId, pollId, userId) {
       return (
         roomId == 'general'
+        && baseRoomAccess('general')
         && existsAfter(/databases/$(database)/documents/messages/$(messageId))
         && getAfter(/databases/$(database)/documents/messages/$(messageId)).data.pollId == pollId
         && getAfter(/databases/$(database)/documents/messages/$(messageId)).data.uid == userId
