@@ -79,7 +79,7 @@ jobs:
             console.error('Regras de comunidades ausentes:', missingCommunityRules.join(', '));
             process.exit(1);
           }
-          const functionNames = [...rules.matchAll(/function\\s+([A-Za-z0-9_]+)\\s*\\(/g)].map(match => match[1]);
+          const functionNames = [...rules.matchAll(/function\s+([A-Za-z0-9_]+)\s*\(/g)].map(match => match[1]);
           const duplicateFunctions = functionNames.filter((name, index) => functionNames.indexOf(name) !== index);
           if (duplicateFunctions.length) {
             console.error('Funções duplicadas nas regras do Firestore:', [...new Set(duplicateFunctions)].join(', '));
