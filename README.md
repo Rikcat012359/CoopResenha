@@ -8,11 +8,11 @@ Chat em tempo real para a comunidade SM64CoopDX.
 - Canal **#calls** reservado para chamadas de voz, exibido como "em breve" até o recurso ser implementado.
 - Conversas privadas reunidas na mesma barra lateral, com foto de perfil, presença e contador de mensagens não lidas.
 
-- Navegação de comunidades inspirada no Discord: coluna lateral de servidores com ícones/imagens, cabeçalho da comunidade e lista de categorias/canais.
+- Navegação de comunidades inspirada no Discord: coluna lateral de servidores com ícones/imagens, cabeçalho da comunidade e lista direta de canais.
 - Comunidades públicas ou privadas, com descrição, ícone enviado pelo criador, cor própria ou cor individual e convites por link.
-- Categorias recolhíveis e canais de texto; permissões independentes por categoria e canal.
+- Canais de texto exibidos em uma lista simples, sem categorias; permissões independentes por canal.
 - Cargos personalizados com nome, cor, ordem e permissões. O dono pode atribuir vários cargos a uma mesma pessoa; até três cargos aparecem junto ao nome nas mensagens.
-- Cargos base de dono, administrador, moderador e membro; permissões para ver canais, enviar mensagens, anexar arquivos, incorporar links, criar enquetes, fixar e moderar mensagens, gerenciar canais/categorias/participantes e criar convites.
+- Cargos base de dono, administrador, moderador e membro; permissões para ver canais, enviar mensagens, anexar arquivos, incorporar links, criar enquetes, fixar e moderar mensagens, gerenciar canais/participantes e criar convites.
 - Participantes podem sair das comunidades; o dono permanece como proprietário.
 - Conversas privadas entre dois usuários; cada conversa aparece com a foto de perfil da outra pessoa.
 - Envio de mensagens e anexos de até 500 KB.
