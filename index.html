@@ -876,6 +876,17 @@ body.light .nav-item.active,body.light .nav-item:hover{
 .base-room-user-option{display:flex;align-items:center;gap:8px;padding:5px 2px;font-size:12px}
 .base-room-user-option input{width:16px;height:16px;flex:none}
 @media(max-width:640px){.home-room-row{display:inline-flex;width:auto;max-width:100%;margin:0 5px 4px 0}.home-room-row>.nav-item{width:auto;max-width:100%;flex:none}.home-room-settings{width:27px;height:27px;min-width:27px}.community-voice-link{display:inline-flex;width:auto;max-width:100%;padding:7px 9px}.community-channel-row{display:inline-flex;max-width:100%;margin:1px 3px 2px 0}}
+
+.home-room-row>.nav-item:hover,.home-room-row>.nav-item.active{
+  background:color-mix(in srgb,var(--room-accent,var(--navigation-accent,#8b7cff)) 22%,transparent);
+  color:var(--room-accent,var(--navigation-accent,#8b7cff));
+  box-shadow:inset 3px 0 0 var(--room-accent,var(--navigation-accent,#8b7cff));
+}
+.community-channel-link:hover,.community-channel-link.active,.community-voice-link:hover,.community-voice-link.active{
+  background:color-mix(in srgb,var(--room-accent,var(--navigation-accent,#8b7cff)) 22%,transparent);
+  color:var(--room-accent,var(--navigation-accent,#8b7cff));
+  box-shadow:inset 3px 0 0 var(--room-accent,var(--navigation-accent,#8b7cff));
+}
 </style>
 </head>
 <body>
@@ -1008,7 +1019,7 @@ let stopCommunityGroups=null,communityChannelStops=new Map(),communityRoleStops=
 let stopBaseRoomSettings=null,baseRoomSettings=defaultBaseRoomSettings();
 
 const COMMUNITY_PERMISSION_GROUPS=[
-  {title:"Canais de texto",items:[["viewChannels","Ver canal"],["sendMessages","Enviar mensagens"],["readHistory","Ler histórico"],["attachFiles","Anexar arquivos"],["embedLinks","Pré-visualizar links"],["addReactions","Adicionar reações"],["createPolls","Criar enquetes"]]},
+  {title:"Canais de texto",items:[["viewChannels","Ver canal"],["sendMessages","Enviar mensagens"],["readHistory","Ler histórico"],["attachFiles","Anexar arquivos"],["embedLinks","Pré-visualizar links"],["addReactions","Adicionar reações"],["createPolls","Criar enquetes"],["viewMembers","Ver participantes"]]},
   {title:"Chamadas de voz",items:[["connectToVoice","Entrar na chamada"],["speak","Falar"],["useVideo","Usar vídeo"],["shareScreen","Compartilhar tela"]]},
   {title:"Moderação",items:[["manageMessages","Gerenciar mensagens"],["pinMessages","Fixar mensagens"],["managePolls","Gerenciar enquetes"]]},
   {title:"Administração",items:[["manageChannels","Gerenciar chats e chamadas"],["manageMembers","Gerenciar participantes"],["createInvites","Criar convites"],["manageGroup","Gerenciar comunidade"]]}
@@ -1152,7 +1163,7 @@ function renderCommunityNav(){
       const button=document.createElement("button");button.type="button";button.className=(type==="voice"?"community-voice-link":"community-channel-link")+(activeCommunityChannelId===channel.id?" active":"");button.dataset.room=channel.id;
       const symbol=document.createElement("span");symbol.className=type==="voice"?"community-voice-icon":"community-channel-hash";symbol.textContent=channel.icon||(type==="voice"?"🎧":"#");
       const label=document.createElement("span");label.className="community-channel-name";label.textContent=channel.name||(type==="voice"?"Chamada":"canal");
-      button.append(symbol,label);button.addEventListener("click",()=>type==="voice"?openCommunityVoiceRoom(channel.id):openCommunityChannel(channel.id));row.appendChild(button);
+      button.append(symbol,label);button.style.setProperty("--room-accent",/^#[0-9a-f]{6}$/i.test(channel.color||"")?channel.color:communityAccent(group));button.addEventListener("click",()=>type==="voice"?openCommunityVoiceRoom(channel.id):openCommunityChannel(channel.id));row.appendChild(button);
       if(canManageChannels){const settings=document.createElement("button");settings.type="button";settings.className="community-channel-settings";settings.textContent="⚙";settings.title="Configurações de "+(type==="voice"?"chamada":"canal");settings.addEventListener("click",()=>openCommunityRoomSettings(group.id,channel.id));row.appendChild(settings)}
       host.appendChild(row);
     });
@@ -3655,11 +3666,11 @@ function showHomeCommunitySidebar(){
   activeCommunityGroupId=null;activeCommunityChannelId=null;renderCommunityNav();applyCommunityAccent();
 }
 function defaultBaseRoomSettings(){
-  return {general:{name:"geral",icon:"#",description:"Chat principal do CoopResenha.",allowedUserIds:[]},voiceGeneral:{name:"Geral",icon:"🎧",description:"Sala de voz Geral.",allowedUserIds:[]},voiceSm64:{name:"SM64CoopDX",icon:"🎧",description:"Sala de voz SM64CoopDX.",allowedUserIds:[]}};
+  return {general:{name:"geral",icon:"#",description:"Chat principal do CoopResenha.",color:"#8b7cff",allowedUserIds:[]},voiceGeneral:{name:"Geral",icon:"🎧",description:"Sala de voz Geral.",color:"#8b7cff",allowedUserIds:[]},voiceSm64:{name:"SM64CoopDX",icon:"🎧",description:"Sala de voz SM64CoopDX.",color:"#8b7cff",allowedUserIds:[]}};
 }
 function normalizeBaseRoomSettings(data){
   const defaults=defaultBaseRoomSettings(),source=data&&data.rooms&&typeof data.rooms==="object"?data.rooms:{};
-  Object.keys(defaults).forEach(key=>{const room=source[key]&&typeof source[key]==="object"?source[key]:{};defaults[key]={name:String(room.name||defaults[key].name).slice(0,40),icon:String(room.icon||defaults[key].icon).slice(0,8),description:String(room.description!==undefined?room.description:defaults[key].description).slice(0,180),allowedUserIds:Array.isArray(room.allowedUserIds)?room.allowedUserIds.slice(0,100):[]}});
+  Object.keys(defaults).forEach(key=>{const room=source[key]&&typeof source[key]==="object"?source[key]:{};defaults[key]={name:String(room.name||defaults[key].name).slice(0,40),icon:String(room.icon||defaults[key].icon).slice(0,8),description:String(room.description!==undefined?room.description:defaults[key].description).slice(0,180),color:/^#[0-9a-f]{6}$/i.test(room.color||"")?room.color:defaults[key].color,allowedUserIds:Array.isArray(room.allowedUserIds)?room.allowedUserIds.slice(0,100):[]}});
   return defaults;
 }
 function baseRoomHasAccess(roomKey){
@@ -3668,9 +3679,9 @@ function baseRoomHasAccess(roomKey){
 }
 function renderBaseRoomNav(){
   const general=baseRoomSettings.general,voiceGeneral=baseRoomSettings.voiceGeneral,voiceSm64=baseRoomSettings.voiceSm64;
-  $("generalNavIcon").textContent=general.icon||"#";$("generalNavName").textContent=general.name||"geral";
-  $("callRoomOneIcon").textContent=voiceGeneral.icon||"🎧";$("callRoomOneName").textContent=voiceGeneral.name||"Geral";
-  $("callRoomTwoIcon").textContent=voiceSm64.icon||"🎧";$("callRoomTwoName").textContent=voiceSm64.name||"SM64CoopDX";
+  $("generalNavIcon").textContent=general.icon||"#";$("generalNavName").textContent=general.name||"geral";$("generalNav").style.setProperty("--room-accent",general.color||"#8b7cff");
+  $("callRoomOneIcon").textContent=voiceGeneral.icon||"🎧";$("callRoomOneName").textContent=voiceGeneral.name||"Geral";$("callRoomOneNav").style.setProperty("--room-accent",voiceGeneral.color||"#8b7cff");
+  $("callRoomTwoIcon").textContent=voiceSm64.icon||"🎧";$("callRoomTwoName").textContent=voiceSm64.name||"SM64CoopDX";$("callRoomTwoNav").style.setProperty("--room-accent",voiceSm64.color||"#8b7cff");
   [["generalNav","generalSettingsBtn","general"],["callRoomOneNav","callRoomOneSettings","voiceGeneral"],["callRoomTwoNav","callRoomTwoSettings","voiceSm64"]].forEach(([n,settings,k])=>{$(n).classList.toggle("hidden",!baseRoomHasAccess(k));$(settings).classList.toggle("hidden",!isModerator(auth.currentUser));$(n).title=baseRoomSettings[k].name});
   if(currentRoomKey==="general"&&!activeConversationId&&!activeCommunityChannelId){$("roomTitle").textContent=(general.icon||"#")+" "+(general.name||"geral");$("roomSubtitle").textContent=general.description||"CoopResenha · sala de conversa"}
 }
@@ -3692,6 +3703,7 @@ function openBaseRoomSettings(roomKey){
   const name=communityField(host,"Nome",communityInput("text",current.name,40));
   const icon=communityField(host,"Ícone (emoji ou símbolo)",communityInput("text",current.icon,8));
   const description=communityField(host,"Descrição / tópico",communityInput("text",current.description,180));
+  const color=communityField(host,"Cor da sala",communityInput("color",current.color||"#8b7cff"));
   const access=communityField(host,"Quem pode acessar",communitySelect([["Todos os usuários ativos","all"],["Somente usuários selecionados","selected"]],current.allowedUserIds.length?"selected":"all"));
   const userHost=document.createElement("div");userHost.className="base-room-access-list";host.appendChild(userHost);const selected=new Set(current.allowedUserIds||[]);
   function renderUserChoices(){
@@ -3707,7 +3719,7 @@ function openBaseRoomSettings(roomKey){
     const nextName=name.value.trim().slice(0,40);if(!nextName){hint.textContent="O nome não pode ficar vazio.";return}
     if(access.value==="selected"&&!selected.size){hint.textContent="Selecione ao menos uma pessoa ou escolha Todos os usuários ativos.";return}
     save.disabled=true;hint.textContent="Salvando...";
-    try{const next=normalizeBaseRoomSettings({rooms:baseRoomSettings});next[roomKey]={name:nextName,icon:icon.value.trim().slice(0,8)||current.icon,description:description.value.trim().slice(0,180),allowedUserIds:access.value==="selected"?Array.from(selected):[]};await db.collection("appSettings").doc("rooms").set({rooms:next,updatedBy:auth.currentUser.uid,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});baseRoomSettings=next;renderBaseRoomNav();closeFeatureModal();if(roomKey==="general"&&currentRoomKey==="general")openGeneral()}
+    try{const next=normalizeBaseRoomSettings({rooms:baseRoomSettings});next[roomKey]={name:nextName,icon:icon.value.trim().slice(0,8)||current.icon,description:description.value.trim().slice(0,180),color:/^#[0-9a-f]{6}$/i.test(color.value)?color.value:"#8b7cff",allowedUserIds:access.value==="selected"?Array.from(selected):[]};await db.collection("appSettings").doc("rooms").set({rooms:next,updatedBy:auth.currentUser.uid,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});baseRoomSettings=next;renderBaseRoomNav();closeFeatureModal();if(roomKey==="general"&&currentRoomKey==="general")openGeneral()}
     catch(error){console.error(error);hint.textContent="Não foi possível salvar. Publique as novas regras do Firestore e tente novamente."}
     finally{save.disabled=false}
   });
