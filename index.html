@@ -711,6 +711,41 @@ body.light .composer-actions-trigger::after{background:rgba(0,0,0,.045)}
  .community-channel-settings{opacity:1}
  .community-sidebar-footer{padding:5px 8px}
 }
+/* Navegação unificada: espaço principal, comunidades e DMs na mesma barra lateral */
+.sidebar{overflow:hidden}
+#homeSidebar,#communitySidebar{flex:1 1 auto;min-height:0;overflow:auto}
+#homeSidebar{padding:18px 12px}
+#communitySidebar{height:auto}
+#privateSidebar{display:flex;flex:0 1 40%;min-height:118px;max-height:42%;flex-direction:column;overflow:hidden;border-top:1px solid var(--profile-theme-2c4934,#2c4934);padding:10px 9px 8px}
+.private-sidebar-heading{flex:none}
+.private-sidebar-heading .side-title{padding:3px 8px 8px}
+#privateNav{display:flex;flex:1 1 auto;min-height:0;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:4px;overflow:auto;padding:0 2px 4px}
+#privateNav .private-row{display:flex;flex:none;align-items:center;gap:5px;width:100%;max-width:none;margin:0}
+#privateNav .private-row .private-link{display:flex;flex:1 1 auto;align-items:center;gap:9px;width:auto;max-width:none;min-width:0;white-space:nowrap;overflow:hidden;padding:7px 9px;margin:0;text-align:left}
+.private-avatar{display:grid;place-items:center;width:29px;height:29px;flex:none;overflow:hidden;border-radius:50%;background:var(--profile-theme-253b2c,#253b2c)}
+.private-avatar-image{width:100%;height:100%;object-fit:cover}
+.private-avatar-fallback{display:grid;place-items:center;width:100%;height:100%;color:var(--profile-theme-fff,#fff);font-size:12px;font-weight:850}
+#privateNav .private-name{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis}
+#privateNav .private-side-actions{display:flex;flex:0 0 18px;width:18px;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+#privateNav .private-side-actions .status-dot{width:8px;height:8px;margin:0}
+.calls-nav-link{display:flex;align-items:center;justify-content:space-between;gap:8px;opacity:.72}
+.calls-nav-link:hover{opacity:1}
+.calls-coming-soon{flex:none;padding:3px 5px;border:1px solid var(--profile-theme-52665a,#52665a);border-radius:5px;color:var(--profile-theme-a4b7a5,#a4b7a5);font-size:8px;font-weight:850;letter-spacing:.05em}
+@media(max-width:640px){
+ .sidebar{width:100%;min-width:0;max-height:260px;overflow:hidden;padding:0;border-right:0;border-bottom:1px solid var(--profile-theme-2c4934,#2c4934)}
+ #homeSidebar{flex:0 0 auto;max-height:116px;padding:6px 10px;overflow:auto}
+ #communitySidebar{flex:1 1 auto;max-height:170px;min-height:90px;overflow:auto}
+ #privateSidebar{flex:0 0 82px;min-height:76px;max-height:82px;padding:5px 8px;border-top:1px solid var(--profile-theme-2c4934,#2c4934)}
+ .private-sidebar-heading .side-title{padding:1px 5px 5px}
+ #privateNav{flex-direction:row;align-items:flex-start;overflow-x:auto;overflow-y:hidden;padding-bottom:3px}
+ #privateNav .private-row{flex:0 0 164px;width:164px;max-width:164px}
+ #privateNav .private-row .private-link{padding:6px 7px}
+ .private-avatar{width:27px;height:27px}
+}
+@media(max-width:380px){
+ #privateNav .private-row{flex-basis:150px;width:150px;max-width:150px}
+ .calls-coming-soon{font-size:7px}
+}
 </style>
 </head>
 <body>
@@ -719,7 +754,7 @@ body.light .composer-actions-trigger::after{background:rgba(0,0,0,.045)}
   <section id="authView" class="center hidden"><div class="panel welcome"><div class="brand">Coop<span>Resenha</span></div><h2 id="authTitle">Entrar</h2><form id="authForm"><div class="field"><label for="username">Nome de usuário</label><input id="username" autocomplete="username" minlength="3" maxlength="20" required placeholder="Ex.: jogador_64"></div><div class="field"><label for="password">Senha</label><input id="password" type="password" autocomplete="current-password" minlength="6" required placeholder="Mínimo de 6 caracteres"></div><button id="authSubmit" type="submit" style="width:100%">Entrar</button></form><p id="authError" class="error"></p><button id="back" class="secondary">Voltar</button><p class="hint">O nome pode ter letras, números e _. Não use sua senha em outros sites.</p></div></section>
   <section id="chatView" class="center hidden"><div class="panel chat"><div class="chat-layout">
 <nav class="server-rail" aria-label="Servidores e comunidades">
-  <button id="homeRailBtn" class="server-rail-btn is-home active" type="button" title="Início" aria-label="Início"><span>CR</span></button>
+  <button id="homeRailBtn" class="server-rail-btn is-home active" type="button" title="CoopResenha" aria-label="CoopResenha"><span>CR</span></button>
   <div class="server-rail-divider"></div>
   <div id="communityRail" class="server-rail-list"><p class="server-rail-empty">+</p></div>
   <div class="server-rail-bottom">
@@ -729,8 +764,13 @@ body.light .composer-actions-trigger::after{background:rgba(0,0,0,.045)}
 </nav>
 <aside class="sidebar">
   <div id="homeSidebar">
-    <div class="side-section"><div class="side-title">Salas oficiais</div><button id="generalNav" class="nav-item active"># geral</button><button id="modsNav" class="nav-item group-link"># Mods</button><button id="smwcoopdxNav" class="nav-item group-link"># SMWCoopDX</button></div>
-    <div class="side-section"><div class="side-title">Mensagens diretas</div><div id="privateNav"><p class="muted" style="font-size:12px;padding:0 9px">Nenhum chat privado.</p></div></div>
+    <div class="side-section primary-server-section">
+      <div class="side-title">CoopResenha</div>
+      <button id="generalNav" class="nav-item active" type="button"><span># geral</span></button>
+      <button id="callsNav" class="nav-item calls-nav-link" type="button" title="Chamadas ainda não disponíveis" aria-label="Calls, recurso em desenvolvimento">
+        <span># calls</span><span class="calls-coming-soon">EM BREVE</span>
+      </button>
+    </div>
   </div>
   <div id="communitySidebar" class="hidden">
     <div class="community-server-header-wrap">
@@ -746,6 +786,12 @@ body.light .composer-actions-trigger::after{background:rgba(0,0,0,.045)}
       <button id="communityInviteBtn" class="secondary" type="button">Convidar</button>
       <button id="communityManageBtn" class="secondary" type="button">Configurar</button>
       <button id="communityLeaveBtn" class="secondary" type="button">Sair</button>
+    </div>
+  </div>
+  <div id="privateSidebar" class="private-sidebar">
+    <div class="private-sidebar-heading"><div class="side-title">Mensagens diretas</div></div>
+    <div id="privateNav" class="private-nav" aria-label="Conversas privadas">
+      <p class="private-empty muted">Nenhum chat privado.</p>
     </div>
   </div>
 </aside><div class="chat-main"><header class="chathead">
@@ -3535,11 +3581,18 @@ function resetCommunityComposerPermissions(){
 function showHomeCommunitySidebar(){
   activeCommunityGroupId=null;activeCommunityChannelId=null;renderCommunityNav();applyCommunityAccent();
 }
+function showCallsComingSoon(){
+  openFeatureModal("Calls · Em desenvolvimento");
+  const notice=document.createElement("p");notice.className="muted";notice.style.fontSize="13px";notice.style.lineHeight="1.6";
+  notice.textContent="As chamadas de voz ainda não estão disponíveis no CoopResenha. Esse recurso está em desenvolvimento; aguarde novidades. Por enquanto, os chats de texto continuam funcionando normalmente.";
+  const label=document.createElement("p");label.className="hint";label.textContent="Nenhuma chamada será iniciada ao clicar aqui.";
+  featureModalContent.append(notice,label);
+}
 function openGeneral(){
   stopTypingIndicator();activeConversationId=null;activeGroupRoomId=null;showHomeCommunitySidebar();currentRoomKey="general";mentionAllowedUids=null;markMentionNotificationsReadForRoom(currentRoomKey);
   resetCommunityComposerPermissions();
   $("roomTitle").textContent="# geral";$("generalNav").classList.add("active");
-  document.querySelectorAll(".group-link,.private-link").forEach(x=>x.classList.remove("active"));
+  document.querySelectorAll(".private-link").forEach(x=>x.classList.remove("active"));
   $("message").placeholder="Escreva uma mensagem...";
   listenToMessages(db.collection("messages"));listenPins();listenTyping();markRoomRead("general");updateHeaderStatus();
 }
@@ -4035,7 +4088,7 @@ $("searchInput").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDef
 $("pinMessage").onclick=pinSelectedMessage;
 $("unpinMessage").onclick=unpinSelectedMessage;
 $("editMessage").onclick=editSelectedMessage;$("deleteMessage").onclick=deleteSelectedMessage;
-$("logout").onclick=async()=>{try{if(auth.currentUser)await db.collection("presence").doc(auth.currentUser.uid).delete()}catch(err){console.warn("Não foi possível atualizar a presença antes de sair.",err)}await stopTypingIndicator();await auth.signOut()};$("homeRailBtn").onclick=openGeneral;$("createCommunityBtn").onclick=()=>{communityIconDraft=null;communityIconRemoved=false;openCommunityManager(null)};$("exploreCommunitiesBtn").onclick=openExploreCommunities;$("communitySidebarHeader").onclick=()=>openCommunityManager(activeCommunityGroupId);$("communityManageBtn").onclick=()=>openCommunityManager(activeCommunityGroupId);$("communityInviteBtn").onclick=()=>openCommunityInviteDialog(activeCommunityGroupId);$("communityLeaveBtn").onclick=()=>leaveCommunityGroup(activeCommunityGroupId);$("generalNav").onclick=openGeneral;$("modsNav").dataset.room="mods";$("smwcoopdxNav").dataset.room="smwcoopdx";$("modsNav").onclick=()=>openGroup("mods");$("smwcoopdxNav").onclick=()=>openGroup("smwcoopdx");$("addPrivate").onclick=()=>{const uid=pendingPrivateUid;$("messageMenu").classList.add("hidden");if(uid)startPrivateChat(uid).catch(err=>{console.error(err);alert("Não foi possível criar o chat privado. Verifique as regras do Firestore.")})};document.addEventListener("click",ev=>{if(!ev.target.closest("#messageMenu")&&!ev.target.closest(".msg"))$("messageMenu").classList.add("hidden")});
+$("logout").onclick=async()=>{try{if(auth.currentUser)await db.collection("presence").doc(auth.currentUser.uid).delete()}catch(err){console.warn("Não foi possível atualizar a presença antes de sair.",err)}await stopTypingIndicator();await auth.signOut()};$("homeRailBtn").onclick=openGeneral;$("createCommunityBtn").onclick=()=>{communityIconDraft=null;communityIconRemoved=false;openCommunityManager(null)};$("exploreCommunitiesBtn").onclick=openExploreCommunities;$("communitySidebarHeader").onclick=()=>openCommunityManager(activeCommunityGroupId);$("communityManageBtn").onclick=()=>openCommunityManager(activeCommunityGroupId);$("communityInviteBtn").onclick=()=>openCommunityInviteDialog(activeCommunityGroupId);$("communityLeaveBtn").onclick=()=>leaveCommunityGroup(activeCommunityGroupId);$("generalNav").onclick=openGeneral;$("callsNav").onclick=showCallsComingSoon;$("addPrivate").onclick=()=>{const uid=pendingPrivateUid;$("messageMenu").classList.add("hidden");if(uid)startPrivateChat(uid).catch(err=>{console.error(err);alert("Não foi possível criar o chat privado. Verifique as regras do Firestore.")})};document.addEventListener("click",ev=>{if(!ev.target.closest("#messageMenu")&&!ev.target.closest(".msg"))$("messageMenu").classList.add("hidden")});
 })().catch(err=>{console.error(err);document.body.insertAdjacentHTML("afterbegin",'<p style="padding:16px;color:#ff9eaa">Não foi possível iniciar o CoopResenha. Verifique a conexão e recarregue a página.</p>')});
 </script>
 </body></html>
