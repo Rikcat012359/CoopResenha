@@ -332,7 +332,7 @@ service cloud.firestore {
           legacyRole in ['owner', 'admin']
           || memberPermissions.get(permission, false) == true
           || (legacyRole == 'moderator' && permission in ['manageMessages', 'pinMessages', 'managePolls'])
-          || (legacyRole == 'member' && permission in ['viewChannels', 'sendMessages', 'readHistory', 'attachFiles', 'embedLinks', 'addReactions', 'createPolls', 'viewMembers'])
+          || (legacyRole == 'member' && permission in ['viewChannels', 'sendMessages', 'readHistory', 'attachFiles', 'embedLinks', 'addReactions', 'createPolls', 'viewMembers', 'connectToVoice', 'speak', 'useVideo', 'shareScreen'])
         );
     }
 
@@ -384,7 +384,7 @@ service cloud.firestore {
 
     function validCommunityPermissionOverrides(overrides) {
       return overrides is map
-        && overrides.keys().hasOnly(['viewChannels', 'sendMessages', 'readHistory', 'attachFiles', 'embedLinks', 'addReactions', 'createPolls', 'pinMessages', 'manageMessages', 'managePolls'])
+        && overrides.keys().hasOnly(['viewChannels', 'sendMessages', 'readHistory', 'attachFiles', 'embedLinks', 'addReactions', 'createPolls', 'pinMessages', 'manageMessages', 'managePolls', 'connectToVoice', 'speak', 'useVideo', 'shareScreen'])
         && (!('viewChannels' in overrides) || validCommunityPermissionOverrideEntry(overrides.viewChannels))
         && (!('sendMessages' in overrides) || validCommunityPermissionOverrideEntry(overrides.sendMessages))
         && (!('readHistory' in overrides) || validCommunityPermissionOverrideEntry(overrides.readHistory))
@@ -394,7 +394,11 @@ service cloud.firestore {
         && (!('createPolls' in overrides) || validCommunityPermissionOverrideEntry(overrides.createPolls))
         && (!('pinMessages' in overrides) || validCommunityPermissionOverrideEntry(overrides.pinMessages))
         && (!('manageMessages' in overrides) || validCommunityPermissionOverrideEntry(overrides.manageMessages))
-        && (!('managePolls' in overrides) || validCommunityPermissionOverrideEntry(overrides.managePolls));
+        && (!('managePolls' in overrides) || validCommunityPermissionOverrideEntry(overrides.managePolls))
+        && (!('connectToVoice' in overrides) || validCommunityPermissionOverrideEntry(overrides.connectToVoice))
+        && (!('speak' in overrides) || validCommunityPermissionOverrideEntry(overrides.speak))
+        && (!('useVideo' in overrides) || validCommunityPermissionOverrideEntry(overrides.useVideo))
+        && (!('shareScreen' in overrides) || validCommunityPermissionOverrideEntry(overrides.shareScreen));
     }
 
     function validAssignableCommunityRolePermissions(permissions) {
@@ -409,7 +413,7 @@ service cloud.firestore {
 
     function validCommunityRolePermissions(permissions) {
       return permissions is map
-        && permissions.keys().hasOnly(['viewChannels', 'sendMessages', 'readHistory', 'attachFiles', 'embedLinks', 'addReactions', 'createPolls', 'viewMembers', 'mentionEveryone', 'manageMessages', 'pinMessages', 'managePolls', 'manageChannels', 'manageCategories', 'manageRoles', 'manageMembers', 'createInvites', 'manageGroup'])
+        && permissions.keys().hasOnly(['viewChannels', 'sendMessages', 'readHistory', 'attachFiles', 'embedLinks', 'addReactions', 'createPolls', 'viewMembers', 'mentionEveryone', 'manageMessages', 'pinMessages', 'managePolls', 'manageChannels', 'manageCategories', 'manageRoles', 'manageMembers', 'createInvites', 'manageGroup', 'connectToVoice', 'speak', 'useVideo', 'shareScreen'])
         && (!('viewChannels' in permissions) || permissions.viewChannels is bool)
         && (!('sendMessages' in permissions) || permissions.sendMessages is bool)
         && (!('readHistory' in permissions) || permissions.readHistory is bool)
@@ -427,12 +431,16 @@ service cloud.firestore {
         && (!('manageRoles' in permissions) || permissions.manageRoles is bool)
         && (!('manageMembers' in permissions) || permissions.manageMembers is bool)
         && (!('createInvites' in permissions) || permissions.createInvites is bool)
-        && (!('manageGroup' in permissions) || permissions.manageGroup is bool);
+        && (!('manageGroup' in permissions) || permissions.manageGroup is bool)
+        && (!('connectToVoice' in permissions) || permissions.connectToVoice is bool)
+        && (!('speak' in permissions) || permissions.speak is bool)
+        && (!('useVideo' in permissions) || permissions.useVideo is bool)
+        && (!('shareScreen' in permissions) || permissions.shareScreen is bool);
     }
 
     function validDefaultCommunityPermissions(permissions) {
       return permissions is map
-        && permissions.keys().hasOnly(['viewChannels', 'sendMessages', 'readHistory', 'attachFiles', 'embedLinks', 'addReactions', 'createPolls', 'viewMembers'])
+        && permissions.keys().hasOnly(['viewChannels', 'sendMessages', 'readHistory', 'attachFiles', 'embedLinks', 'addReactions', 'createPolls', 'viewMembers', 'connectToVoice', 'speak', 'useVideo', 'shareScreen'])
         && permissions.get('viewChannels', false) == true
         && permissions.get('sendMessages', false) == true
         && permissions.get('readHistory', false) == true
@@ -440,7 +448,11 @@ service cloud.firestore {
         && permissions.get('embedLinks', false) == true
         && permissions.get('addReactions', false) == true
         && permissions.get('createPolls', false) == true
-        && permissions.get('viewMembers', false) == true;
+        && permissions.get('viewMembers', false) == true
+        && permissions.get('connectToVoice', false) == true
+        && permissions.get('speak', false) == true
+        && permissions.get('useVideo', false) == true
+        && permissions.get('shareScreen', false) == true;
     }
 
     function validCommunityMemberRecord(userId) {
