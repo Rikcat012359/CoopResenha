@@ -4271,6 +4271,7 @@ async function leaveVoiceCall(){
   if(session.screenStream)session.screenStream.getTracks().forEach(track=>track.stop());
   if(voiceCallRoot){voiceCallRoot.remove();voiceCallRoot=null}
   try{await session.participantRef.delete()}catch(error){console.warn("Não foi possível remover sua presença da chamada.",error)}
+  if(session.slotRef)try{await session.slotRef.delete()}catch(error){console.warn("Não foi possível liberar a vaga da chamada.",error)}
   await voiceCallCleanupSignals(session);
 }
 async function startVoiceCall(roomId,roomName,description,permissionCanSpeak,permissionCanUseVideo,permissionCanShareScreen){
@@ -4280,11 +4281,16 @@ async function startVoiceCall(roomId,roomName,description,permissionCanSpeak,per
   const uid=auth.currentUser.uid;
   const roomRef=db.collection("voiceRooms").doc(roomId);
   const participantsRef=roomRef.collection("participants");
+  const voiceSlotRefs=[0,1,2,3].map(index=>roomRef.collection("slots").doc(String(index)));
+  let currentLiveCount=0;
+  let currentLiveSessionIds=new Set();
   try{
     const current=await participantsRef.get();
-    const live=current.docs.filter(doc=>voiceCallIsFresh(doc.data())).length;
+    const liveDocs=current.docs.filter(doc=>voiceCallIsFresh(doc.data()));
+    currentLiveCount=liveDocs.length;
+    currentLiveSessionIds=new Set(liveDocs.map(doc=>doc.id));
     current.docs.filter(doc=>!voiceCallIsFresh(doc.data())).forEach(doc=>doc.ref.delete().catch(()=>{}));
-    if(live>=VOICE_CALL_MAX_PARTICIPANTS){
+    if(currentLiveCount>=VOICE_CALL_MAX_PARTICIPANTS){
       voiceCallShowError(roomId,roomName,"Esta chamada atingiu o limite de "+VOICE_CALL_MAX_PARTICIPANTS+" participantes.",description,permissionCanSpeak,false,permissionCanUseVideo,permissionCanShareScreen);return;
     }
   }catch(error){
@@ -4304,7 +4310,7 @@ async function startVoiceCall(roomId,roomName,description,permissionCanSpeak,per
   const sessionId=participantsRef.doc().id;
   const participantRef=participantsRef.doc(sessionId);
   const session={
-    roomId,roomName,description:description||"",roomRef,participantsRef,participantRef,sessionId,uid,
+    roomId,roomName,description:description||"",roomRef,participantsRef,participantRef,slotRef:null,sessionId,uid,
     displayName:displayName(uid,currentName),localStream:stream,permissionCanSpeak:permissionCanSpeak!==false,
     permissionCanUseVideo:permissionCanUseVideo!==false,permissionCanShareScreen:permissionCanShareScreen!==false,
     cameraStream:null,screenStream:null,muted:permissionCanSpeak===false,participants:new Map(),peers:new Map(),syncingPeers:false,
@@ -4313,16 +4319,33 @@ async function startVoiceCall(roomId,roomName,description,permissionCanSpeak,per
   activeVoiceCall=session;
   if(stream.getAudioTracks)stream.getAudioTracks().forEach(track=>{track.enabled=!session.muted});
   voiceCallBuildUi(session);voiceCallRenderRoster();
+  let reservedSlotRef=null;
   try{
-    await participantRef.set({
-      uid,displayName:session.displayName,muted:session.muted,
-      joinedAt:firebase.firestore.FieldValue.serverTimestamp(),
-      heartbeatAt:firebase.firestore.FieldValue.serverTimestamp()
+    await db.runTransaction(async transaction=>{
+      const slotSnapshots=[];
+      for(const slotRef of voiceSlotRefs)slotSnapshots.push(await transaction.get(slotRef));
+      const activeSlots=slotSnapshots.filter(snapshot=>snapshot.exists&&voiceCallIsFresh(snapshot.data())&&snapshot.data().sessionId);
+      const concurrentReservations=activeSlots.filter(snapshot=>!currentLiveSessionIds.has(snapshot.data().sessionId)).length;
+      if(currentLiveCount+concurrentReservations>=VOICE_CALL_MAX_PARTICIPANTS)throw new Error("VOICE_CALL_FULL");
+      const slotIndex=slotSnapshots.findIndex(snapshot=>!snapshot.exists||!voiceCallIsFresh(snapshot.data()));
+      if(slotIndex<0)throw new Error("VOICE_CALL_FULL");
+      reservedSlotRef=voiceSlotRefs[slotIndex];
+      const stamp=firebase.firestore.FieldValue.serverTimestamp();
+      transaction.set(reservedSlotRef,{uid,sessionId,joinedAt:stamp,heartbeatAt:stamp});
+      transaction.set(participantRef,{
+        uid,displayName:session.displayName,muted:session.muted,
+        joinedAt:stamp,heartbeatAt:stamp
+      });
     });
+    session.slotRef=reservedSlotRef;
   }catch(error){
-    console.error("Não foi possível criar a sessão da chamada.",error);
     await leaveVoiceCall();
-    voiceCallShowError(roomId,roomName,"A entrada na chamada foi bloqueada pelo Firestore. Publique as regras de voz do arquivo firestore.rules no Console do Firebase. Detalhe: "+(error&&error.code||error&&error.message||"erro desconhecido"),description,permissionCanSpeak,false,permissionCanUseVideo,permissionCanShareScreen);
+    if(error&&error.message==="VOICE_CALL_FULL"){
+      voiceCallShowError(roomId,roomName,"Esta chamada já tem 4 participantes. Aguarde alguém sair para entrar.",description,permissionCanSpeak,false,permissionCanUseVideo,permissionCanShareScreen);
+    }else{
+      console.error("Não foi possível criar a sessão da chamada.",error);
+      voiceCallShowError(roomId,roomName,"A entrada na chamada foi bloqueada pelo Firestore. Publique as novas regras de vagas de voz do arquivo firestore.rules no Console do Firebase. Detalhe: "+(error&&error.code||error&&error.message||"erro desconhecido"),description,permissionCanSpeak,false,permissionCanUseVideo,permissionCanShareScreen);
+    }
     return;
   }
   session.participants.set(sessionId,{sessionId,uid,displayName:session.displayName,muted:session.muted});
@@ -4346,7 +4369,9 @@ async function startVoiceCall(roomId,roomName,description,permissionCanSpeak,per
   },error=>console.warn("Não foi possível receber candidatos de voz.",error));
   session.heartbeatTimer=setInterval(()=>{
     if(activeVoiceCall!==session)return;
-    participantRef.update({heartbeatAt:firebase.firestore.FieldValue.serverTimestamp()}).catch(error=>console.warn("Falha ao renovar a presença na chamada.",error));
+    const heartbeatAt=firebase.firestore.FieldValue.serverTimestamp();
+    participantRef.update({heartbeatAt}).catch(error=>console.warn("Falha ao renovar a presença na chamada.",error));
+    if(session.slotRef)session.slotRef.update({heartbeatAt}).catch(error=>console.warn("Falha ao renovar a vaga da chamada.",error));
   },VOICE_CALL_HEARTBEAT_MS);
   voiceCallSetStatus(session.permissionCanSpeak?"Microfone ativo · aguardando outras pessoas...":"Você entrou como ouvinte; seu cargo não permite falar.");
   voiceCallRenderRoster();
