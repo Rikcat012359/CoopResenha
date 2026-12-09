@@ -229,6 +229,7 @@ service cloud.firestore {
       let poll = get(/databases/$(database)/documents/polls/$(pollId)).data;
       let indexes = request.resource.data.optionIndexes;
       return poll.closed == false
+        && poll.get('editing', false) != true
         && canAccessRoom(poll.roomId)
         && request.resource.data.keys().hasOnly(['uid', 'optionIndexes', 'votedAt'])
         && request.resource.data.keys().hasAll(['uid', 'optionIndexes', 'votedAt'])
@@ -289,9 +290,22 @@ service cloud.firestore {
           (
             request.resource.data.diff(resource.data).affectedKeys().hasOnly(['closed'])
             && request.resource.data.closed == true
+            && resource.data.get('editing', false) != true
           )
           || (
-            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['question', 'type', 'options'])
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['editing'])
+            && request.resource.data.editing == true
+            && resource.data.get('editing', false) != true
+          )
+          || (
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['editing'])
+            && request.resource.data.editing == false
+            && resource.data.get('editing', false) == true
+          )
+          || (
+            resource.data.get('editing', false) == true
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['question', 'type', 'options', 'editing'])
+            && request.resource.data.editing == false
             && request.resource.data.question is string
             && request.resource.data.question.size() >= 1
             && request.resource.data.question.size() <= 180
