@@ -5,5 +5,12 @@ contextBridge.exposeInMainWorld("coopResenhaDesktop", Object.freeze({
     title: String(title || "CoopResenha"),
     body: String(body || "")
   }),
-  selectScreenSource: () => ipcRenderer.invoke("coopresenha:select-screen-source")
+  selectScreenSource: () => ipcRenderer.invoke("coopresenha:select-screen-source"),
+  setFullscreen: enabled => ipcRenderer.invoke("coopresenha:set-fullscreen", Boolean(enabled)),
+  onFullscreenChanged: callback => {
+    if (typeof callback !== "function") return () => {};
+    const listener = (_event, isFullscreen) => callback(Boolean(isFullscreen));
+    ipcRenderer.on("coopresenha:fullscreen-changed", listener);
+    return () => ipcRenderer.removeListener("coopresenha:fullscreen-changed", listener);
+  }
 }));
