@@ -592,9 +592,6 @@ body.light .composer-actions-trigger::after{background:rgba(0,0,0,.045)}
 .community-group-settings{flex:none;padding:6px 8px;background:transparent;color:var(--profile-theme-a4b7a5,#a4aab7)}
 .community-group-leave{color:#f0a4a4}
 
-.community-category{margin:8px 0 3px}
-.community-category-toggle{display:flex;align-items:center;gap:5px;width:100%;padding:5px 7px;text-align:left;background:transparent;color:var(--profile-theme-95ad98,#959bad);font-size:10px;letter-spacing:.06em;text-transform:uppercase}
-.community-category-toggle:hover{background:transparent;color:var(--profile-theme-e4efe5,#e4e7ef)}
 .community-channel-link{display:flex;align-items:center;gap:7px;width:100%;margin:2px 0;padding:8px 9px;background:transparent;color:var(--profile-theme-cbdccb,#cbd1dc);font-size:12px;text-align:left;font-weight:650}
 .community-channel-link:hover,.community-channel-link.active{background:var(--community-active-bg,var(--profile-theme-234b38,#29234b));color:var(--profile-theme-fff,#fff)}
 .community-channel-hash{color:var(--profile-theme-8ba08d,#8b91a0);font-weight:800}
@@ -614,7 +611,6 @@ body.light .composer-actions-trigger::after{background:rgba(0,0,0,.045)}
 .community-explore-card .community-explore-info{min-width:0;flex:1}
 .community-explore-card strong{display:block;font-size:13px}
 .community-explore-card p{font-size:11px;margin:3px 0 0;color:var(--profile-theme-a4b7a5,#a4aab7)}
-@media(max-width:640px){.sidebar{max-height:230px}.community-sidebar-actions{display:flex}.community-sidebar-actions button{flex:1}.community-group{margin:5px 0 8px}.community-group-head{margin-bottom:2px}.community-channel-link{display:inline-flex;width:auto;max-width:100%;margin:2px;padding:7px 9px}.community-category{margin:3px 0}.community-category-toggle{padding:4px 6px}}
 
 /* Discord-inspired community navigation */
 .chat-layout{display:flex;flex:1;min-height:0}
@@ -645,11 +641,6 @@ body.light .composer-actions-trigger::after{background:rgba(0,0,0,.045)}
 .community-server-description{padding:0 8px 3px;color:var(--profile-theme-95ad98,#95ad98);font-size:10px;line-height:1.4}
 #communityNav{flex:1;min-height:0;overflow:auto;padding:10px 9px 14px}
 .community-group{margin:0}
-.community-category{margin:5px 0 9px}
-.community-category-head{display:flex;align-items:center;gap:4px}
-.community-category-toggle{display:flex;align-items:center;gap:6px;flex:1;min-width:0;padding:8px 7px;text-align:left;background:transparent;color:var(--profile-theme-95ad98,#95ad98);font-size:10px;font-weight:850;letter-spacing:.07em;text-transform:uppercase}
-.community-category-toggle:hover{color:var(--profile-theme-e4efe5,#e4efe5)}
-.community-category-add{width:26px;height:26px;flex:none;padding:0;background:transparent;color:var(--profile-theme-95ad98,#95ad98);font-size:19px}
 .community-channel-row{display:flex;align-items:center;gap:3px;margin:2px 0}
 .community-channel-link{display:flex;align-items:center;gap:7px;min-width:0;flex:1;width:auto;margin:0;padding:8px 9px;border-radius:7px;background:transparent;color:var(--profile-theme-cbdccb,#cbdccb);font-size:12px;text-align:left;font-weight:650}
 .community-channel-link:hover,.community-channel-link.active{background:var(--community-active-bg,#234b38);color:var(--profile-theme-fff,#fff)}
@@ -704,8 +695,6 @@ body.light .composer-actions-trigger::after{background:rgba(0,0,0,.045)}
  .community-server-header-icon{width:26px;height:26px}
  .community-server-description{display:none}
  #communityNav{padding:5px 8px 8px}
- .community-category{display:inline-block;vertical-align:top;min-width:100%;margin:0 0 3px}
- .community-category-toggle{padding:4px 6px}
  .community-channel-row{display:inline-flex;max-width:100%;margin:1px 3px 2px 0;vertical-align:top}
  .community-channel-link{max-width:100%;padding:7px 9px}
  .community-channel-settings{opacity:1}
@@ -807,7 +796,6 @@ body.light .nav-item.active,body.light .nav-item:hover{
 .community-server-header:hover{
   background:var(--navigation-soft-bg,var(--profile-theme-172a1d,#172a1d));
 }
-.community-category-toggle:hover{color:var(--navigation-accent,var(--profile-theme-e4efe5,#e4efe5))}
 #privateNav .private-link:hover,#privateNav .private-link.active{
   background:var(--navigation-active-bg,var(--profile-theme-234b38,#29234b));
   color:var(--navigation-accent,var(--profile-theme-fff,#fff));
@@ -865,6 +853,12 @@ body.light .nav-item.active,body.light .nav-item:hover{
   .voice-channel-link{display:inline-flex;width:auto;margin:0 4px 4px 0;padding:7px 9px;font-size:12px}
   .voice-channel-icon{width:17px;height:17px;font-size:13px}
 }
+
+/* Lista simples de canais nas comunidades, sem agrupadores */
+.community-channel-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:1px 0 7px;padding:0 5px 5px;border-bottom:1px solid var(--profile-theme-2c4934,#2c2f49)}
+.community-channel-toolbar-label{color:var(--profile-theme-8ba08d,#8b91a0);font-size:9px;font-weight:850;letter-spacing:.11em}
+.community-channel-add{width:25px;height:25px;flex:none;padding:0;background:transparent;color:var(--navigation-accent,#8b7cff);font-size:19px;line-height:1}
+.community-channel-add:hover{background:var(--navigation-active-bg,var(--profile-theme-234b38,#29234b));color:var(--navigation-accent,#8b7cff)}
 </style>
 </head>
 <body>
@@ -997,7 +991,7 @@ let currentRoomKey="general",currentMessagesCollection=null,profileCache=new Map
 
 let userSettings={theme:"dark",soundEnabled:false,desktopNotificationsEnabled:false,batterySaverEnabled:false};
 let unreadCounts=new Map(),unreadReadAt=new Map(),unreadStops=new Map(),unreadStarting=new Map(),unreadDesiredRoomIds=new Set(),unreadRefreshGeneration=0,stopBanWatch=null,featureModalRoot=null,featureModalContent=null,messageAudio=null,batteryRealtimePaused=false;
-let stopCommunityGroups=null,communityChannelStops=new Map(),communityCategoryStops=new Map(),communityRoleStops=new Map(),communityMemberStops=new Map(),communityGroups=new Map(),communityChannels=new Map(),communityCategories=new Map(),communityRoleDefinitions=new Map(),communityMembers=new Map(),activeCommunityGroupId=null,activeCommunityChannelId=null,collapsedCommunityCategories=new Set(),communityIconDraft=null,communityIconPreviewUrl=null,communityIconRemoved=false;
+let stopCommunityGroups=null,communityChannelStops=new Map(),communityRoleStops=new Map(),communityMemberStops=new Map(),communityGroups=new Map(),communityChannels=new Map(),communityRoleDefinitions=new Map(),communityMembers=new Map(),activeCommunityGroupId=null,activeCommunityChannelId=null,communityIconDraft=null,communityIconPreviewUrl=null,communityIconRemoved=false;
 
 const COMMUNITY_PERMISSION_GROUPS=[
   {title:"Básico",items:[
@@ -1007,7 +1001,7 @@ const COMMUNITY_PERMISSION_GROUPS=[
     ["manageMessages","Gerenciar mensagens"],["pinMessages","Fixar mensagens"],["managePolls","Gerenciar enquetes"]
   ]},
   {title:"Administração",items:[
-    ["manageChannels","Gerenciar canais"],["manageCategories","Gerenciar categorias"],["manageMembers","Gerenciar participantes"],["createInvites","Criar convites"],["manageGroup","Gerenciar comunidade"]
+    ["manageChannels","Gerenciar canais"],["manageMembers","Gerenciar participantes"],["createInvites","Criar convites"],["manageGroup","Gerenciar comunidade"]
   ]}
 ];
 const COMMUNITY_DEFAULT_PERMISSIONS={viewChannels:true,sendMessages:true,readHistory:true,attachFiles:true,embedLinks:true,addReactions:true,createPolls:true,viewMembers:true};
@@ -1055,8 +1049,6 @@ function communityHasPermission(groupId,permission,channelId,uid){
   if(channelId){
     const channel=communityChannels.get(channelId);
     if(channel){
-      const category=(communityCategories.get(groupId)||[]).find(item=>item.id===channel.categoryId);
-      if(category&&category.permissionOverrides&&category.permissionOverrides[permission])allowed=communityApplyPermissionOverride(allowed,groupId,id,category.permissionOverrides[permission]);
       if(channel.permissionOverrides&&channel.permissionOverrides[permission])allowed=communityApplyPermissionOverride(allowed,groupId,id,channel.permissionOverrides[permission]);
     }
   }
@@ -1125,81 +1117,39 @@ function renderCommunityRail(){
 function renderCommunityNav(){
   const host=$("communityNav"),home=$("homeSidebar"),community=$("communitySidebar");
   if(!host||!home||!community)return;
-  const group=activeCommunityGroupId&&communityGroups.get(activeCommunityGroupId);
-  const showingCommunity=!!group;
-  home.classList.toggle("hidden",showingCommunity);
-  community.classList.toggle("hidden",!showingCommunity);
+  const group=activeCommunityGroupId&&communityGroups.get(activeCommunityGroupId),showingCommunity=!!group;
+  home.classList.toggle("hidden",showingCommunity);community.classList.toggle("hidden",!showingCommunity);
   $("homeRailBtn").classList.toggle("active",!showingCommunity);
-  if(!showingCommunity){
-    renderCommunityRail();renderUnreadBadges();return;
-  }
+  if(!showingCommunity){renderCommunityRail();renderUnreadBadges();return}
   $("communitySidebarName").textContent=group.name||"Comunidade";
   $("communitySidebarDescription").textContent=group.description||"";
   const iconHost=$("communitySidebarIcon");iconHost.textContent="";
-  if(group.iconData){
-    const image=document.createElement("img");image.alt="";image.src="data:"+(group.iconType||"image/jpeg")+";base64,"+group.iconData;iconHost.appendChild(image);
-  }else iconHost.textContent=String(group.icon||"🧩").slice(0,4);
+  if(group.iconData){const image=document.createElement("img");image.alt="";image.src="data:"+(group.iconType||"image/jpeg")+";base64,"+group.iconData;iconHost.appendChild(image)}
+  else iconHost.textContent=String(group.icon||"🧩").slice(0,4);
   iconHost.style.background=communityAccent(group);
-  const manage=$("communityManageBtn");manage.classList.toggle("hidden",!communityHasPermission(group.id,"manageGroup"));
-  const invite=$("communityInviteBtn");invite.classList.toggle("hidden",!communityHasPermission(group.id,"createInvites"));
-  const leave=$("communityLeaveBtn");leave.classList.toggle("hidden",group.ownerId===auth.currentUser.uid);
+  $("communityManageBtn").classList.toggle("hidden",!communityHasPermission(group.id,"manageGroup"));
+  $("communityInviteBtn").classList.toggle("hidden",!communityHasPermission(group.id,"createInvites"));
+  $("communityLeaveBtn").classList.toggle("hidden",group.ownerId===auth.currentUser.uid);
   host.textContent="";
   const channels=Array.from(communityChannels.values()).filter(channel=>channel.groupId===group.id&&communityHasPermission(group.id,"viewChannels",channel.id))
     .sort((a,b)=>(Number(a.position)||0)-(Number(b.position)||0)||String(a.name).localeCompare(String(b.name),"pt-BR"));
-  const categories=(communityCategories.get(group.id)||[]).slice().sort((a,b)=>(Number(a.position)||0)-(Number(b.position)||0));
-  const categoryGroups=new Map();
-  categories.forEach(category=>categoryGroups.set(category.id,{category,channels:[]}));
-  const uncategorized=channels.filter(channel=>!channel.categoryId||!categoryGroups.has(channel.categoryId));
-  categories.forEach(category=>{
-    categoryGroups.get(category.id).channels=channels.filter(channel=>channel.categoryId===category.id);
-  });
-  if(uncategorized.length)categoryGroups.set("__uncategorized",{category:{id:"__uncategorized",name:"CANAIS",position:999},channels:uncategorized});
-  const canManageCategories=communityHasPermission(group.id,"manageCategories");
   const canManageChannels=communityHasPermission(group.id,"manageChannels");
-  if(canManageCategories){
-    const top=document.createElement("div");top.className="community-category-head";
-    const create=document.createElement("button");create.type="button";create.className="community-category-toggle";create.textContent="CATEGORIAS";
-    create.title="Criar categoria";create.addEventListener("click",()=>createCommunityCategory(group.id));
-    const plus=document.createElement("button");plus.type="button";plus.className="community-category-add";plus.textContent="＋";plus.title="Criar categoria";plus.addEventListener("click",()=>createCommunityCategory(group.id));
-    top.append(create,plus);host.appendChild(top);
+  if(canManageChannels){
+    const toolbar=document.createElement("div");toolbar.className="community-channel-toolbar";
+    const label=document.createElement("span");label.className="community-channel-toolbar-label";label.textContent="CANAIS";
+    const add=document.createElement("button");add.type="button";add.className="community-channel-add";add.textContent="＋";add.title="Criar canal";add.setAttribute("aria-label","Criar canal");
+    add.addEventListener("click",()=>createCommunityChannel(group.id));toolbar.append(label,add);host.appendChild(toolbar);
   }
-  Array.from(categoryGroups.values()).sort((a,b)=>(Number(a.category.position)||0)-(Number(b.category.position)||0)).forEach(entry=>{
-    const category=entry.category,key=group.id+"_"+category.id,collapsed=collapsedCommunityCategories.has(key);
-    const wrap=document.createElement("section");wrap.className="community-category";wrap.dataset.categoryId=category.id;
-    const head=document.createElement("div");head.className="community-category-head";
-    const toggle=document.createElement("button");toggle.type="button";toggle.className="community-category-toggle";
-    toggle.textContent=(collapsed?"▸ ":"▾ ")+String(category.name||"CATEGORIA").toUpperCase();
-    toggle.addEventListener("click",()=>{if(collapsed)collapsedCommunityCategories.delete(key);else collapsedCommunityCategories.add(key);renderCommunityNav()});
-    head.appendChild(toggle);
-    if(canManageChannels){
-      const add=document.createElement("button");add.type="button";add.className="community-category-add";add.textContent="＋";add.title="Criar canal nesta categoria";
-      add.addEventListener("click",()=>createCommunityChannel(group.id,category.id));head.appendChild(add);
-    }
-    if(canManageCategories&&category.id!=="__uncategorized"){
-      const settings=document.createElement("button");settings.type="button";settings.className="community-category-add";settings.textContent="⚙";settings.title="Permissões da categoria";
-      settings.addEventListener("click",()=>openCommunityPermissionEditor(group.id,"category",category.id));head.appendChild(settings);
-    }
-    wrap.appendChild(head);
-    if(!collapsed)entry.channels.forEach(channel=>{
-      const row=document.createElement("div");row.className="community-channel-row";
-      const button=document.createElement("button");button.type="button";
-      button.className="community-channel-link"+(activeCommunityChannelId===channel.id?" active":"");button.dataset.room=channel.id;
-      const hash=document.createElement("span");hash.className="community-channel-hash";hash.textContent="#";
-      const label=document.createElement("span");label.className="community-channel-name";label.textContent=channel.name||"canal";
-      button.append(hash,label);button.addEventListener("click",()=>openCommunityChannel(channel.id));row.appendChild(button);
-      if(canManageChannels){
-        const settings=document.createElement("button");settings.type="button";settings.className="community-channel-settings";settings.textContent="⚙";settings.title="Permissões do canal";
-        settings.addEventListener("click",()=>openCommunityPermissionEditor(group.id,"channel",channel.id));row.appendChild(settings);
-      }
-      wrap.appendChild(row);
-    });
-    host.appendChild(wrap);
+  channels.forEach(channel=>{
+    const row=document.createElement("div");row.className="community-channel-row";
+    const button=document.createElement("button");button.type="button";button.className="community-channel-link"+(activeCommunityChannelId===channel.id?" active":"");button.dataset.room=channel.id;
+    const hash=document.createElement("span");hash.className="community-channel-hash";hash.textContent="#";
+    const label=document.createElement("span");label.className="community-channel-name";label.textContent=channel.name||"canal";
+    button.append(hash,label);button.addEventListener("click",()=>openCommunityChannel(channel.id));row.appendChild(button);
+    if(canManageChannels){const settings=document.createElement("button");settings.type="button";settings.className="community-channel-settings";settings.textContent="⚙";settings.title="Permissões do canal";settings.addEventListener("click",()=>openCommunityPermissionEditor(group.id,channel.id));row.appendChild(settings)}
+    host.appendChild(row);
   });
-  if(!channels.length){
-    const empty=document.createElement("p");empty.className="muted community-empty";
-    empty.textContent=canManageChannels?"Este grupo ainda não tem canais. Use ＋ para criar o primeiro.":"Você não tem acesso aos canais deste grupo.";
-    host.appendChild(empty);
-  }
+  if(!channels.length){const empty=document.createElement("p");empty.className="muted community-empty";empty.textContent=canManageChannels?"Este grupo ainda não tem canais. Use ＋ para criar o primeiro.":"Você não tem acesso aos canais deste grupo.";host.appendChild(empty)}
   renderCommunityRail();renderUnreadBadges();
 }
 function selectCommunityServer(groupId){
@@ -1214,70 +1164,52 @@ function selectCommunityServer(groupId){
   if(communityHasPermission(groupId,"manageChannels"))openCommunityManager(groupId);
   else $("messages").textContent="Este grupo ainda não tem canais disponíveis.";
 }
-async function createCommunityCategory(groupId){
-  if(!communityHasPermission(groupId,"manageCategories"))return;
-  const name=prompt("Nome da nova categoria:");if(name===null)return;
-  const value=name.trim().slice(0,32);if(!value)return;
-  try{
-    const list=communityCategories.get(groupId)||[];
-    await db.collection("groups").doc(groupId).collection("categories").add({name:value,position:list.length,permissionOverrides:{},createdBy:auth.currentUser.uid,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
-  }catch(error){console.error(error);alert("Não foi possível criar a categoria. Confira as regras atualizadas do Firestore.")}
-}
-async function createCommunityChannel(groupId,categoryId){
+async function createCommunityChannel(groupId){
   if(!communityHasPermission(groupId,"manageChannels"))return;
   const raw=prompt("Nome do novo canal:");if(raw===null)return;
   const name=communitySlug(raw);if(!name){alert("Digite um nome válido para o canal.");return}
   try{
-    const list=Array.from(communityChannels.values()).filter(channel=>channel.groupId===groupId);
-    const ref=db.collection("groupChannels").doc();
-    await ref.set({groupId,name,categoryId:categoryId||"",position:list.length,permissionOverrides:{},createdBy:auth.currentUser.uid,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
-    const channel={id:ref.id,groupId,name,categoryId:categoryId||"",position:list.length,permissionOverrides:{}};
-    communityChannels.set(ref.id,channel);renderCommunityNav();openCommunityChannel(ref.id);
+    const list=Array.from(communityChannels.values()).filter(channel=>channel.groupId===groupId),ref=db.collection("groupChannels").doc();
+    const data={groupId,name,position:list.length,permissionOverrides:{},createdBy:auth.currentUser.uid,createdAt:firebase.firestore.FieldValue.serverTimestamp()};
+    await ref.set(data);communityChannels.set(ref.id,{id:ref.id,...data});renderCommunityNav();openCommunityChannel(ref.id);
   }catch(error){console.error(error);alert("Não foi possível criar o canal. Confira as regras atualizadas do Firestore.")}
 }
 function stopCommunityListeners(){
   if(stopCommunityGroups){stopCommunityGroups();stopCommunityGroups=null}
   communityChannelStops.forEach(stop=>stop());communityChannelStops.clear();
-  communityCategoryStops.forEach(stop=>stop());communityCategoryStops.clear();
   communityRoleStops.forEach(stop=>stop());communityRoleStops.clear();
   communityMemberStops.forEach(stop=>stop());communityMemberStops.clear();
 }
 function loadCommunityGroupData(groupId){
   const ref=db.collection("groups").doc(groupId);
-  return Promise.all([
-    ref.get(),
-    db.collection("groupChannels").where("groupId","==",groupId).get(),
-    ref.collection("categories").get(),
-    ref.collection("roles").get(),
-    ref.collection("members").get()
-  ]).then(([groupSnap,channelSnap,categorySnap,roleSnap,memberSnap])=>{
-    if(!groupSnap.exists)return null;
-    communityGroups.set(groupId,{id:groupId,...groupSnap.data()});
-    Array.from(communityChannels.entries()).forEach(([id,channel])=>{if(channel.groupId===groupId)communityChannels.delete(id)});
-    channelSnap.forEach(doc=>communityChannels.set(doc.id,{id:doc.id,...doc.data()}));
-    communityCategories.set(groupId,categorySnap.docs.map(doc=>({id:doc.id,...doc.data()})));
-    communityRoleDefinitions.set(groupId,roleSnap.docs.map(doc=>({id:doc.id,...doc.data()})).sort((a,b)=>(Number(b.position)||0)-(Number(a.position)||0)));
-    communityMembers.set(groupId,new Map(memberSnap.docs.map(doc=>[doc.id,{uid:doc.id,...doc.data()}])));
-    renderCommunityNav();return communityGroups.get(groupId);
-  });
+  return Promise.all([ref.get(),db.collection("groupChannels").where("groupId","==",groupId).get(),ref.collection("roles").get(),ref.collection("members").get()])
+    .then(([groupSnap,channelSnap,roleSnap,memberSnap])=>{
+      if(!groupSnap.exists)return null;
+      communityGroups.set(groupId,{id:groupId,...groupSnap.data()});
+      Array.from(communityChannels.entries()).forEach(([id,channel])=>{if(channel.groupId===groupId)communityChannels.delete(id)});
+      channelSnap.forEach(doc=>communityChannels.set(doc.id,{id:doc.id,...doc.data()}));
+      communityRoleDefinitions.set(groupId,roleSnap.docs.map(doc=>({id:doc.id,...doc.data()})).sort((a,b)=>(Number(b.position)||0)-(Number(a.position)||0)));
+      communityMembers.set(groupId,new Map(memberSnap.docs.map(doc=>[doc.id,{uid:doc.id,...doc.data()}])));
+      renderCommunityNav();return communityGroups.get(groupId);
+    });
 }
 function listenCommunityGroups(){
   if(!auth.currentUser)return;
   if(stopCommunityGroups)stopCommunityGroups();
   stopCommunityListeners();
-  communityGroups.clear();communityChannels.clear();communityCategories.clear();communityRoleDefinitions.clear();communityMembers.clear();
+  communityGroups.clear();communityChannels.clear();communityRoleDefinitions.clear();communityMembers.clear();
   const uid=auth.currentUser.uid;
   stopCommunityGroups=db.collection("groups").where("members","array-contains",uid).onSnapshot(snapshot=>{
     const next=new Set(snapshot.docs.map(doc=>doc.id));
     snapshot.docs.forEach(doc=>communityGroups.set(doc.id,{id:doc.id,...doc.data()}));
     Array.from(communityGroups.keys()).forEach(id=>{
       if(!next.has(id)){
-        communityGroups.delete(id);communityCategories.delete(id);communityRoleDefinitions.delete(id);communityMembers.delete(id);
+        communityGroups.delete(id);communityRoleDefinitions.delete(id);communityMembers.delete(id);
         Array.from(communityChannels.entries()).forEach(([channelId,channel])=>{if(channel.groupId===id)communityChannels.delete(channelId)});
       }
     });
     const stopStale=(stops)=>Array.from(stops.keys()).forEach(id=>{if(!next.has(id)){stops.get(id)();stops.delete(id)}});
-    stopStale(communityChannelStops);stopStale(communityCategoryStops);stopStale(communityRoleStops);stopStale(communityMemberStops);
+    stopStale(communityChannelStops);stopStale(communityRoleStops);stopStale(communityMemberStops);
     snapshot.docs.forEach(doc=>{
       const groupId=doc.id,ref=db.collection("groups").doc(groupId);
       if(!communityChannelStops.has(groupId)){
@@ -1288,13 +1220,6 @@ function listenCommunityGroups(){
           renderCommunityNav();applyCommunityAccent();refreshUnreadListeners();
         },error=>console.warn("Não foi possível carregar os canais do grupo.",error));
         communityChannelStops.set(groupId,stop);
-      }
-      if(!communityCategoryStops.has(groupId)){
-        const stop=ref.collection("categories").onSnapshot(categories=>{
-          communityCategories.set(groupId,categories.docs.map(item=>({id:item.id,...item.data()})));
-          renderCommunityNav();
-        },error=>console.warn("Não foi possível carregar as categorias do grupo.",error));
-        communityCategoryStops.set(groupId,stop);
       }
       if(!communityRoleStops.has(groupId)){
         const stop=ref.collection("roles").onSnapshot(roles=>{
@@ -1332,8 +1257,7 @@ function openCommunityChannel(channelId){
   stopTypingIndicator();activeConversationId=null;activeGroupRoomId=null;activeCommunityGroupId=group.id;activeCommunityChannelId=channelId;
   currentRoomKey=channelId;mentionAllowedUids=new Set(group.members||[]);markMentionNotificationsReadForRoom(currentRoomKey);
   $("roomTitle").textContent="# "+(channel.name||"canal");
-  const category=(communityCategories.get(group.id)||[]).find(item=>item.id===channel.categoryId);
-  $("roomSubtitle").textContent=(group.name||"Grupo")+(category?" · "+category.name:"");
+  $("roomSubtitle").textContent=group.name||"Grupo";
   $("generalNav").classList.remove("active");document.querySelectorAll(".group-link,.private-link").forEach(x=>x.classList.remove("active"));
   applyCommunityComposerPermissions(channelId);
   applyCommunityAccent();renderCommunityNav();
@@ -1358,13 +1282,12 @@ async function createCommunityGroup(values){
   const name=values.name.trim().slice(0,40),description=values.description.trim().slice(0,180),icon=values.icon.trim().slice(0,4)||"🧩";
   if(name.length<2){alert("O nome do grupo precisa ter pelo menos 2 caracteres.");return}
   const colorMode=values.colorMode==="group"?"group":"individual",color=/^#[0-9a-f]{6}$/i.test(values.color)?values.color:"#5865f2",privacy=values.privacy==="private"?"private":"public";
-  const groupRef=db.collection("groups").doc(),categoryRef=groupRef.collection("categories").doc(),channelRef=db.collection("groupChannels").doc(),inviteCode=communityInviteCode();
+  const groupRef=db.collection("groups").doc(),channelRef=db.collection("groupChannels").doc(),inviteCode=communityInviteCode();
   const data={name,description,icon,colorMode,color,privacy,ownerId:auth.currentUser.uid,members:[auth.currentUser.uid],roles:{[auth.currentUser.uid]:"owner"},createdAt:firebase.firestore.FieldValue.serverTimestamp()};
   if(values.iconData){data.iconData=values.iconData;data.iconType="image/jpeg"}
   await groupRef.set(data);
   const batch=db.batch();
-  batch.set(categoryRef,{name:"Geral",position:0,permissionOverrides:{},createdBy:auth.currentUser.uid,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
-  batch.set(channelRef,{groupId:groupRef.id,name:"geral",categoryId:categoryRef.id,position:0,permissionOverrides:{},createdBy:auth.currentUser.uid,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+  batch.set(channelRef,{groupId:groupRef.id,name:"geral",position:0,permissionOverrides:{},createdBy:auth.currentUser.uid,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
   batch.set(db.collection("groupInvites").doc(inviteCode),{groupId:groupRef.id,createdBy:auth.currentUser.uid,createdAt:firebase.firestore.FieldValue.serverTimestamp(),active:true});
   await batch.commit();
   await loadCommunityGroupData(groupRef.id);
@@ -1503,54 +1426,41 @@ function openCommunityRoleManager(host,groupId){
 const COMMUNITY_CHANNEL_PERMISSIONS=[
   ["viewChannels","Ver canal"],["sendMessages","Enviar mensagens"],["attachFiles","Anexar arquivos"],["embedLinks","Incorporar links"],["createPolls","Criar enquetes"],["pinMessages","Fixar mensagens"],["manageMessages","Gerenciar mensagens"],["managePolls","Gerenciar enquetes"]
 ];
-function openCommunityPermissionEditor(groupId,scope,documentId){
-  const group=communityGroups.get(groupId);if(!group)return;
-  const isCategory=scope==="category",targetCategory=isCategory?(communityCategories.get(groupId)||[]).find(item=>item.id===documentId):null;
-  const targetChannel=!isCategory?communityChannels.get(documentId):null;
-  const allowed=isCategory?communityHasPermission(groupId,"manageCategories"):communityHasPermission(groupId,"manageChannels");
-  if(!allowed||(!targetCategory&&!targetChannel)){alert("Você não tem permissão para editar este espaço.");return}
-  const targetName=isCategory?targetCategory.name:targetChannel.name;
-  openFeatureModal((isCategory?"Permissões da categoria":"Permissões do canal")+" · "+targetName);
+function openCommunityPermissionEditor(groupId,documentId){
+  const group=communityGroups.get(groupId),targetChannel=communityChannels.get(documentId);
+  if(!group||!targetChannel||!communityHasPermission(groupId,"manageChannels")){alert("Você não tem permissão para editar este canal.");return}
+  openFeatureModal("Permissões do canal · "+(targetChannel.name||"canal"));
   const host=featureModalContent;
   const intro=document.createElement("p");intro.className="muted";intro.style.fontSize="11px";
-  intro.textContent="Defina permissões que substituem as permissões gerais do cargo. Herdado mantém o comportamento normal; permitir ou negar vale apenas neste "+(isCategory?"categoria.":"canal.");host.appendChild(intro);
+  intro.textContent="Defina permissões que substituem as permissões gerais do cargo. Herdado mantém o comportamento normal; permitir ou negar vale apenas neste canal.";host.appendChild(intro);
   const targets=[["@everyone","Todos os membros"],["builtin:member","Membros"],["builtin:moderator","Moderadores"],["builtin:admin","Administradores"],...(communityRoleDefinitions.get(groupId)||[]).map(role=>[role.id,role.name])];
   const targetSelect=communitySelect(targets,targets[0][0]);communityField(host,"Aplicar permissões a",targetSelect);
-  const permissionHost=document.createElement("div");host.appendChild(permissionHost);
-  const states=new Map();
+  const permissionHost=document.createElement("div");host.appendChild(permissionHost);const states=new Map();
   function renderStates(){
-    permissionHost.textContent="";
-    const targetId=targetSelect.value;
+    permissionHost.textContent="";const targetId=targetSelect.value;
     COMMUNITY_CHANNEL_PERMISSIONS.forEach(([key,label])=>{
-      const override=(isCategory?targetCategory:targetChannel).permissionOverrides&&((isCategory?targetCategory:targetChannel).permissionOverrides[key])||{};
-      const allow=Array.isArray(override.allowRoles)?override.allowRoles:[];
-      const deny=Array.isArray(override.denyRoles)?override.denyRoles:[];
+      const override=targetChannel.permissionOverrides&&targetChannel.permissionOverrides[key]||{};
+      const allow=Array.isArray(override.allowRoles)?override.allowRoles:[],deny=Array.isArray(override.denyRoles)?override.denyRoles:[];
       const initial=allow.includes(targetId)?"allow":deny.includes(targetId)?"deny":"inherit";
       const row=document.createElement("div");row.className="community-permission-row";
       const name=document.createElement("span");name.textContent=label;
       const state=communitySelect([["Herdar","inherit"],["Permitir","allow"],["Negar","deny"]],states.has(key)?states.get(key):initial);
       state.className="community-permission-select";state.addEventListener("change",()=>states.set(key,state.value));
-      row.append(name,state);permissionHost.appendChild(row);
-      states.set(key,state.value);
+      row.append(name,state);permissionHost.appendChild(row);states.set(key,state.value);
     });
   }
-  targetSelect.addEventListener("change",()=>{states.clear();renderStates()});
-  renderStates();
+  targetSelect.addEventListener("change",()=>{states.clear();renderStates()});renderStates();
   const save=communityButton("Salvar permissões",async()=>{
     save.disabled=true;
     try{
-      const target=isCategory?targetCategory:targetChannel,overrides={...(target.permissionOverrides||{})};
+      const overrides={...(targetChannel.permissionOverrides||{})};
       COMMUNITY_CHANNEL_PERMISSIONS.forEach(([key])=>{
-        const entry={...(overrides[key]||{})};
-        const allow=new Set(Array.isArray(entry.allowRoles)?entry.allowRoles:[]),deny=new Set(Array.isArray(entry.denyRoles)?entry.denyRoles:[]);
+        const entry={...(overrides[key]||{})},allow=new Set(Array.isArray(entry.allowRoles)?entry.allowRoles:[]),deny=new Set(Array.isArray(entry.denyRoles)?entry.denyRoles:[]);
         allow.delete(targetSelect.value);deny.delete(targetSelect.value);
-        const value=states.get(key);
-        if(value==="allow")allow.add(targetSelect.value);else if(value==="deny")deny.add(targetSelect.value);
+        const value=states.get(key);if(value==="allow")allow.add(targetSelect.value);else if(value==="deny")deny.add(targetSelect.value);
         entry.allowRoles=Array.from(allow);entry.denyRoles=Array.from(deny);overrides[key]=entry;
       });
-      const ref=isCategory?db.collection("groups").doc(groupId).collection("categories").doc(documentId):db.collection("groupChannels").doc(documentId);
-      await ref.update({permissionOverrides:overrides,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
-      closeFeatureModal();
+      await db.collection("groupChannels").doc(documentId).update({permissionOverrides:overrides,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});closeFeatureModal();
     }catch(error){console.error(error);alert("Não foi possível salvar as permissões. Confira as regras atualizadas do Firestore.")}
     finally{save.disabled=false}
   });
@@ -1635,7 +1545,7 @@ function openCommunityManager(groupId){
   if(groupId&&(!group||!isCommunityAdmin(groupId))){alert("Somente o dono ou um administrador pode configurar este grupo.");return}
   openFeatureModal(group?"Configurar grupo":"Criar grupo");
   const host=featureModalContent;
-  const intro=document.createElement("p");intro.className="muted";intro.style.fontSize="12px";intro.textContent=group?"Personalize a comunidade e organize seus canais, categorias, convites e participantes.":"Crie um espaço independente com seus próprios canais e participantes.";host.appendChild(intro);
+  const intro=document.createElement("p");intro.className="muted";intro.style.fontSize="12px";intro.textContent=group?"Personalize a comunidade, seus canais, convites e participantes.":"Crie um espaço independente com seus próprios canais e participantes.";host.appendChild(intro);
   const name=communityField(host,"Nome do grupo",communityInput("text",group&&group.name||"",40));
   const description=communityField(host,"Descrição",communityInput("text",group&&group.description||"",180));
   const icon=communityField(host,"Ícone de reserva (emoji)",communityInput("text",group&&group.icon||"🧩",4));
@@ -1691,41 +1601,20 @@ function openCommunityManager(groupId){
   }));
   host.appendChild(inviteSection);
   }
-  if(communityHasPermission(groupId,"manageCategories")){
-  const categorySection=document.createElement("section");categorySection.className="community-manager-section";
-  const categoryTitle=document.createElement("h3");categoryTitle.textContent="Categorias";categorySection.appendChild(categoryTitle);
-  const categoryInput=communityInput("text","",32),categoryRow=document.createElement("div");categoryRow.className="community-manager-row";categoryInput.placeholder="Nova categoria";
-  categoryRow.append(categoryInput,communityButton("Adicionar",async()=>{
-    const value=categoryInput.value.trim().slice(0,32);if(!value)return;
-    try{const list=communityCategories.get(groupId)||[];await db.collection("groups").doc(groupId).collection("categories").add({name:value,position:list.length,permissionOverrides:{},createdBy:auth.currentUser.uid,createdAt:firebase.firestore.FieldValue.serverTimestamp()});categoryInput.value=""}
-    catch(error){console.error(error);alert("Não foi possível criar a categoria.")}
-  }));categorySection.appendChild(categoryRow);
-  (communityCategories.get(groupId)||[]).forEach(category=>{
-    const row=document.createElement("div");row.className="community-manager-row";
-    const input=communityInput("text",category.name,32);
-    row.append(input,communityButton("Salvar",()=>db.collection("groups").doc(groupId).collection("categories").doc(category.id).update({name:input.value.trim().slice(0,32)}).catch(()=>alert("Não foi possível renomear a categoria.")),true));
-    const used=Array.from(communityChannels.values()).some(ch=>ch.groupId===groupId&&ch.categoryId===category.id);
-    const remove=communityButton("×",async()=>{if(used){alert("Mova ou remova os canais desta categoria antes de excluí-la.");return}if(confirm("Excluir a categoria "+category.name+"?"))await db.collection("groups").doc(groupId).collection("categories").doc(category.id).delete().catch(()=>alert("Não foi possível excluir a categoria."))},true);
-    remove.disabled=used;row.appendChild(remove);categorySection.appendChild(row);
-  });
-  host.appendChild(categorySection);
-  }
   if(communityHasPermission(groupId,"manageChannels")){
   const channelsSection=document.createElement("section");channelsSection.className="community-manager-section";
   const channelsTitle=document.createElement("h3");channelsTitle.textContent="Canais de texto";channelsSection.appendChild(channelsTitle);
   const channelName=communityInput("text","",32);channelName.placeholder="Nome do canal";
-  const channelCategory=communitySelect((communityCategories.get(groupId)||[]).map(item=>[item.name,item.id]),(communityCategories.get(groupId)||[])[0]?.id||"");
-  const channelRow=document.createElement("div");channelRow.className="community-manager-row";channelRow.append(channelName,channelCategory,communityButton("＋",async()=>{
+  const channelRow=document.createElement("div");channelRow.className="community-manager-row";channelRow.append(channelName,communityButton("＋",async()=>{
     const value=communitySlug(channelName.value);if(value.length<1){alert("Digite um nome válido para o canal.");return}
-    try{const list=Array.from(communityChannels.values()).filter(ch=>ch.groupId===groupId);const ref=db.collection("groupChannels").doc();await ref.set({groupId,name:value,categoryId:channelCategory.value||"",position:list.length,permissionOverrides:{},createdBy:auth.currentUser.uid,createdAt:firebase.firestore.FieldValue.serverTimestamp()});channelName.value=""}
+    try{const list=Array.from(communityChannels.values()).filter(ch=>ch.groupId===groupId);const ref=db.collection("groupChannels").doc();await ref.set({groupId,name:value,position:list.length,permissionOverrides:{},createdBy:auth.currentUser.uid,createdAt:firebase.firestore.FieldValue.serverTimestamp()});channelName.value="";await loadCommunityGroupData(groupId);renderCommunityNav()}
     catch(error){console.error(error);alert("Não foi possível criar o canal. Confira as regras do Firestore.")}
   }));
   channelsSection.appendChild(channelRow);
   Array.from(communityChannels.values()).filter(ch=>ch.groupId===groupId).sort((a,b)=>(Number(a.position)||0)-(Number(b.position)||0)).forEach(channel=>{
     const row=document.createElement("div");row.className="community-manager-row";
     const input=communityInput("text",channel.name,32);
-    const categorySelect=communitySelect([["Sem categoria",""],...(communityCategories.get(groupId)||[]).map(cat=>[cat.name,cat.id])],channel.categoryId||"");
-    row.append(input,categorySelect,communityButton("Salvar",()=>db.collection("groupChannels").doc(channel.id).update({name:communitySlug(input.value),categoryId:categorySelect.value}).catch(()=>alert("Não foi possível atualizar o canal.")),true));
+    row.append(input,communityButton("Salvar",()=>db.collection("groupChannels").doc(channel.id).update({name:communitySlug(input.value)}).catch(()=>alert("Não foi possível atualizar o canal.")),true));
     const remove=communityButton("×",async()=>{
       const messages=await db.collection("groupChannels").doc(channel.id).collection("messages").limit(1).get();
       if(!messages.empty){alert("Este canal já tem mensagens. Por segurança, só é possível excluir canais vazios.");return}
@@ -3858,7 +3747,7 @@ async function enterChat(user){
 }
 
 applyProfileNavigationTheme();applyProfileThemePalette();
-auth.onAuthStateChanged(user=>{if(user)enterChat(user).catch(err=>{console.error(err);show("welcome")});else{stopCurrentMessages();stopUnreadListeners();if(stopBanWatch){stopBanWatch();stopBanWatch=null}if(stopConversations){stopConversations();stopConversations=null}if(stopMentionNotifications){stopMentionNotifications();stopMentionNotifications=null}mentionNotifications=[];renderMentionBadge();dismissMentionToast();if(stopProfiles){stopProfiles();stopProfiles=null}if(stopPresence){stopPresence();stopPresence=null}stopCommunityListeners();communityGroups.clear();communityChannels.clear();communityCategories.clear();activeCommunityGroupId=null;activeCommunityChannelId=null;if(stopPins){stopPins();stopPins=null}if(stopTyping){stopTyping();stopTyping=null}if(presenceInterval){clearInterval(presenceInterval);presenceInterval=null}typingActive=false;closeFeatureModal();$("viewProfileModal").classList.add("hidden");$("messageMenu").classList.add("hidden");profileCache.clear();presenceCache.clear();applyProfileNavigationTheme();applyProfileThemePalette();privateListRows=[];allPrivateListRows=[];activePins=[];unreadCounts.clear();unreadReadAt.clear();userSettings={theme:"dark",soundEnabled:false,desktopNotificationsEnabled:false,batterySaverEnabled:false};batteryRealtimePaused=false;document.body.classList.remove("light");show("welcome")}});
+auth.onAuthStateChanged(user=>{if(user)enterChat(user).catch(err=>{console.error(err);show("welcome")});else{stopCurrentMessages();stopUnreadListeners();if(stopBanWatch){stopBanWatch();stopBanWatch=null}if(stopConversations){stopConversations();stopConversations=null}if(stopMentionNotifications){stopMentionNotifications();stopMentionNotifications=null}mentionNotifications=[];renderMentionBadge();dismissMentionToast();if(stopProfiles){stopProfiles();stopProfiles=null}if(stopPresence){stopPresence();stopPresence=null}stopCommunityListeners();communityGroups.clear();communityChannels.clear();activeCommunityGroupId=null;activeCommunityChannelId=null;if(stopPins){stopPins();stopPins=null}if(stopTyping){stopTyping();stopTyping=null}if(presenceInterval){clearInterval(presenceInterval);presenceInterval=null}typingActive=false;closeFeatureModal();$("viewProfileModal").classList.add("hidden");$("messageMenu").classList.add("hidden");profileCache.clear();presenceCache.clear();applyProfileNavigationTheme();applyProfileThemePalette();privateListRows=[];allPrivateListRows=[];activePins=[];unreadCounts.clear();unreadReadAt.clear();userSettings={theme:"dark",soundEnabled:false,desktopNotificationsEnabled:false,batterySaverEnabled:false};batteryRealtimePaused=false;document.body.classList.remove("light");show("welcome")}});
 const audioMimeByExtension={mp3:"audio/mpeg",wav:"audio/wav",ogg:"audio/ogg",oga:"audio/ogg",opus:"audio/ogg",m4a:"audio/mp4",aac:"audio/aac",flac:"audio/flac",weba:"audio/webm"};
 function getAudioAttachmentInfo(attachment){
   const name=String(attachment&&attachment.name||""),rawType=String(attachment&&attachment.type||""),normalizedType=rawType.toLowerCase();
