@@ -732,8 +732,13 @@ function ensureFeatureUi(){
   addButton("settingsBtn","Configurações","⚙","accountActions",openSettingsPanel);
   addButton("membersBtn","Lista de membros","♧","communityActions",openMembersPanel);
   addButton("mentionsBtn","Menções","@","communityActions",openMentionsPanel);
-  if(isModerator(auth.currentUser)){addButton("moderationBtn","Painel de moderação","▣","communityActions",openModerationPanel);addButton("stickersManageBtn","Anexar arquivos","▧","communityActions",openStickerManager)}
-  else{if($("moderationBtn"))$("moderationBtn").remove();if($("stickersManageBtn"))$("stickersManageBtn").remove()}
+  if(isModerator(auth.currentUser)){
+    addButton("moderationBtn","Painel de moderação","▣","communityActions",openModerationPanel);
+    addButton("stickersManageBtn","Anexar arquivos","▧","communityActions",openStickerManager);
+    addButton("gifProviderSettingsBtn","Configurar GIPHY","✦","communityActions",openGifProviderSettings);
+  }else{
+    ["moderationBtn","stickersManageBtn","gifProviderSettingsBtn"].forEach(id=>{if($(id))$(id).remove()});
+  }
   const dropdown=$("toolsDropdown");
   if(dropdown&&!dropdown.dataset.closeBound){
     dropdown.addEventListener("click",event=>{if(event.target.closest("button"))dropdown.open=false});
@@ -1351,6 +1356,19 @@ function createExternalGifChoice(provider,item,previewUrl,searchQuery){
   card.appendChild(button);
   return card;
 }
+async function openGifProviderSettings(){
+  if(!isModerator(auth.currentUser))return;
+  openFeatureModal("Integração de GIFs");
+  const note=document.createElement("p");note.className="hint";
+  note.textContent="Configure aqui a chave usada para pesquisar GIFs do GIPHY. A chave fica salva nas configurações compartilhadas do CoopResenha.";
+  const loading=document.createElement("p");loading.className="muted";loading.textContent="Carregando configuração...";
+  featureModalContent.append(note,loading);
+  const settings=await getGifProviderSettings(true);
+  if(!isModerator(auth.currentUser)||featureModalRoot.classList.contains("hidden")||$("featureModalTitle").textContent!=="Integração de GIFs")return;
+  const panel=buildGifProviderConfigPanel(settings);
+  featureModalContent.replaceChildren(note);
+  if(panel){panel.open=true;featureModalContent.appendChild(panel)}
+}
 function buildGifProviderConfigPanel(settings){
   if(!isModerator(auth.currentUser))return null;
   const details=document.createElement("details");details.className="gif-provider-config";
@@ -1414,11 +1432,10 @@ async function renderGifProviderSearch(provider,host){
   const heading=document.createElement("div");heading.className="gif-provider-attribution";
   heading.textContent=provider==="giphy"?"Powered by GIPHY":"Openverse · GIFs com licenças abertas";
   host.appendChild(heading);
-  const configPanel=buildGifProviderConfigPanel(settings);if(configPanel)host.appendChild(configPanel);
   const requiredKey=provider==="giphy"?settings.giphyKey:true;
   if(!requiredKey){
     const notice=document.createElement("p");notice.className="gif-provider-status";
-    notice.textContent="Esta aba precisa que um moderador configure a chave da API. Os links para criar as chaves estão no painel acima.";
+    notice.textContent="Esta aba precisa que um moderador configure a chave em Ações > Comunidade > Configurar GIPHY.";
     host.appendChild(notice);return;
   }
   const form=document.createElement("form");form.className="gif-provider-search";
