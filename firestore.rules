@@ -112,7 +112,7 @@ service cloud.firestore {
 
     function validChatMessage() {
       let data = request.resource.data;
-      return data.keys().hasOnly(['uid', 'username', 'text', 'createdAt', 'attachment', 'pollId'])
+      return data.keys().hasOnly(['uid', 'username', 'text', 'createdAt', 'attachment', 'pollId', 'replyTo'])
         && data.uid == request.auth.uid
         && data.username == get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.username
         && data.text is string
@@ -120,7 +120,22 @@ service cloud.firestore {
         && (data.text.size() >= 1 || 'attachment' in data || 'pollId' in data)
         && (!('pollId' in data) || (data.pollId is string && data.pollId.size() >= 1 && data.pollId.size() <= 180 && data.text.size() >= 1 && !('attachment' in data)))
         && data.createdAt == request.time
-        && (!('attachment' in data) || validStoredAttachment(data.attachment));
+        && (!('attachment' in data) || validStoredAttachment(data.attachment))
+        && (!('replyTo' in data) || (
+          data.replyTo is map
+          && data.replyTo.keys().hasOnly(['messageId', 'uid', 'username', 'text'])
+          && data.replyTo.keys().hasAll(['messageId', 'uid', 'username', 'text'])
+          && data.replyTo.messageId is string
+          && data.replyTo.messageId.size() >= 1
+          && data.replyTo.messageId.size() <= 180
+          && data.replyTo.uid is string
+          && data.replyTo.uid.size() >= 1
+          && data.replyTo.uid.size() <= 128
+          && data.replyTo.username is string
+          && data.replyTo.username.size() <= 32
+          && data.replyTo.text is string
+          && data.replyTo.text.size() <= 180
+        ));
     }
 
     function validEditedChatMessage() {
