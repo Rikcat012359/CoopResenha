@@ -818,10 +818,10 @@ let stopCommunityGroups=null,communityChannelStops=new Map(),communityCategorySt
 
 const COMMUNITY_PERMISSION_GROUPS=[
   {title:"Básico",items:[
-    ["viewChannels","Ver canais"],["sendMessages","Enviar mensagens"],["readHistory","Ler histórico"],["attachFiles","Anexar arquivos"],["embedLinks","Incorporar links"],["addReactions","Adicionar reações"],["createPolls","Criar enquetes"],["viewMembers","Ver participantes"]
+    ["viewChannels","Ver canais"],["sendMessages","Enviar mensagens"],["attachFiles","Anexar arquivos"],["embedLinks","Incorporar links"],["createPolls","Criar enquetes"],["viewMembers","Ver participantes"]
   ]},
   {title:"Comunicação",items:[
-    ["mentionEveryone","Mencionar todos"],["manageMessages","Gerenciar mensagens"],["pinMessages","Fixar mensagens"],["managePolls","Gerenciar enquetes"]
+    ["manageMessages","Gerenciar mensagens"],["pinMessages","Fixar mensagens"],["managePolls","Gerenciar enquetes"]
   ]},
   {title:"Administração",items:[
     ["manageChannels","Gerenciar canais"],["manageCategories","Gerenciar categorias"],["manageMembers","Gerenciar participantes"],["createInvites","Criar convites"],["manageGroup","Gerenciar comunidade"]
@@ -1298,7 +1298,7 @@ function openCommunityRoleManager(host,groupId){
   host.appendChild(section);
 }
 const COMMUNITY_CHANNEL_PERMISSIONS=[
-  ["viewChannels","Ver canal"],["sendMessages","Enviar mensagens"],["readHistory","Ler histórico"],["attachFiles","Anexar arquivos"],["embedLinks","Incorporar links"],["addReactions","Adicionar reações"],["createPolls","Criar enquetes"],["pinMessages","Fixar mensagens"],["manageMessages","Gerenciar mensagens"],["managePolls","Gerenciar enquetes"]
+  ["viewChannels","Ver canal"],["sendMessages","Enviar mensagens"],["attachFiles","Anexar arquivos"],["embedLinks","Incorporar links"],["createPolls","Criar enquetes"],["pinMessages","Fixar mensagens"],["manageMessages","Gerenciar mensagens"],["managePolls","Gerenciar enquetes"]
 ];
 function openCommunityPermissionEditor(groupId,scope,documentId){
   const group=communityGroups.get(groupId);if(!group)return;
@@ -3047,7 +3047,9 @@ function renderMessageBody(messageElement,text){
     const link=document.createElement("a");link.className="message-link";link.href=url.href;link.target="_blank";link.rel="noopener noreferrer";link.textContent=cleaned.url;
     link.title="Abrir "+url.hostname;body.appendChild(link);
     if(cleaned.suffix)body.appendChild(document.createTextNode(cleaned.suffix));
-    if(previews.length<2)previews.push(createMessageLinkPreview(url));
+    const channel=communityChannels.get(currentRoomKey);
+    const mayEmbed=!channel||communityHasPermission(channel.groupId,"embedLinks",currentRoomKey);
+    if(mayEmbed&&previews.length<2)previews.push(createMessageLinkPreview(url));
     lastIndex=match.index+match[0].length;
   }
   body.appendChild(document.createTextNode(text.slice(lastIndex)));
