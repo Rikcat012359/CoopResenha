@@ -674,6 +674,9 @@ body.light .composer-actions-trigger::after{background:rgba(0,0,0,.045)}
 .community-permission-state{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px}
 .community-permission-state button{padding:7px 4px;font-size:10px}
 .community-permission-state button.active{outline:2px solid var(--community-accent,#43c99a)}
+.community-role-badge{display:inline-flex;align-items:center;margin-left:6px;padding:2px 7px;border-radius:5px;font-size:9px;line-height:1.3;font-weight:800;letter-spacing:.02em;vertical-align:middle}
+.community-permission-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 2px;border-bottom:1px solid var(--profile-theme-28372c,#28372c);font-size:12px}
+.community-permission-row .community-permission-state button{min-width:52px}
 @media(max-width:640px){
  .chat-layout{flex-direction:column}
  .server-rail{width:100%;height:60px;min-height:60px;flex-direction:row;justify-content:flex-start;gap:8px;padding:7px 9px;border-right:0;border-bottom:1px solid var(--profile-theme-28372c,#28372c);overflow-x:auto;overflow-y:hidden}
@@ -1370,16 +1373,16 @@ function openCommunityManager(groupId){
   const icon=communityField(host,"Ícone de reserva (emoji)",communityInput("text",group&&group.icon||"🧩",4));
   communityIconDraft=null;communityIconRemoved=false;
   const iconArea=document.createElement("div");iconArea.className="community-icon-preview";
-  const iconPreview=document.createElement(group&&group.iconData?"img":"span");iconPreview.className=group&&group.iconData?"":"community-icon-fallback";
+  let iconPreview=document.createElement(group&&group.iconData?"img":"span");iconPreview.className=group&&group.iconData?"":"community-icon-fallback";
   if(group&&group.iconData){iconPreview.src="data:"+(group.iconType||"image/jpeg")+";base64,"+group.iconData;iconPreview.alt="Ícone da comunidade"}else iconPreview.textContent=String(group&&group.icon||"🧩").slice(0,4);
   iconArea.appendChild(iconPreview);
   const iconControls=document.createElement("div");
   const chooseIcon=communityButton("Escolher imagem",()=>$("communityIconInput").click(),true);
-  const removeIcon=communityButton("Remover imagem",()=>{communityIconDraft=null;communityIconRemoved=true;iconPreview.replaceWith(Object.assign(document.createElement("span"),{className:"community-icon-fallback",textContent:String(icon.value||"🧩").slice(0,4)}))},true);
+  const removeIcon=communityButton("Remover imagem",()=>{communityIconDraft=null;communityIconRemoved=true;const fallback=Object.assign(document.createElement("span"),{className:"community-icon-fallback",textContent:String(icon.value||"🧩").slice(0,4)});iconPreview.replaceWith(fallback);iconPreview=fallback},true);
   const iconFile=document.createElement("input");iconFile.id="communityIconInput";iconFile.type="file";iconFile.accept="image/png,image/jpeg,image/webp";iconFile.className="hidden";
   iconFile.addEventListener("change",async()=>{
     const file=iconFile.files&&iconFile.files[0];if(!file)return;
-    try{communityIconDraft=await compressAvatar(file);communityIconRemoved=false;const image=document.createElement("img");image.alt="Prévia do ícone";image.src="data:image/jpeg;base64,"+communityIconDraft;iconPreview.replaceWith(image);image.className="community-icon-preview-image";iconPreview=image}
+    try{communityIconDraft=await compressAvatar(file);communityIconRemoved=false;const image=document.createElement("img");image.alt="Prévia do ícone";image.src="data:image/jpeg;base64,"+communityIconDraft;image.className="community-icon-preview-image";iconPreview.replaceWith(image);iconPreview=image}
     catch(error){alert(error.message||"Não foi possível usar esta imagem.")}
     finally{iconFile.value=""}
   });
@@ -3898,7 +3901,7 @@ $("searchInput").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDef
 $("pinMessage").onclick=pinSelectedMessage;
 $("unpinMessage").onclick=unpinSelectedMessage;
 $("editMessage").onclick=editSelectedMessage;$("deleteMessage").onclick=deleteSelectedMessage;
-$("logout").onclick=async()=>{try{if(auth.currentUser)await db.collection("presence").doc(auth.currentUser.uid).delete()}catch(err){console.warn("Não foi possível atualizar a presença antes de sair.",err)}await stopTypingIndicator();await auth.signOut()};$("createCommunityBtn").onclick=()=>openCommunityManager(null);$("exploreCommunitiesBtn").onclick=openExploreCommunities;$("generalNav").onclick=openGeneral;$("modsNav").dataset.room="mods";$("smwcoopdxNav").dataset.room="smwcoopdx";$("modsNav").onclick=()=>openGroup("mods");$("smwcoopdxNav").onclick=()=>openGroup("smwcoopdx");$("addPrivate").onclick=()=>{const uid=pendingPrivateUid;$("messageMenu").classList.add("hidden");if(uid)startPrivateChat(uid).catch(err=>{console.error(err);alert("Não foi possível criar o chat privado. Verifique as regras do Firestore.")})};document.addEventListener("click",ev=>{if(!ev.target.closest("#messageMenu")&&!ev.target.closest(".msg"))$("messageMenu").classList.add("hidden")});
+$("logout").onclick=async()=>{try{if(auth.currentUser)await db.collection("presence").doc(auth.currentUser.uid).delete()}catch(err){console.warn("Não foi possível atualizar a presença antes de sair.",err)}await stopTypingIndicator();await auth.signOut()};$("homeRailBtn").onclick=openGeneral;$("createCommunityBtn").onclick=()=>{communityIconDraft=null;communityIconRemoved=false;openCommunityManager(null)};$("exploreCommunitiesBtn").onclick=openExploreCommunities;$("communitySidebarHeader").onclick=()=>openCommunityManager(activeCommunityGroupId);$("communityManageBtn").onclick=()=>openCommunityManager(activeCommunityGroupId);$("communityInviteBtn").onclick=()=>openCommunityManager(activeCommunityGroupId);$("generalNav").onclick=openGeneral;$("modsNav").dataset.room="mods";$("smwcoopdxNav").dataset.room="smwcoopdx";$("modsNav").onclick=()=>openGroup("mods");$("smwcoopdxNav").onclick=()=>openGroup("smwcoopdx");$("addPrivate").onclick=()=>{const uid=pendingPrivateUid;$("messageMenu").classList.add("hidden");if(uid)startPrivateChat(uid).catch(err=>{console.error(err);alert("Não foi possível criar o chat privado. Verifique as regras do Firestore.")})};document.addEventListener("click",ev=>{if(!ev.target.closest("#messageMenu")&&!ev.target.closest(".msg"))$("messageMenu").classList.add("hidden")});
 })().catch(err=>{console.error(err);document.body.insertAdjacentHTML("afterbegin",'<p style="padding:16px;color:#ff9eaa">Não foi possível iniciar o CoopResenha. Verifique a conexão e recarregue a página.</p>')});
 </script>
 </body></html>
