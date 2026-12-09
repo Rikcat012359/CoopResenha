@@ -892,14 +892,18 @@ body.light .nav-item.active,body.light .nav-item:hover{
   box-shadow:inset 3px 0 0 var(--room-accent,var(--navigation-accent,#8b7cff));
 }
 
-/* A navegação do servidor principal sempre usa o destaque do perfil, não a cor padrão do tema */
+/* A seleção mantém destaque; o hover é mais discreto e não desenha a barra lateral */
 .primary-server-section .home-room-row>.nav-item.active,
-.primary-server-section .home-room-row>.nav-item:hover,
-#privateNav .private-link.active,
-#privateNav .private-link:hover{
+#privateNav .private-link.active{
   background:var(--navigation-active-bg)!important;
   color:var(--navigation-accent)!important;
   box-shadow:inset 3px 0 0 var(--navigation-accent)!important;
+}
+.primary-server-section .home-room-row>.nav-item:hover:not(.active),
+#privateNav .private-link:hover:not(.active){
+  background:var(--navigation-hover-bg)!important;
+  color:var(--navigation-accent)!important;
+  box-shadow:none!important;
 }
 </style>
 </head>
@@ -3256,6 +3260,7 @@ function applyProfileNavigationTheme(){
   const luminance=.2126*linear[0]+.7152*linear[1]+.0722*linear[2];
   const foreground=luminance>.32?"#111812":"#ffffff";
   const activeBackground=mixProfileTone(accent,light?"#ffffff":"#101512",light?.24:.42);
+  const hoverBackground=mixProfileTone(accent,light?"#ffffff":"#101512",light?.18:.34);
   const softBackground=mixProfileTone(accent,light?"#ffffff":"#101512",light?.13:.20);
   const railBackground=mixProfileTone(accent,light?"#f6f8f6":"#0c120e",light?.07:.10);
   const root=document.documentElement;
@@ -3263,6 +3268,7 @@ function applyProfileNavigationTheme(){
     target.style.setProperty("--navigation-accent",accent);
     target.style.setProperty("--navigation-accent-foreground",foreground);
     target.style.setProperty("--navigation-active-bg",activeBackground);
+    target.style.setProperty("--navigation-hover-bg",hoverBackground);
     target.style.setProperty("--navigation-soft-bg",softBackground);
     target.style.setProperty("--navigation-rail-bg",railBackground);
   });
