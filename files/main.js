@@ -21,6 +21,26 @@ function createWindow() {
     }
   });
 
+  win.on("enter-full-screen", () => {
+    if (!win.isDestroyed() && !win.webContents.isDestroyed()) {
+      win.webContents.send("coopresenha:fullscreen-changed", true);
+    }
+  });
+  win.on("leave-full-screen", () => {
+    if (!win.isDestroyed() && !win.webContents.isDestroyed()) {
+      win.webContents.send("coopresenha:fullscreen-changed", false);
+    }
+  });
+
+  win.webContents.on("before-input-event", (event, input) => {
+    if (input.type !== "keyDown" || input.isAutoRepeat) return;
+    const isFullscreenShortcut = input.key === "F11"
+      || (input.alt && (input.key === "Enter" || input.key === "Return"));
+    if (!isFullscreenShortcut) return;
+    event.preventDefault();
+    win.setFullScreen(!win.isFullScreen());
+  });
+
   win.loadURL(APP_URL);
 
   win.webContents.setWindowOpenHandler(({ url }) => {
@@ -72,6 +92,27 @@ function isTrustedAppMediaRequest(webContents, requestingUrl) {
     return false;
   }
 }
+
+ipcMain.handle("coopresenha:set-fullscreen", async (event, enabled) => {
+  const senderUrl = event.senderFrame && event.senderFrame.url || "";
+  if (!isTrustedAppMediaRequest(event.sender, senderUrl)) {
+    return { ok: false, error: "Origem não autorizada para controlar a janela." };
+  }
+  if (typeof enabled !== "boolean") {
+    return { ok: false, error: "Estado de tela cheia inválido." };
+  }
+  const win = BrowserWindow.fromWebContents(event.sender);
+  if (!win || win.isDestroyed()) {
+    return { ok: false, error: "A janela do CoopResenha não está disponível." };
+  }
+  try {
+    win.setFullScreen(enabled);
+    return { ok: true, isFullScreen: win.isFullScreen() };
+  } catch (error) {
+    console.error("Falha ao alternar a tela cheia:", error);
+    return { ok: false, error: "O Windows não conseguiu alterar o modo de tela cheia." };
+  }
+});
 
 ipcMain.handle("coopresenha:select-screen-source", async (event) => {
   const senderUrl = event.senderFrame && event.senderFrame.url || "";
