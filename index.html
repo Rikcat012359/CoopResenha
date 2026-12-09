@@ -81,14 +81,14 @@ input:focus{border-color:var(--profile-theme-3bb875,#463bb8);box-shadow:0 0 0 3p
 .message-menu{position:fixed;z-index:20;background:var(--profile-theme-1b3021,#1b1d30);border:1px solid var(--profile-theme-3b5a43,#3b3f5a);border-radius:12px;padding:6px;box-shadow:0 12px 36px var(--profile-theme-0009,#0009);min-width:190px}
 .message-menu button{display:block;width:100%;text-align:left;background:transparent;padding:10px;border-radius:8px}
 .message-menu button:hover{background:var(--message-hover-color,var(--profile-theme-2b4933,#2b2e49))}
-.reply-preview{display:flex;align-items:center;gap:10px;flex:0 0 100%;min-width:0;padding:9px 12px;border-left:3px solid var(--navigation-accent,var(--profile-theme-8b7cff,#8b7cff));border-radius:8px;background:var(--profile-theme-172a1d,#17182a)}
+.reply-preview{display:flex;align-items:center;gap:10px;flex:0 0 100%;min-width:0;padding:9px 12px;border-left:3px solid var(--reply-author-accent,var(--navigation-accent,var(--profile-theme-8b7cff,#8b7cff)));border-radius:8px;background:var(--reply-author-background,var(--profile-theme-172a1d,#17182a))}
 .reply-preview-content{display:grid;gap:2px;min-width:0;flex:1}
-.reply-preview-title{font-size:11px;font-weight:800;color:var(--navigation-accent,var(--profile-theme-b9ebca,#b9bbeb))}
+.reply-preview-title{font-size:11px;font-weight:800;color:var(--reply-author-accent,var(--navigation-accent,var(--profile-theme-b9ebca,#b9bbeb)))}
 .reply-preview-text{font-size:12px;color:var(--profile-theme-cbdccb,#cbd1dc);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .reply-preview-cancel{flex:none;padding:5px 9px!important;min-width:0!important;font-size:16px!important;line-height:1}
-.message-reply-quote{display:grid;gap:2px;margin:0 0 9px;padding:7px 10px;border-left:3px solid var(--navigation-accent,var(--profile-theme-8b7cff,#8b7cff));border-radius:7px;background:var(--profile-theme-101f16,#10101f);cursor:pointer}
+.message-reply-quote{display:grid;gap:2px;margin:0 0 9px;padding:7px 10px;border-left:3px solid var(--reply-author-accent,var(--navigation-accent,var(--profile-theme-8b7cff,#8b7cff)));border-radius:7px;background:var(--reply-author-background,var(--profile-theme-101f16,#10101f));cursor:pointer}
 .message-reply-quote:hover{filter:brightness(1.12)}
-.message-reply-author{font-size:11px;font-weight:800;color:var(--navigation-accent,var(--profile-theme-b9ebca,#b9bbeb))}
+.message-reply-author{font-size:11px;font-weight:800;color:var(--reply-author-accent,var(--navigation-accent,var(--profile-theme-b9ebca,#b9bbeb)))}
 .message-reply-text{font-size:12px;color:var(--profile-theme-cbdccb,#cbd1dc);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .msg.reply-target-highlight{outline:2px solid var(--navigation-accent,var(--profile-theme-8b7cff,#8b7cff));outline-offset:3px}
 
@@ -2066,7 +2066,7 @@ async function openExploreCommunities(){
   }catch(error){console.error(error);status.textContent="Não foi possível carregar os grupos. Confira as regras do Firestore."}
 }
 
-function applyTheme(){document.body.classList.toggle("light",userSettings.theme==="light");applyProfileNavigationTheme();applyProfileThemePalette();const meta=document.querySelector('meta[name="theme-color"]');if(meta){const accent=getCurrentProfileAccent();meta.content=mixProfileTone(accent,userSettings.theme==="light"?"#f5f7f5":"#101510",userSettings.theme==="light"?.12:.18)}applyOwnProfileHud();if(lastRenderedMessageDocs.length)renderMessageDocs(lastRenderedMessageDocs)}
+function applyTheme(){document.body.classList.toggle("light",userSettings.theme==="light");applyProfileNavigationTheme();applyProfileThemePalette();const meta=document.querySelector('meta[name="theme-color"]');if(meta){const accent=getCurrentProfileAccent();meta.content=mixProfileTone(accent,userSettings.theme==="light"?"#f5f7f5":"#101510",userSettings.theme==="light"?.12:.18)}applyOwnProfileHud();if(lastRenderedMessageDocs.length)renderMessageDocs(lastRenderedMessageDocs);refreshRenderedReplyAppearance()}
 let nativeFullscreenState=false;
 function hasNativeFullscreenBridge(){
   return !!(window.coopResenhaDesktop&&typeof window.coopResenhaDesktop.setFullscreen==="function");
@@ -3759,7 +3759,7 @@ function renderMessageDocs(docs){
     meta.append(who,dot);person.appendChild(meta);
     person.addEventListener("click",()=>openUserProfile(d.uid));el.appendChild(person);
     if(d.replyTo&&typeof d.replyTo==="object"){
-      const quote=document.createElement("div");quote.className="message-reply-quote";quote.title="Ir para mensagem original";
+      const quote=document.createElement("div");quote.className="message-reply-quote";quote.title="Ir para mensagem original";applyReplyAuthorAccent(quote,d.replyTo.uid);
       const author=document.createElement("span");author.className="message-reply-author";author.textContent="↪ "+String(d.replyTo.username||"Jogador").slice(0,32);
       const preview=document.createElement("span");preview.className="message-reply-text";preview.textContent=String(d.replyTo.text||"Mensagem").slice(0,180);
       quote.append(author,preview);quote.addEventListener("click",()=>scrollToRepliedMessage(d.replyTo.messageId));el.appendChild(quote);
@@ -3878,11 +3878,23 @@ function getReplyPreviewText(data){
   if(data&&data.attachment)return "Anexo: "+String(data.attachment.name||"arquivo").slice(0,150);
   return "Mensagem";
 }
+function applyReplyAuthorAccent(element,uid){
+  if(!element||!uid)return;
+  const accent=getPollAuthorAccent(uid),light=document.body.classList.contains("light");
+  element.dataset.replyAuthorUid=String(uid);
+  element.style.setProperty("--reply-author-accent",accent);
+  element.style.setProperty("--reply-author-background",mixProfileTone(accent,light?"#f6f9f6":"#101512",light?.16:.25));
+}
+function refreshRenderedReplyAppearance(){
+  document.querySelectorAll(".reply-preview[data-reply-author-uid],.message-reply-quote[data-reply-author-uid]").forEach(element=>applyReplyAuthorAccent(element,element.dataset.replyAuthorUid));
+  if(replyTarget)applyReplyAuthorAccent($("replyPreview"),replyTarget.data.uid);
+}
 function renderReplyComposerPreview(){
   const preview=$("replyPreview");if(!preview)return;
   if(!replyTarget){preview.classList.add("hidden");$("replyPreviewText").textContent="";return}
   $("replyPreviewTitle").textContent="Respondendo a "+displayName(replyTarget.data.uid,replyTarget.data.username||"Jogador");
   $("replyPreviewText").textContent=getReplyPreviewText(replyTarget.data);
+  applyReplyAuthorAccent(preview,replyTarget.data.uid);
   preview.classList.remove("hidden");
 }
 function cancelMessageReply(){
