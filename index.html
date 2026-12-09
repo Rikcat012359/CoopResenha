@@ -464,29 +464,31 @@ button:focus-visible,.tools-trigger:focus-visible,a:focus-visible,input:focus-vi
   .link-preview--youtube,.link-preview--vimeo{width:100%;min-height:200px}
 }
 
-/* Enquetes CoopResenha */
-.poll-card{margin-top:10px;padding:13px;border:1px solid var(--profile-theme-2c4934,#35304f);border-radius:13px;background:var(--profile-theme-192c20,#19192c);color:var(--text-color,#f1f1f7);max-width:520px;width:100%;box-sizing:border-box}
+/* Enquetes CoopResenha: cada cartão usa a cor de perfil de quem publicou */
+.poll-card{--poll-author-accent:var(--profile-theme-a2e2b8,#a2a4e2);--poll-author-border:var(--profile-theme-3e7052,#403a70);--poll-option-background:var(--profile-theme-213f32,#27213f);--poll-option-selected:var(--profile-theme-2c6244,#302c62);--poll-author-muted:var(--profile-theme-a2b7a4,#aaa5d0);margin-top:10px;padding:13px;border:1px solid var(--poll-author-border);border-radius:13px;background:var(--poll-card-background,var(--profile-theme-192c20,#19192c));color:var(--text-color,#f1f1f7);max-width:520px;width:100%;box-sizing:border-box}
 .poll-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
-.poll-kind{font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--profile-theme-a2b7a4,#aaa5d0)}
-.poll-closed{font-size:10px;font-weight:700;padding:4px 7px;border-radius:99px;background:#77777722;color:var(--profile-theme-a2b7a4,#aaa5d0)}
+.poll-kind{font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--poll-author-accent)}
+.poll-closed{font-size:10px;font-weight:700;padding:4px 7px;border-radius:99px;background:#77777722;color:var(--poll-author-muted)}
 .poll-question{font-size:14px;font-weight:750;line-height:1.4;overflow-wrap:anywhere;margin:0 0 11px}
 .poll-option-list{display:grid;gap:7px}
-.poll-option{width:100%;display:flex;align-items:center;gap:9px;justify-content:flex-start;text-align:left;padding:9px 11px;border:1px solid var(--profile-theme-3e7052,#403a70);border-radius:9px;background:var(--profile-theme-213f32,#27213f);color:inherit;font-size:12px;min-height:38px;transition:background .16s,border-color .16s,transform .16s}
-.poll-option:hover{border-color:var(--profile-theme-a2e2b8,#a2a4e2);transform:translateY(-1px)}
-.poll-option.selected{border-color:var(--profile-theme-a2e2b8,#a2a4e2);background:var(--profile-theme-2c6244,#302c62)}
-.poll-option-mark{width:16px;height:16px;flex:none;border:1px solid var(--profile-theme-a2b7a4,#aaa5d0);border-radius:50%;display:grid;place-items:center;font-size:10px}
-.poll-option.selected .poll-option-mark{background:var(--profile-theme-a2e2b8,#a2a4e2);border-color:var(--profile-theme-a2e2b8,#a2a4e2);color:#fff}
+.poll-option{width:100%;display:flex;align-items:center;gap:9px;justify-content:flex-start;text-align:left;padding:9px 11px;border:1px solid var(--poll-author-border);border-radius:9px;background:var(--poll-option-background);color:inherit;font-size:12px;min-height:38px;transition:background .16s,border-color .16s,transform .16s}
+.poll-option:hover{border-color:var(--poll-author-accent);transform:translateY(-1px)}
+.poll-option.selected{border-color:var(--poll-author-accent);background:var(--poll-option-selected)}
+.poll-option-mark{width:16px;height:16px;flex:none;border:1px solid var(--poll-author-accent);border-radius:50%;display:grid;place-items:center;font-size:10px}
+.poll-option.selected .poll-option-mark{background:var(--poll-author-accent);border-color:var(--poll-author-accent);color:#fff}
 .poll-option[data-multiple="true"] .poll-option-mark{border-radius:4px}
 .poll-result{display:grid;gap:5px}
 .poll-result-top{display:flex;justify-content:space-between;gap:8px;font-size:11px}
 .poll-result-label{overflow-wrap:anywhere}
-.poll-result-count{white-space:nowrap;color:var(--profile-theme-a2b7a4,#aaa5d0)}
+.poll-result-count{white-space:nowrap;color:var(--poll-author-muted)}
 .poll-result-track{height:7px;border-radius:99px;overflow:hidden;background:#88888826}
-.poll-result-fill{height:100%;border-radius:99px;background:var(--profile-theme-a2e2b8,#a2a4e2);transition:width .25s ease}
+.poll-result-fill{height:100%;border-radius:99px;background:var(--poll-author-accent);transition:width .25s ease}
 .poll-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:11px}
-.poll-total{font-size:11px;color:var(--profile-theme-a2b7a4,#aaa5d0)}
+.poll-total{font-size:11px;color:var(--poll-author-muted)}
 .poll-actions{display:flex;gap:6px;flex-wrap:wrap}
-.poll-actions button{font-size:11px;padding:7px 10px}
+.poll-actions button{font-size:11px;padding:7px 10px;border-color:var(--poll-author-border)}
+.poll-actions button:not(.secondary){background:var(--poll-author-accent)}
+.poll-actions button:not(.secondary):hover{filter:brightness(1.08)}
 .poll-create-card{width:min(520px,100%);max-height:90dvh;overflow:auto}
 .poll-create-card textarea{width:100%;min-height:68px;resize:vertical;box-sizing:border-box}
 .poll-create-label{display:block;font-size:12px;font-weight:700;margin:12px 0 6px}
@@ -499,9 +501,9 @@ button:focus-visible,.tools-trigger:focus-visible,a:focus-visible,input:focus-vi
 .poll-fixed-option{font-size:12px;padding:7px 10px;border:1px solid var(--profile-theme-3e7052,#403a70);border-radius:9px;background:var(--profile-theme-213f32,#27213f)}
 .poll-editor-help{font-size:11px;color:var(--profile-theme-a2b7a4,#aaa5d0);margin:7px 0 0}
 @media(max-width:640px){.poll-card{padding:11px}.poll-create-card{padding:16px}.poll-option{padding:9px}.poll-footer{align-items:flex-start}}
-body.light .poll-card{background:var(--profile-theme-ebf4eb,#ebeef4);color:#202020}
-body.light .poll-option{background:#ffffff;border-color:#d6d6e0;color:#202020}
-body.light .poll-option.selected{background:var(--profile-theme-2c6244,#dedcf5);border-color:var(--profile-theme-a2e2b8,#8b7cff)}
+body.light .poll-card{color:#202020}
+body.light .poll-option{background:var(--poll-option-background,#fff);border-color:var(--poll-author-border,#d6d6e0);color:#202020}
+body.light .poll-option.selected{background:var(--poll-option-selected,#dedcf5);border-color:var(--poll-author-accent,#8b7cff)}
 body.light .poll-fixed-option{background:#fff;border-color:#d6d6e0;color:#202020}
 
 
@@ -1361,7 +1363,7 @@ function listenProfiles(){
     if(mentionSuggestionBox&&!mentionSuggestionBox.classList.contains("hidden"))renderMentionSuggestions();
     $("myName").textContent=displayName(auth.currentUser.uid,currentName);
     applyTheme();
-    renderPrivateNav();renderPinBar();
+    renderPrivateNav();renderPinBar();refreshRenderedPollAppearance();
   },err=>console.warn("Não foi possível carregar perfis.",err));
 }
 function refreshRenderedMessagePresence(){
@@ -2154,6 +2156,25 @@ function cleanupMessagePoll(messageElement){
     messageElement.__coopPollCleanup();messageElement.__coopPollCleanup=null;
   }
 }
+function getPollAuthorAccent(uid){
+  const profile=profileCache.get(uid)||{};
+  const allowed=["#8b7cff","#4da3ff","#43c99a","#ff9b52","#ed6b9b","#e0bd55","#ef5350","#26c6da","#00a896","#5c6bc0","#ff6f61","#9aa4b2"];
+  return allowed.includes(profile.profileColor)?profile.profileColor:"#8b7cff";
+}
+function applyPollCardAppearance(card,uid){
+  if(!card||!uid)return;
+  const accent=getPollAuthorAccent(uid),light=document.body.classList.contains("light");
+  card.dataset.pollAuthorUid=uid;
+  card.style.setProperty("--poll-author-accent",accent);
+  card.style.setProperty("--poll-card-background",mixProfileTone(accent,light?"#f6f9f6":"#111712",light?.20:.38));
+  card.style.setProperty("--poll-author-border",mixProfileTone(accent,light?"#d2d8d2":"#354039",light?.42:.58));
+  card.style.setProperty("--poll-option-background",mixProfileTone(accent,light?"#ffffff":"#111712",light?.11:.28));
+  card.style.setProperty("--poll-option-selected",mixProfileTone(accent,light?"#ffffff":"#111712",light?.24:.56));
+  card.style.setProperty("--poll-author-muted",mixProfileTone(accent,light?"#59645b":"#c4cec6",.42));
+}
+function refreshRenderedPollAppearance(){
+  document.querySelectorAll(".poll-card[data-poll-author-uid]").forEach(card=>applyPollCardAppearance(card,card.dataset.pollAuthorUid));
+}
 function attachPollCard(messageElement,pollId){
   const card=document.createElement("section");card.className="poll-card";card.setAttribute("aria-label","Enquete");
   messageElement.appendChild(card);
@@ -2162,6 +2183,7 @@ function attachPollCard(messageElement,pollId){
   const render=()=>{
     card.textContent="";
     if(!pollData){const loading=document.createElement("p");loading.className="muted";loading.textContent="Carregando enquete...";card.appendChild(loading);return}
+    applyPollCardAppearance(card,pollData.uid);
     const type=pollData.type,options=Array.isArray(pollData.options)?pollData.options:[],mine=votes.find(v=>v.uid===auth.currentUser.uid)||null;
     const hasVoted=!!mine,showResults=pollData.closed||(hasVoted&&!editingVote);
     const head=document.createElement("div");head.className="poll-head";
