@@ -246,7 +246,61 @@ service cloud.firestore {
 
     function isConversationParticipant(conversationId) {
       return activeUser()
+        && exists(/databases/$(database)/documents/conversations/$(conversationId))
         && request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.participants;
+    }
+
+
+    function isCommunityMemberUid(groupId, userId) {
+      return exists(/databases/$(database)/documents/groups/$(groupId))
+        && userId in get(/databases/$(database)/documents/groups/$(groupId)).data.members;
+    }
+
+    function isCommunityMember(groupId) {
+      return activeUser() && isCommunityMemberUid(groupId, request.auth.uid);
+    }
+
+    function isCommunityAdmin(groupId) {
+      return isCommunityMember(groupId)
+        && get(/databases/$(database)/documents/groups/$(groupId)).data.roles.get(request.auth.uid, 'member') in ['owner', 'admin'];
+    }
+
+    function isCommunityModerator(groupId) {
+      return isCommunityMember(groupId)
+        && get(/databases/$(database)/documents/groups/$(groupId)).data.roles.get(request.auth.uid, 'member') in ['owner', 'admin', 'moderator'];
+    }
+
+    function isGroupChannelMember(channelId) {
+      return exists(/databases/$(database)/documents/groupChannels/$(channelId))
+        && isCommunityMember(get(/databases/$(database)/documents/groupChannels/$(channelId)).data.groupId);
+    }
+
+    function validCommunityGroupJoin(groupId) {
+      let oldMembers = resource.data.members;
+      let newMembers = request.resource.data.members;
+      let oldRoles = resource.data.get('roles', {});
+      let newRoles = request.resource.data.get('roles', {});
+      let inviteCode = request.resource.data.get('lastJoinCode', '');
+      return activeUser()
+        && oldMembers is list
+        && newMembers is list
+        && !(request.auth.uid in oldMembers)
+        && request.auth.uid in newMembers
+        && newMembers.size() == oldMembers.size() + 1
+        && newMembers.hasAll(oldMembers)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'roles', 'lastJoinCode'])
+        && newRoles.diff(oldRoles).affectedKeys().hasOnly([request.auth.uid])
+        && newRoles.get(request.auth.uid, '') == 'member'
+        && (
+          resource.data.privacy == 'public'
+          || (
+            inviteCode is string
+            && inviteCode.size() == 24
+            && exists(/databases/$(database)/documents/groupInvites/$(inviteCode))
+            && get(/databases/$(database)/documents/groupInvites/$(inviteCode)).data.groupId == groupId
+            && get(/databases/$(database)/documents/groupInvites/$(inviteCode)).data.active == true
+          )
+        );
     }
 
     function isPublicGroup(roomId) {
@@ -254,11 +308,15 @@ service cloud.firestore {
     }
 
     function canAccessRoom(roomId) {
-      return isPublicGroup(roomId) || isConversationParticipant(roomId);
+      return isPublicGroup(roomId) || isGroupChannelMember(roomId) || isConversationParticipant(roomId);
     }
 
     function canPinRoom(roomId) {
-      return isPublicGroup(roomId) ? isModerator() : isConversationParticipant(roomId);
+      return isPublicGroup(roomId)
+        ? isModerator()
+        : (isGroupChannelMember(roomId)
+          ? isCommunityModerator(get(/databases/$(database)/documents/groupChannels/$(roomId)).data.groupId)
+          : isConversationParticipant(roomId));
     }
 
 
@@ -275,7 +333,13 @@ service cloud.firestore {
         && getAfter(/databases/$(database)/documents/groups/$(roomId)/messages/$(messageId)).data.pollId == pollId
         && getAfter(/databases/$(database)/documents/groups/$(roomId)/messages/$(messageId)).data.uid == userId
       ) || (
+        isGroupChannelMember(roomId)
+        && existsAfter(/databases/$(database)/documents/groupChannels/$(roomId)/messages/$(messageId))
+        && getAfter(/databases/$(database)/documents/groupChannels/$(roomId)/messages/$(messageId)).data.pollId == pollId
+        && getAfter(/databases/$(database)/documents/groupChannels/$(roomId)/messages/$(messageId)).data.uid == userId
+      ) || (
         !(roomId in ['general', 'mods', 'smwcoopdx'])
+        && !isGroupChannelMember(roomId)
         && isConversationParticipant(roomId)
         && existsAfter(/databases/$(database)/documents/conversations/$(roomId)/messages/$(messageId))
         && getAfter(/databases/$(database)/documents/conversations/$(roomId)/messages/$(messageId)).data.pollId == pollId
@@ -309,6 +373,106 @@ service cloud.firestore {
         )
         && (poll.type == 'multiple' || indexes.size() == 1)
         && request.resource.data.votedAt == request.time;
+    }
+
+
+    match /groups/{groupId} {
+      allow get, list: if activeUser()
+        && (resource.data.privacy == 'public' || request.auth.uid in resource.data.members);
+      allow create: if activeUser()
+        && request.resource.data.keys().hasOnly(['name', 'description', 'icon', 'colorMode', 'color', 'privacy', 'ownerId', 'members', 'roles', 'createdAt'])
+        && request.resource.data.keys().hasAll(['name', 'description', 'icon', 'colorMode', 'color', 'privacy', 'ownerId', 'members', 'roles', 'createdAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 2
+        && request.resource.data.name.size() <= 40
+        && request.resource.data.description is string
+        && request.resource.data.description.size() <= 180
+        && request.resource.data.icon is string
+        && request.resource.data.icon.size() <= 8
+        && request.resource.data.colorMode in ['group', 'individual']
+        && request.resource.data.color is string
+        && request.resource.data.color.matches('^#[0-9a-fA-F]{6}$')
+        && request.resource.data.privacy in ['public', 'private']
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.members == [request.auth.uid]
+        && request.resource.data.roles is map
+        && request.resource.data.roles.get(request.auth.uid, '') == 'owner'
+        && request.resource.data.createdAt == request.time;
+      allow update: if (
+          isCommunityAdmin(groupId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'description', 'icon', 'colorMode', 'color', 'privacy', 'members', 'roles', 'updatedAt', 'lastJoinCode'])
+        ) || validCommunityGroupJoin(groupId);
+      allow delete: if activeUser() && resource.data.ownerId == request.auth.uid;
+
+      match /categories/{categoryId} {
+        allow read: if isCommunityMember(groupId);
+        allow create: if isCommunityAdmin(groupId)
+          && request.resource.data.keys().hasOnly(['name', 'position', 'createdBy', 'createdAt'])
+          && request.resource.data.keys().hasAll(['name', 'position', 'createdBy', 'createdAt'])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() >= 1
+          && request.resource.data.name.size() <= 32
+          && request.resource.data.position is int
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.createdAt == request.time;
+        allow update: if isCommunityAdmin(groupId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'position'])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() >= 1
+          && request.resource.data.name.size() <= 32;
+        allow delete: if isCommunityAdmin(groupId);
+      }
+    }
+
+    match /groupChannels/{channelId} {
+      allow read: if isCommunityMember(resource.data.groupId);
+      allow create: if isCommunityAdmin(request.resource.data.groupId)
+        && request.resource.data.keys().hasOnly(['groupId', 'name', 'categoryId', 'position', 'createdBy', 'createdAt'])
+        && request.resource.data.keys().hasAll(['groupId', 'name', 'categoryId', 'position', 'createdBy', 'createdAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 1
+        && request.resource.data.name.size() <= 40
+        && request.resource.data.categoryId is string
+        && request.resource.data.categoryId.size() <= 100
+        && request.resource.data.position is int
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.createdAt == request.time;
+      allow update: if isCommunityAdmin(resource.data.groupId)
+        && request.resource.data.groupId == resource.data.groupId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'categoryId', 'position'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 1
+        && request.resource.data.name.size() <= 40
+        && request.resource.data.categoryId is string
+        && request.resource.data.categoryId.size() <= 100;
+      allow delete: if isCommunityAdmin(resource.data.groupId);
+
+      match /messages/{messageId} {
+        allow read: if isGroupChannelMember(channelId);
+        allow create: if isGroupChannelMember(channelId)
+          && validChatMessage()
+          && validPollReference(channelId, messageId);
+        allow update: if isGroupChannelMember(channelId)
+          && resource.data.uid == request.auth.uid
+          && validEditedChatMessage();
+        allow delete: if isGroupChannelMember(channelId)
+          && (resource.data.uid == request.auth.uid
+            || isCommunityModerator(get(/databases/$(database)/documents/groupChannels/$(channelId)).data.groupId));
+      }
+    }
+
+    match /groupInvites/{inviteCode} {
+      allow get: if activeUser() && resource.data.active == true;
+      allow list: if false;
+      allow create: if isCommunityAdmin(request.resource.data.groupId)
+        && request.resource.data.keys().hasOnly(['groupId', 'createdBy', 'createdAt', 'active'])
+        && request.resource.data.keys().hasAll(['groupId', 'createdBy', 'createdAt', 'active'])
+        && inviteCode.size() == 24
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.active == true;
+      allow update: if false;
+      allow delete: if isCommunityAdmin(resource.data.groupId);
     }
 
     match /polls/{pollId} {
@@ -431,7 +595,13 @@ service cloud.firestore {
             && getAfter(/databases/$(database)/documents/groups/$(request.resource.data.roomId)/messages/$(request.resource.data.messageId)).data.uid == request.auth.uid
           )
           || (
+            isGroupChannelMember(request.resource.data.roomId)
+            && isCommunityMemberUid(get(/databases/$(database)/documents/groupChannels/$(request.resource.data.roomId)).data.groupId, request.resource.data.toUid)
+            && getAfter(/databases/$(database)/documents/groupChannels/$(request.resource.data.roomId)/messages/$(request.resource.data.messageId)).data.uid == request.auth.uid
+          )
+          || (
             !(request.resource.data.roomId in ['general', 'mods', 'smwcoopdx'])
+            && !isGroupChannelMember(request.resource.data.roomId)
             && isConversationParticipant(request.resource.data.roomId)
             && request.resource.data.toUid in get(/databases/$(database)/documents/conversations/$(request.resource.data.roomId)).data.participants
             && getAfter(/databases/$(database)/documents/conversations/$(request.resource.data.roomId)/messages/$(request.resource.data.messageId)).data.uid == request.auth.uid
@@ -528,7 +698,14 @@ service cloud.firestore {
             && get(/databases/$(database)/documents/groups/$(request.resource.data.roomId)/messages/$(request.resource.data.messageId)).data.uid == request.resource.data.uid
           )
           || (
+            isGroupChannelMember(request.resource.data.roomId)
+            && canPinRoom(request.resource.data.roomId)
+            && exists(/databases/$(database)/documents/groupChannels/$(request.resource.data.roomId)/messages/$(request.resource.data.messageId))
+            && get(/databases/$(database)/documents/groupChannels/$(request.resource.data.roomId)/messages/$(request.resource.data.messageId)).data.uid == request.resource.data.uid
+          )
+          || (
             !(request.resource.data.roomId in ['general', 'mods', 'smwcoopdx'])
+            && !isGroupChannelMember(request.resource.data.roomId)
             && isConversationParticipant(request.resource.data.roomId)
             && exists(/databases/$(database)/documents/conversations/$(request.resource.data.roomId)/messages/$(request.resource.data.messageId))
             && get(/databases/$(database)/documents/conversations/$(request.resource.data.roomId)/messages/$(request.resource.data.messageId)).data.uid == request.resource.data.uid
