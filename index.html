@@ -54,7 +54,7 @@ input:focus{border-color:var(--profile-theme-3bb875,#463bb8);box-shadow:0 0 0 3p
 .chat-tools{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
 .account-name{font-size:13px;font-weight:700;color:var(--profile-theme-c9dacb,#c9cdda);padding:0 7px}
 .chat-tools button{padding:9px 12px;font-size:12px}
-.messages{flex:1 1 0%;min-height:0;overflow-x:hidden;overflow-y:auto;padding:22px;display:flex;flex-direction:column;gap:14px;scroll-behavior:auto;overscroll-behavior-y:contain;overflow-anchor:none;scrollbar-gutter:stable;-webkit-overflow-scrolling:touch}
+.messages{flex:1;min-height:0;overflow:auto;padding:22px;display:flex;flex-direction:column;gap:14px;scroll-behavior:auto}
 .msg{max-width:min(78%,620px);align-self:flex-start;background:var(--profile-theme-1c3826,#1c1d38);border:1px solid var(--profile-theme-315039,#313550);padding:12px 15px;border-radius:5px 15px 15px 15px;overflow-wrap:anywhere;line-height:1.45}
 .msg.mine{align-self:flex-end;background:var(--profile-theme-28543c,#2b2854);border-color:var(--profile-theme-3b8058,#3e3b80);border-radius:15px 5px 15px 15px}
 .msg:has(.audio-attachment){max-width:min(98%,1400px)}
@@ -908,39 +908,22 @@ body.light .nav-item.active,body.light .nav-item:hover{
   box-shadow:none!important;
 }
 
-/* Estrutura de rolagem estável: a página não compete com os painéis internos. */
-html,body{height:100%;min-height:0}
-body:has(#chatView:not(.hidden)){
-  height:100dvh;min-height:0;overflow:hidden;overscroll-behavior:none;
+/* Barras de rolagem próprias do CoopResenha; movimento continua nativo e leve. */
+:root,*{
+  scrollbar-width:thin;
+  scrollbar-color:var(--profile-theme-3a5942,#3a5942) transparent;
 }
-body:has(#chatView:not(.hidden))>.wrap{
-  display:flex;width:100%;max-width:none;height:100dvh;min-height:0;overflow:hidden;
+*::-webkit-scrollbar{width:10px;height:10px}
+*::-webkit-scrollbar-track{background:transparent;border-radius:999px}
+*::-webkit-scrollbar-thumb{
+  min-height:30px;border:3px solid transparent;border-radius:999px;
+  background-color:var(--profile-theme-3a5942,#3a5942);background-clip:padding-box;
 }
-body:has(#chatView:not(.hidden)) #chatView.center{
-  display:grid;flex:1 1 auto;width:100%;height:100%;min-height:0;
+*::-webkit-scrollbar-thumb:hover{
+  border-width:2px;background-color:var(--navigation-accent,var(--profile-theme-248c57,#8b7cff));
 }
-body:has(#chatView:not(.hidden)) #chatView.center>.panel.chat{
-  width:100%;height:100%;max-height:none;min-height:0;
-}
-body:has(#chatView:not(.hidden)) .chat-layout{
-  width:100%;height:100%;min-height:0;overflow:hidden;
-}
-body:has(#chatView:not(.hidden)) .chat-main{
-  height:100%;min-height:0;min-width:0;overflow:hidden;
-}
-body:has(#chatView:not(.hidden)) #messages{
-  flex:1 1 0%;min-height:0;max-height:none;overflow-x:hidden;overflow-y:auto;
-  overscroll-behavior-y:contain;overflow-anchor:none;scrollbar-gutter:stable;
-  scroll-behavior:auto;-webkit-overflow-scrolling:touch;
-}
-body:has(#chatView:not(.hidden)) #homeSidebar,
-body:has(#chatView:not(.hidden)) #communitySidebar,
-body:has(#chatView:not(.hidden)) #privateNav,
-body:has(#chatView:not(.hidden)) .tools-menu,
-body:has(#chatView:not(.hidden)) .modal-card,
-body:has(#chatView:not(.hidden)) .feature-scroll{
-  overscroll-behavior:contain;
-}
+*::-webkit-scrollbar-corner{background:transparent}
+*::-webkit-scrollbar-button{display:none}
 
 </style>
 
@@ -3709,13 +3692,6 @@ function renderMessageBody(messageElement,text){
 function renderMessageDocs(docs){
   lastRenderedMessageDocs=docs.slice();
   const box=$("messages"),wasNearBottom=box.scrollHeight-box.scrollTop-box.clientHeight<90;
-  const previousBoxRect=box.getBoundingClientRect();
-  const visibleAnchor=Array.from(box.querySelectorAll(".msg")).find(el=>{
-    const rect=el.getBoundingClientRect();
-    return rect.bottom>previousBoxRect.top+1&&rect.top<previousBoxRect.bottom;
-  });
-  const anchorMessageId=visibleAnchor&&visibleAnchor.dataset.coopMessageId||null;
-  const anchorTop=visibleAnchor?visibleAnchor.getBoundingClientRect().top-previousBoxRect.top:0;
   const existingById=new Map(Array.from(box.querySelectorAll(".msg"),el=>[el.dataset.coopMessageId||el.id.replace(/^message-/,""),el]));
   const hadExistingMessages=existingById.size>0;
   if(!docs.length){
@@ -3823,14 +3799,6 @@ function renderMessageDocs(docs){
   if(externalGifImages.length)hydrateExternalGifAttachments(externalGifImages).catch(error=>console.warn("Não foi possível resolver GIFs externos.",error));
   if(activeCommunityGroupId)refreshRenderedCommunityMessageBadges(activeCommunityGroupId);
   if(wasNearBottom)box.scrollTop=box.scrollHeight;
-  else if(anchorMessageId){
-    const retainedAnchor=Array.from(box.querySelectorAll(".msg")).find(el=>el.dataset.coopMessageId===anchorMessageId);
-    if(retainedAnchor){
-      const currentBoxRect=box.getBoundingClientRect();
-      const currentAnchorTop=retainedAnchor.getBoundingClientRect().top-currentBoxRect.top;
-      box.scrollTop+=currentAnchorTop-anchorTop;
-    }
-  }
 }
 function stopCurrentMessages(){if(stopMessages){stopMessages();stopMessages=null}}
 function listenToMessages(ref){
