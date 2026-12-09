@@ -548,6 +548,30 @@ body.light .composer-actions-trigger::after{background:rgba(0,0,0,.045)}
  .composer-actions-menu{bottom:calc(100% + 8px);max-height:55dvh}
 }
 
+
+.gif-provider-tabs{display:flex;flex:none;gap:6px;overflow-x:auto;padding:2px 1px 7px;scrollbar-width:thin}
+.gif-provider-tab{flex:none;white-space:nowrap;padding:7px 12px!important;font-size:11px!important}
+.gif-provider-tab.active{background:var(--profile-theme-248c57,#30248c);border:1px solid var(--profile-theme-3bb875,#463bb8)}
+#featureModalRoot.sticker-picker-open .gif-provider-pane{display:flex;flex:1;min-height:0;flex-direction:column;gap:7px}
+#featureModalRoot.sticker-picker-open .gif-provider-pane.hidden{display:none!important}
+.gif-provider-search{display:flex;flex:none;gap:8px;align-items:center}
+.gif-provider-search input{flex:1;min-width:0;padding:9px 12px}
+.gif-provider-search button{flex:none;padding:9px 13px;font-size:12px}
+.gif-provider-results{min-height:0}
+.gif-provider-attribution{flex:none;text-align:center;font-size:11px;font-weight:800;letter-spacing:.02em;color:var(--profile-theme-a1e5ba,#a1a2e5);padding:2px}
+.gif-provider-status{flex:none;margin:0;padding:3px 2px;font-size:11px;color:var(--profile-theme-a4b7a5,#a4aab7)}
+.gif-provider-config{flex:none;border:1px solid var(--profile-theme-34533b,#343953);border-radius:10px;padding:7px 9px;background:var(--profile-theme-12231a,#141223)}
+.gif-provider-config summary{cursor:pointer;font-size:11px;font-weight:700;color:var(--profile-theme-c7d8c8,#c7ccd8)}
+.gif-provider-config-form{display:grid;grid-template-columns:1fr;gap:6px;padding-top:8px}
+.gif-provider-config-form label{font-size:11px}
+.gif-provider-config-form input{padding:8px 10px;font-size:12px}
+.gif-provider-config-form button{justify-self:start;padding:8px 11px;font-size:11px}
+.gif-provider-help{margin:2px 0 4px;font-size:11px}
+.gif-provider-help a{color:var(--profile-theme-9de3b6,#9d9ee3);text-decoration:underline}
+.gif-provider-config .gif-provider-status{font-size:10px}
+.external-gif-credit{display:block;margin-top:4px;font-size:10px;color:var(--profile-theme-a4b7a5,#a4aab7);overflow-wrap:anywhere}
+.external-gif-credit a{color:var(--profile-theme-a1e5ba,#a1a2e5);text-decoration:underline}
+
 </style>
 </head>
 <body>
@@ -1192,6 +1216,366 @@ function selectStickerForSending(sticker,stickerId){
   $("attachmentPreview").textContent="Imagem selecionada: "+name+" ("+Math.ceil((sticker.size||0)/1024)+" KB)";
   $("attachmentPreview").classList.remove("hidden");
 }
+
+let gifProviderSettingsCache=null;
+async function getGifProviderSettings(forceRefresh=false){
+  if(forceRefresh)gifProviderSettingsCache=null;
+  if(gifProviderSettingsCache)return gifProviderSettingsCache;
+  try{
+    const snap=await db.collection("appSettings").doc("gifProviders").get();
+    gifProviderSettingsCache=snap.exists?snap.data():{};
+  }catch(error){
+    console.warn("Não foi possível carregar as integrações de GIF.",error);
+    gifProviderSettingsCache={};
+  }
+  return gifProviderSettingsCache;
+}
+function getGifCustomerId(){
+  try{
+    let id=localStorage.getItem("coopresenha_gif_customer_id");
+    if(!id){
+      id="cr-"+(window.crypto&&crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+"-"+Math.random().toString(36).slice(2));
+      localStorage.setItem("coopresenha_gif_customer_id",id);
+    }
+    return id;
+  }catch(error){return "coopresenha-anon"}
+}
+function triggerGiphyAnalytics(url){
+  if(typeof url!=="string"||!url.startsWith("https://giphy-analytics.giphy.com/"))return;
+  fetch(url,{mode:"no-cors",cache:"no-store"}).catch(()=>{});
+}
+function isExternalGifAttachment(attachment){
+  if(!attachment||typeof attachment!=="object"||attachment.type!=="image/gif")return false;
+  if((attachment.provider==="giphy"||attachment.provider==="klipy")&&typeof attachment.providerId==="string")return true;
+  return attachment.provider==="openverse"&&typeof attachment.providerId==="string"&&typeof attachment.externalUrl==="string";
+}
+function serializeGifAttachment(attachment){
+  if(!attachment||typeof attachment!=="object")return null;
+  if(!attachment.provider){
+    return {name:String(attachment.name||"figurinha").slice(0,120),type:attachment.type||"image/png",size:Number(attachment.size)||0,data:String(attachment.data||"")};
+  }
+  if(attachment.provider==="giphy"||attachment.provider==="klipy"){
+    return {name:String(attachment.name||("GIF do "+attachment.provider.toUpperCase())).slice(0,120),type:"image/gif",size:0,provider:attachment.provider,providerId:String(attachment.providerId||"").slice(0,180)};
+  }
+  if(attachment.provider==="openverse"){
+    return {
+      name:String(attachment.name||"GIF do Openverse").slice(0,120),type:"image/gif",size:0,
+      provider:"openverse",providerId:String(attachment.providerId||"").slice(0,180),
+      externalUrl:String(attachment.externalUrl||"").slice(0,2048),
+      landingUrl:String(attachment.landingUrl||"").slice(0,2048),
+      creator:String(attachment.creator||"").slice(0,160),
+      license:String(attachment.license||"").slice(0,40),
+      licenseUrl:String(attachment.licenseUrl||"").slice(0,500),
+      attribution:String(attachment.attribution||"").slice(0,500)
+    };
+  }
+  return null;
+}
+function collectKlipyItems(payload,allowedSlugs){
+  const found=new Map(),seen=new Set();
+  function walk(value){
+    if(!value||typeof value!=="object"||seen.has(value))return;
+    seen.add(value);
+    if(Array.isArray(value)){value.forEach(walk);return}
+    if(typeof value.slug==="string"&&allowedSlugs.has(value.slug))found.set(value.slug,value);
+    Object.keys(value).forEach(key=>walk(value[key]));
+  }
+  walk(payload);
+  return found;
+}
+function findKlipyGifUrl(item){
+  const candidates=[];
+  const seen=new Set();
+  function walk(value,path){
+    if(!value||typeof value!=="object"||seen.has(value))return;
+    seen.add(value);
+    if(Array.isArray(value)){value.forEach((entry,index)=>walk(entry,path+"."+index));return}
+    Object.keys(value).forEach(key=>{
+      const nextPath=path+"."+key,child=value[key];
+      if(typeof child==="string"&&child.startsWith("https://")){
+        const lowerPath=nextPath.toLowerCase(),lowerUrl=child.toLowerCase();
+        let score=0;
+        if(lowerPath.includes("gif"))score+=8;
+        if(lowerPath.includes("url"))score+=2;
+        if(lowerPath.includes("hd"))score+=1;
+        if(lowerPath.includes("thumb"))score-=5;
+        if(lowerUrl.includes(".gif"))score+=5;
+        candidates.push({url:child,score});
+      }else if(child&&typeof child==="object")walk(child,nextPath);
+    });
+  }
+  walk(item,"");
+  candidates.sort((a,b)=>b.score-a.score);
+  return candidates.length?candidates[0].url:"";
+}
+async function hydrateExternalGifAttachments(entries){
+  if(!entries||!entries.length)return;
+  const settings=await getGifProviderSettings();
+  const giphyEntries=entries.filter(entry=>entry.attachment.provider==="giphy");
+  if(giphyEntries.length&&settings.giphyKey){
+    const ids=Array.from(new Set(giphyEntries.map(entry=>entry.attachment.providerId).filter(Boolean)));
+    for(let start=0;start<ids.length;start+=50){
+      const chunk=ids.slice(start,start+50);
+      try{
+        const url=new URL("https://api.giphy.com/v1/gifs");
+        url.searchParams.set("ids",chunk.join(","));
+        url.searchParams.set("api_key",settings.giphyKey);
+        url.searchParams.set("rating","g");
+        url.searchParams.set("bundle","messaging_non_clips");
+        const response=await fetch(url.toString(),{cache:"no-store"});
+        if(!response.ok)throw new Error("GIPHY respondeu "+response.status);
+        const json=await response.json(),byId=new Map((Array.isArray(json.data)?json.data:[]).map(item=>[String(item.id),item]));
+        giphyEntries.filter(entry=>chunk.includes(entry.attachment.providerId)).forEach(entry=>{
+          const item=byId.get(entry.attachment.providerId),media=item&&item.images&&(item.images.fixed_height||item.images.original);
+          if(media&&media.url){entry.image.src=media.url;triggerGiphyAnalytics(item.analytics&&item.analytics.onload&&item.analytics.onload.url)}
+          else entry.image.alt="GIF do GIPHY indisponível";
+        });
+      }catch(error){
+        console.warn("Não foi possível carregar GIFs do GIPHY.",error);
+        giphyEntries.filter(entry=>chunk.includes(entry.attachment.providerId)).forEach(entry=>{entry.image.alt="GIF do GIPHY indisponível"});
+      }
+    }
+  }else{
+    giphyEntries.forEach(entry=>{entry.image.alt="GIF do GIPHY; configure a chave da API para carregar"});
+  }
+  const klipyEntries=entries.filter(entry=>entry.attachment.provider==="klipy");
+  if(klipyEntries.length&&settings.klipyAppKey){
+    const slugs=Array.from(new Set(klipyEntries.map(entry=>entry.attachment.providerId).filter(Boolean)));
+    for(let start=0;start<slugs.length;start+=30){
+      const chunk=slugs.slice(start,start+30),allowed=new Set(chunk);
+      try{
+        const url=new URL("https://api.klipy.com/api/v1/"+encodeURIComponent(settings.klipyAppKey)+"/gifs/items");
+        url.searchParams.set("slugs",chunk.join(","));
+        const response=await fetch(url.toString(),{cache:"no-store"});
+        if(!response.ok)throw new Error("KLIPY respondeu "+response.status);
+        const json=await response.json(),bySlug=collectKlipyItems(json,allowed);
+        klipyEntries.filter(entry=>allowed.has(entry.attachment.providerId)).forEach(entry=>{
+          const item=bySlug.get(entry.attachment.providerId),mediaUrl=item&&findKlipyGifUrl(item);
+          if(mediaUrl)entry.image.src=mediaUrl;
+          else entry.image.alt="GIF do KLIPY indisponível";
+        });
+      }catch(error){
+        console.warn("Não foi possível carregar GIFs do KLIPY.",error);
+        klipyEntries.filter(entry=>allowed.has(entry.attachment.providerId)).forEach(entry=>{entry.image.alt="GIF do KLIPY indisponível"});
+      }
+    }
+  }else{
+    klipyEntries.forEach(entry=>{entry.image.alt="GIF do KLIPY; configure a chave da API para carregar"});
+  }
+}
+async function registerExternalGifShare(attachment){
+  if(!attachment||!attachment.provider)return;
+  if(attachment.provider==="giphy"){
+    const tracking=attachment.analytics&&attachment.analytics.onsent&&attachment.analytics.onsent.url;
+    triggerGiphyAnalytics(tracking);
+    return;
+  }
+  if(attachment.provider==="klipy"){
+    const settings=await getGifProviderSettings();
+    if(!settings.klipyAppKey||!attachment.providerId)return;
+    const url="https://api.klipy.com/api/v1/"+encodeURIComponent(settings.klipyAppKey)+"/gifs/share/"+encodeURIComponent(attachment.providerId);
+    fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({customer_id:getGifCustomerId(),q:String(attachment.searchQuery||"")})}).catch(error=>console.warn("Não foi possível registrar o compartilhamento no KLIPY.",error));
+  }
+}
+function getKlipySearchItems(payload){
+  let result=[];
+  function walk(value){
+    if(result.length||!value||typeof value!=="object")return;
+    if(Array.isArray(value)){
+      if(value.some(item=>item&&typeof item==="object"&&typeof item.slug==="string")){result=value.filter(item=>item&&typeof item==="object"&&typeof item.slug==="string");return}
+      value.forEach(walk);return;
+    }
+    Object.keys(value).forEach(key=>walk(value[key]));
+  }
+  walk(payload);
+  return result;
+}
+function getKlipySearchPreview(item){
+  return findKlipyGifUrl(item)||String(item&&((item.preview&&item.preview.url)||(item.thumbnail&&item.thumbnail.url))||"");
+}
+function createExternalGifChoice(provider,item,previewUrl,searchQuery){
+  const card=document.createElement("div");card.className="sticker-card";
+  const button=document.createElement("button");button.type="button";button.className="sticker-choice";button.title="Selecionar GIF";button.setAttribute("aria-label","Selecionar GIF");
+  const image=document.createElement("img");image.alt="";image.decoding="async";image.loading="lazy";
+  image.addEventListener("load",()=>image.classList.add("is-loaded"),{once:true});
+  image.addEventListener("error",()=>image.classList.add("is-loaded"),{once:true});
+  image.src=previewUrl;
+  button.appendChild(image);
+  button.addEventListener("click",()=>{
+    try{
+      let attachment;
+      if(provider==="openverse"){
+        if(!item.url||!item.id)throw new Error("Este resultado não fornece um GIF selecionável.");
+        attachment={
+          name:String(item.title||"GIF do Openverse").slice(0,120),type:"image/gif",size:0,
+          provider:"openverse",providerId:String(item.id),externalUrl:String(item.url),
+          landingUrl:String(item.foreign_landing_url||""),creator:String(item.creator||"").slice(0,160),
+          license:String(item.license||"").slice(0,40),licenseUrl:String(item.license_url||"").slice(0,500),
+          attribution:String(item.attribution||"").slice(0,500),previewUrl:String(item.thumbnail||item.url)
+        };
+      }else if(provider==="giphy"){
+        if(!item.id)throw new Error("Este resultado não possui um identificador válido.");
+        attachment={name:"GIF do GIPHY",type:"image/gif",size:0,provider:"giphy",providerId:String(item.id),previewUrl,analytics:item.analytics||null};
+        if(item.analytics&&item.analytics.onclick)triggerGiphyAnalytics(item.analytics.onclick.url);
+      }else{
+        if(!item.slug)throw new Error("Este resultado não possui um identificador válido.");
+        attachment={name:"GIF do KLIPY",type:"image/gif",size:0,provider:"klipy",providerId:String(item.slug),previewUrl,searchQuery};
+      }
+      if(messageEditState&&messageEditState.pickingSticker){
+        messageEditState.attachment=attachment;messageEditState.attachmentChanged=true;
+        closeFeatureModal();renderMessageEditAttachment();return;
+      }
+      pendingAttachment=attachment;
+      const preview=$("attachmentPreview");
+      preview.textContent="GIF de "+({giphy:"GIPHY",klipy:"KLIPY",openverse:"Openverse"}[provider]||provider)+" selecionado.";
+      preview.classList.remove("hidden");
+      closeFeatureModal();
+    }catch(error){console.error(error);alert(error.message||"Não foi possível selecionar este GIF.")}
+  });
+  card.appendChild(button);
+  return card;
+}
+function buildGifProviderConfigPanel(settings){
+  if(!isModerator(auth.currentUser))return null;
+  const details=document.createElement("details");details.className="gif-provider-config";
+  const summary=document.createElement("summary");summary.textContent="Configurar chaves das APIs (moderadores)";
+  const form=document.createElement("form");form.className="gif-provider-config-form";
+  const giphyLabel=document.createElement("label");giphyLabel.textContent="Chave de API do GIPHY";
+  const giphyInput=document.createElement("input");giphyInput.type="password";giphyInput.autocomplete="off";giphyInput.maxLength=250;giphyInput.placeholder=settings.giphyKey?"Chave já cadastrada — digite outra para substituir":"Cole a chave pública de desenvolvedor do GIPHY";
+  const klipyLabel=document.createElement("label");klipyLabel.textContent="App key do KLIPY";
+  const klipyInput=document.createElement("input");klipyInput.type="password";klipyInput.autocomplete="off";klipyInput.maxLength=250;klipyInput.placeholder=settings.klipyAppKey?"Chave já cadastrada — digite outra para substituir":"Cole o app key do KLIPY";
+  const links=document.createElement("p");links.className="gif-provider-help";
+  const giphyLink=document.createElement("a");giphyLink.href="https://developers.giphy.com/dashboard/";giphyLink.target="_blank";giphyLink.rel="noopener noreferrer";giphyLink.textContent="Criar chave GIPHY";
+  const klipyLink=document.createElement("a");klipyLink.href="https://partner.klipy.com/";klipyLink.target="_blank";klipyLink.rel="noopener noreferrer";klipyLink.textContent="Criar app key KLIPY";
+  links.append(giphyLink,document.createTextNode(" · "),klipyLink);
+  const save=document.createElement("button");save.type="submit";save.textContent="Salvar integrações";
+  const status=document.createElement("span");status.className="gif-provider-status";
+  form.append(giphyLabel,giphyInput,klipyLabel,klipyInput,links,save,status);
+  form.addEventListener("submit",async event=>{
+    event.preventDefault();save.disabled=true;status.textContent="Salvando...";
+    try{
+      const update={updatedBy:auth.currentUser.uid,updatedAt:firebase.firestore.FieldValue.serverTimestamp()};
+      if(giphyInput.value.trim())update.giphyKey=giphyInput.value.trim();
+      if(klipyInput.value.trim())update.klipyAppKey=klipyInput.value.trim();
+      await db.collection("appSettings").doc("gifProviders").set(update,{merge:true});
+      gifProviderSettingsCache={...settings,...update};
+      status.textContent="Integrações salvas. As abas já podem pesquisar.";
+    }catch(error){
+      console.error("Não foi possível salvar as chaves de GIF.",error);
+      status.textContent="Falha ao salvar. Confira se as regras atualizadas do Firestore foram publicadas.";
+    }finally{save.disabled=false}
+  });
+  details.append(summary,form);
+  if(!settings.giphyKey||!settings.klipyAppKey)details.open=true;
+  return details;
+}
+async function searchGifProvider(provider,query,page,settings){
+  if(provider==="giphy"){
+    if(!settings.giphyKey)throw new Error("Um moderador precisa cadastrar a chave da API do GIPHY.");
+    const url=new URL("https://api.giphy.com/v1/gifs/search");
+    url.searchParams.set("api_key",settings.giphyKey);url.searchParams.set("q",query);
+    url.searchParams.set("limit","12");url.searchParams.set("offset",String((page-1)*12));
+    url.searchParams.set("rating","g");url.searchParams.set("lang","pt");url.searchParams.set("bundle","messaging_non_clips");
+    const response=await fetch(url.toString(),{cache:"no-store"});
+    if(!response.ok)throw new Error(response.status===429?"Limite de pesquisa do GIPHY atingido.":"GIPHY respondeu "+response.status+".");
+    const json=await response.json(),items=Array.isArray(json.data)?json.data:[];
+    return {items,hasMore:Number(json.pagination&&json.pagination.total_count||0)>(page*12)};
+  }
+  if(provider==="klipy"){
+    if(!settings.klipyAppKey)throw new Error("Um moderador precisa cadastrar o app key do KLIPY.");
+    const url=new URL("https://api.klipy.com/api/v1/"+encodeURIComponent(settings.klipyAppKey)+"/gifs/search");
+    url.searchParams.set("q",query);url.searchParams.set("page",String(page));url.searchParams.set("per_page","12");
+    url.searchParams.set("locale","br");url.searchParams.set("content_filter","high");url.searchParams.set("format_filter","gif");url.searchParams.set("customer_id",getGifCustomerId());
+    const response=await fetch(url.toString(),{cache:"no-store"});
+    if(!response.ok)throw new Error(response.status===429?"Limite de pesquisa do KLIPY atingido.":"KLIPY respondeu "+response.status+".");
+    const json=await response.json(),items=getKlipySearchItems(json);
+    return {items,hasMore:items.length>=12};
+  }
+  const url=new URL("https://api.openverse.org/v1/images/");
+  url.searchParams.set("q",query);url.searchParams.set("page",String(page));url.searchParams.set("page_size","12");
+  url.searchParams.set("extension","gif");url.searchParams.set("mature","false");
+  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),14000);
+  try{
+    const response=await fetch(url.toString(),{signal:controller.signal,cache:"no-store"});
+    if(!response.ok)throw new Error(response.status===429?"Limite de pesquisa do Openverse atingido.":"Openverse respondeu "+response.status+".");
+    const json=await response.json(),items=(Array.isArray(json.results)?json.results:[]).filter(item=>item&&item.url&&item.id);
+    return {items,hasMore:Number(json.page_count||0)>page};
+  }catch(error){
+    if(error&&error.name==="AbortError")throw new Error("Openverse demorou demais para responder. Tente novamente mais tarde.");
+    throw error;
+  }finally{clearTimeout(timeout)}
+}
+async function renderGifProviderSearch(provider,host){
+  host.innerHTML="";
+  const settings=await getGifProviderSettings();
+  const headings={giphy:"GIPHY",klipy:"KLIPY",openverse:"Openverse"};
+  const heading=document.createElement("div");heading.className="gif-provider-attribution";
+  heading.textContent=provider==="giphy"?"Powered by GIPHY":provider==="klipy"?"Powered by KLIPY":"Openverse · GIFs com licenças abertas";
+  host.appendChild(heading);
+  const configPanel=buildGifProviderConfigPanel(settings);if(configPanel)host.appendChild(configPanel);
+  const requiredKey=provider==="giphy"?settings.giphyKey:provider==="klipy"?settings.klipyAppKey:true;
+  if(!requiredKey){
+    const notice=document.createElement("p");notice.className="gif-provider-status";
+    notice.textContent="Esta aba precisa que um moderador configure a chave da API. Os links para criar as chaves estão no painel acima.";
+    host.appendChild(notice);return;
+  }
+  const form=document.createElement("form");form.className="gif-provider-search";
+  const input=document.createElement("input");input.type="search";input.maxLength=80;input.placeholder=provider==="klipy"?"Search KLIPY":provider==="giphy"?"Pesquisar no GIPHY":"Pesquisar no Openverse";
+  const search=document.createElement("button");search.type="submit";search.textContent="Buscar";
+  form.append(input,search);
+  const status=document.createElement("p");status.className="gif-provider-status";status.setAttribute("aria-live","polite");status.textContent="Digite o que deseja pesquisar.";
+  const grid=document.createElement("div");grid.className="sticker-grid gif-provider-results";
+  const pagination=document.createElement("div");pagination.className="sticker-pagination";
+  const previous=document.createElement("button");previous.type="button";previous.className="secondary";previous.textContent="← Voltar";previous.disabled=true;
+  const pageLabel=document.createElement("span");pageLabel.className="sticker-page-label";pageLabel.textContent="Página 1";
+  const next=document.createElement("button");next.type="button";next.textContent="Avançar →";next.disabled=true;
+  pagination.append(previous,pageLabel,next);
+  host.append(form,status,grid,pagination);
+  let currentPage=1,lastQuery="",loading=false;
+  async function runSearch(page){
+    const query=(page===1?input.value:lastQuery).trim().slice(0,80);
+    if(!query){status.textContent="Digite algo para pesquisar.";return}
+    if(loading)return;
+    loading=true;search.disabled=true;previous.disabled=true;next.disabled=true;status.textContent="Pesquisando...";
+    grid.innerHTML="";
+    for(let i=0;i<12;i++){
+      const skeleton=document.createElement("div");skeleton.className="sticker-skeleton";
+      const image=document.createElement("div");image.className="sticker-skeleton-image";skeleton.appendChild(image);grid.appendChild(skeleton);
+    }
+    try{
+      const result=await searchGifProvider(provider,query,page,settings);
+      currentPage=page;lastQuery=query;grid.innerHTML="";
+      if(!result.items.length){
+        const empty=document.createElement("p");empty.className="muted";empty.textContent="Nenhum GIF encontrado.";grid.appendChild(empty);
+      }else{
+        result.items.forEach((item,index)=>{
+          let preview="";
+          if(provider==="giphy")preview=item.images&&(item.images.fixed_height_small&&item.images.fixed_height_small.url||item.images.fixed_height&&item.images.fixed_height.url)||"";
+          else if(provider==="klipy")preview=getKlipySearchPreview(item);
+          else preview=String(item.thumbnail||item.url||"");
+          if(!preview)return;
+          const card=createExternalGifChoice(provider,item,preview,query);
+          card.style.animationDelay=Math.min(index*24,240)+"ms";grid.appendChild(card);
+          if(provider==="giphy"&&item.analytics&&item.analytics.onload)card.querySelector("img").addEventListener("load",()=>triggerGiphyAnalytics(item.analytics.onload.url),{once:true});
+        });
+        if(!grid.children.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="Os resultados não forneceram GIFs em formato compatível.";grid.appendChild(empty)}
+      }
+      status.textContent="Resultados de "+headings[provider]+".";
+      pageLabel.textContent="Página "+page;
+      previous.disabled=page<=1;next.disabled=!result.hasMore;
+    }catch(error){
+      console.error("Falha na pesquisa de GIFs:",error);grid.innerHTML="";
+      const fail=document.createElement("p");fail.className="gif-provider-status";fail.textContent=error&&error.message?error.message:"Não foi possível pesquisar nesta fonte.";
+      grid.appendChild(fail);status.textContent="Pesquisa indisponível.";pageLabel.textContent="Página "+page;
+      previous.disabled=page<=1;next.disabled=true;
+    }finally{loading=false;search.disabled=false}
+  }
+  form.addEventListener("submit",event=>{event.preventDefault();runSearch(1)});
+  previous.addEventListener("click",()=>{if(currentPage>1)runSearch(currentPage-1)});
+  next.addEventListener("click",()=>{if(!next.disabled)runSearch(currentPage+1)});
+  input.addEventListener("keydown",event=>{if(event.key==="Escape")input.blur()});
+}
+
 async function openStickerPicker(){
   if(!auth.currentUser)return;
   openFeatureModal("Escolha uma imagem");
@@ -1202,7 +1586,32 @@ async function openStickerPicker(){
   const pageLabel=document.createElement("span");pageLabel.className="sticker-page-label";
   const next=document.createElement("button");next.type="button";next.textContent="Avançar →";
   pagination.append(previous,pageLabel,next);
-  featureModalContent.append(grid,pagination);
+  const tabs=document.createElement("div");tabs.className="gif-provider-tabs";
+  const libraryPane=document.createElement("div");libraryPane.className="gif-provider-pane";
+  const externalPane=document.createElement("div");externalPane.className="gif-provider-pane hidden";
+  libraryPane.append(grid,pagination);
+  featureModalContent.append(tabs,libraryPane,externalPane);
+  const providerTabs=[
+    {id:"library",label:"Biblioteca"},
+    {id:"giphy",label:"GIPHY"},
+    {id:"klipy",label:"KLIPY"},
+    {id:"openverse",label:"Openverse"}
+  ];
+  const providerButtons=new Map();
+  function activateProviderTab(provider){
+    providerButtons.forEach((button,id)=>button.classList.toggle("active",id===provider));
+    libraryPane.classList.toggle("hidden",provider!=="library");
+    externalPane.classList.toggle("hidden",provider==="library");
+    if(provider!=="library")renderGifProviderSearch(provider,externalPane).catch(error=>{
+      console.error("Não foi possível abrir a fonte de GIFs.",error);
+      externalPane.textContent="Não foi possível abrir esta fonte de GIFs.";
+    });
+  }
+  providerTabs.forEach(tab=>{
+    const button=document.createElement("button");button.type="button";button.className="secondary gif-provider-tab";button.textContent=tab.label;
+    button.addEventListener("click",()=>activateProviderTab(tab.id));
+    providerButtons.set(tab.id,button);tabs.appendChild(button);
+  });
   const pageSize=window.matchMedia("(max-width:520px)").matches?9:12;
   let currentPage=0,loading=false,recentDocs=[],libraryDocs=[],libraryIds=new Set(),libraryCursor=null,libraryHasMore=true;
   grid.setAttribute("aria-busy","true");renderStickerSkeletons();
@@ -1270,6 +1679,7 @@ async function openStickerPicker(){
   previous.addEventListener("click",()=>{if(currentPage>0)loadStickerPage(currentPage-1)});
   next.addEventListener("click",()=>{if(!next.disabled)loadStickerPage(currentPage+1)});
   await loadStickerPage(0);
+  activateProviderTab("library");
 }
 function renderUnreadBadges(){
   const general=$("generalNav");let badge=general.querySelector(".badge-count");
@@ -1734,7 +2144,7 @@ function renderMessageDocs(docs){
     return;
   }
   Array.from(box.children).forEach(child=>{if(!child.classList.contains("msg"))child.remove()});
-  const animationStartIndex=Math.max(0,docs.length-12),desiredElements=[];
+  const animationStartIndex=Math.max(0,docs.length-12),desiredElements=[],externalGifImages=[];
   docs.forEach((doc,index)=>{
     const d=doc.data();
     let el=existingById.get(doc.id);
@@ -1785,6 +2195,21 @@ function renderMessageDocs(docs){
         playerCard.append(heading,player);att.appendChild(playerCard);
       }else{const card=document.createElement("div");card.className="file-card";const ext=(fileName.includes(".")?fileName.split(".").pop():"ARQ").slice(0,8).toUpperCase();const tag=document.createElement("span");tag.className="file-ext";tag.textContent="."+ext;const label=document.createElement("span");label.className="file-name";label.textContent=fileName;card.append(tag,label);att.appendChild(card)}
       const link=document.createElement("a");link.href=url;link.download=fileName;link.textContent="Baixar arquivo";link.rel="noopener";att.appendChild(link);el.appendChild(att);
+    }else if(isExternalGifAttachment(d.attachment)){
+      const attachment=d.attachment,att=document.createElement("div");att.className="attachment-preview";
+      const image=document.createElement("img");image.alt="GIF externo · "+String(attachment.provider||"");image.decoding="async";image.loading="lazy";
+      image.addEventListener("load",()=>image.classList.add("is-loaded"),{once:true});
+      image.addEventListener("error",()=>{image.classList.add("is-loaded");image.alt="GIF externo indisponível"},{once:true});
+      if(attachment.provider==="openverse"&&attachment.externalUrl)image.src=attachment.externalUrl;
+      else externalGifImages.push({image,attachment});
+      att.appendChild(image);
+      const credit=document.createElement("span");credit.className="external-gif-credit";
+      if(attachment.provider==="openverse"){
+        const sourceLink=document.createElement("a");sourceLink.href=attachment.landingUrl||attachment.externalUrl;sourceLink.target="_blank";sourceLink.rel="noopener noreferrer";
+        sourceLink.textContent="Openverse"+(attachment.creator?" · "+attachment.creator:"")+(attachment.license?" · "+attachment.license:"");
+        credit.appendChild(sourceLink);
+      }else credit.textContent="Powered by "+(attachment.provider==="giphy"?"GIPHY":"KLIPY");
+      att.appendChild(credit);el.appendChild(att);
     }
     if(d.pollId)attachPollCard(el,String(d.pollId));
     const when=document.createElement("div");when.className="when";when.textContent=d.createdAt&&d.createdAt.toDate?d.createdAt.toDate().toLocaleString("pt-BR"):"";el.appendChild(when);
@@ -1799,6 +2224,7 @@ function renderMessageDocs(docs){
     const current=box.children[index];
     if(current!==el)box.insertBefore(el,current||null);
   });
+  if(externalGifImages.length)hydrateExternalGifAttachments(externalGifImages).catch(error=>console.warn("Não foi possível resolver GIFs externos.",error));
   if(wasNearBottom)box.scrollTop=box.scrollHeight;
 }
 function stopCurrentMessages(){if(stopMessages){stopMessages();stopMessages=null}}
@@ -1867,7 +2293,10 @@ function getMessageDocumentRef(target){
   return db.collection("conversations").doc(target.roomKey).collection("messages").doc(target.id);
 }
 function isImageMessageAttachment(attachment){
-  return !!attachment&&typeof attachment.data==="string"&&["image/png","image/jpeg","image/gif","image/webp"].includes(String(attachment.type||"").toLowerCase());
+  return !!attachment&&(
+    (typeof attachment.data==="string"&&["image/png","image/jpeg","image/gif","image/webp"].includes(String(attachment.type||"").toLowerCase()))
+    ||isExternalGifAttachment(attachment)
+  );
 }
 function ensureMessageEditUi(){
   if($("messageEditModal"))return;
@@ -1894,9 +2323,13 @@ function renderMessageEditAttachment(){
   host.textContent="";
   const attachment=messageEditState&&messageEditState.attachment;
   if(!isImageMessageAttachment(attachment))return;
-  const label=document.createElement("span");label.className="message-edit-attachment-label";label.textContent="GIF selecionado";
-  const image=document.createElement("img");image.className="message-edit-image-preview";image.alt="Prévia do GIF";image.src="data:"+attachment.type+";base64,"+attachment.data;
-  host.append(label,image);
+  const source=attachment.provider==="giphy"?"GIPHY":attachment.provider==="klipy"?"KLIPY":attachment.provider==="openverse"?"Openverse":"biblioteca";
+  const label=document.createElement("span");label.className="message-edit-attachment-label";label.textContent="GIF selecionado · "+source;
+  host.appendChild(label);
+  const previewUrl=attachment.previewUrl||attachment.externalUrl||(attachment.data?"data:"+(attachment.type||"image/png")+";base64,"+attachment.data:"");
+  if(previewUrl){
+    const image=document.createElement("img");image.className="message-edit-image-preview";image.alt="Prévia do GIF";image.src=previewUrl;host.appendChild(image);
+  }
 }
 function closeMessageEditModal(){
   const modal=$("messageEditModal");if(modal)modal.classList.add("hidden");
@@ -1964,8 +2397,9 @@ async function saveMessageEdit(){
   const button=$("messageEditSave");button.disabled=true;button.textContent="Salvando...";
   try{
     const updates={text:value};
-    if(state.attachmentChanged)updates.attachment=state.attachment;
+    if(state.attachmentChanged)updates.attachment=serializeGifAttachment(state.attachment);
     await getMessageDocumentRef(state.target).update(updates);
+    if(state.attachmentChanged&&state.attachment&&state.attachment.provider)registerExternalGifShare(state.attachment).catch(()=>{});
     closeMessageEditModal();
     if(menuTarget===state.target)menuTarget=null;
   }catch(error){
@@ -2484,13 +2918,18 @@ $("sendForm").addEventListener("submit",async e=>{
     const payload={uid:auth.currentUser.uid,username:currentName,text:text.slice(0,500),createdAt:firebase.firestore.FieldValue.serverTimestamp()};
     if(pendingAttachment){
       const file=pendingAttachment;
-      let encoded=file.data;
-      if(typeof encoded!=="string"){
-        const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error("Falha ao ler o arquivo."));reader.readAsDataURL(file)});
-        encoded=String(dataUrl).split(",")[1]||"";
+      if(file.provider){
+        payload.attachment=serializeGifAttachment(file);
+        if(!payload.attachment)throw new Error("Esta fonte de GIF não é compatível.");
+      }else{
+        let encoded=file.data;
+        if(typeof encoded!=="string"){
+          const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error("Falha ao ler o arquivo."));reader.readAsDataURL(file)});
+          encoded=String(dataUrl).split(",")[1]||"";
+        }
+        const audioInfo=getAudioAttachmentInfo(file);
+        payload.attachment={name:file.name.slice(0,120),type:audioInfo.mime.slice(0,150),size:file.size,data:encoded};
       }
-      const audioInfo=getAudioAttachmentInfo(file);
-      payload.attachment={name:file.name.slice(0,120),type:audioInfo.mime.slice(0,150),size:file.size,data:encoded};
     }
     const messageRef=target.doc(),batch=db.batch(),recipients=getMentionRecipients(payload.text);
     batch.set(messageRef,payload);
@@ -2506,6 +2945,7 @@ $("sendForm").addEventListener("submit",async e=>{
       alert("Sua mensagem foi enviada, mas não foi possível registrar as notificações das menções. Peça para publicar as regras atualizadas do Firestore.");
     }
     if(stickerIdToRemember)rememberStickerUse(stickerIdToRemember);
+    if(pendingAttachment&&pendingAttachment.provider)registerExternalGifShare(pendingAttachment).catch(()=>{});
     $("message").value="";$("fileInput").value="";pendingAttachment=null;$("attachmentPreview").textContent="";$("attachmentPreview").classList.add("hidden");hideMentionSuggestions();stopTypingIndicator();
   }catch(err){console.error(err);alert("Não foi possível enviar. Publique as novas regras do Firestore e tente novamente.")}
   finally{$("sendBtn").disabled=false;$("attachBtn").disabled=false}
