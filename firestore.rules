@@ -279,6 +279,555 @@ service cloud.firestore {
       let newRoles = request.resource.data.get('roles', {});
       return isCommunityAdmin(groupId)
         && changed.hasOnly(['name', 'description', 'icon', 'colorMode', 'color', 'privacy', 'members', 'roles', 'updatedAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 2
+        && request.resource.data.name.size() <= 40
+        && request.resource.data.description is string
+        && request.resource.data.description.size() <= 180
+        && request.resource.data.icon is string
+        && request.resource.data.icon.size() <= 8
+        && request.resource.data.colorMode in ['group', 'individual']
+        && request.resource.data.color is string
+        && request.resource.data.color.matches('^#[0-9a-fA-F]{6}
+          || (
+            newMembers is list
+            && newMembers.size() <= oldMembers.size()
+            && oldMembers.hasAll(newMembers)
+            && resource.data.ownerId in newMembers
+            && request.auth.uid in newMembers
+            && newRoles.diff(oldRoles).affectedKeys().hasOnly(oldMembers.toSet().difference(newMembers.toSet()))
+          )
+        );
+    }
+
+    function isCommunityModerator(groupId) {
+      return isCommunityMember(groupId)
+        && get(/databases/$(database)/documents/groups/$(groupId)).data.roles.get(request.auth.uid, 'member') in ['owner', 'admin', 'moderator'];
+    }
+
+    function isGroupChannelMember(channelId) {
+      return exists(/databases/$(database)/documents/groupChannels/$(channelId))
+        && isCommunityMember(get(/databases/$(database)/documents/groupChannels/$(channelId)).data.groupId);
+    }
+
+    function validCommunityGroupLeave(groupId) {
+      let oldMembers = resource.data.members;
+      let newMembers = request.resource.data.members;
+      let oldRoles = resource.data.get('roles', {});
+      let newRoles = request.resource.data.get('roles', {});
+      return activeUser()
+        && resource.data.ownerId != request.auth.uid
+        && request.auth.uid in oldMembers
+        && !(request.auth.uid in newMembers)
+        && newMembers.size() == oldMembers.size() - 1
+        && oldMembers.hasAll(newMembers)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'roles'])
+        && newRoles.diff(oldRoles).affectedKeys().hasOnly([request.auth.uid])
+        && newRoles.get(request.auth.uid, '') == '';
+    }
+
+    function validCommunityGroupJoin(groupId) {
+      let oldMembers = resource.data.members;
+      let newMembers = request.resource.data.members;
+      let oldRoles = resource.data.get('roles', {});
+      let newRoles = request.resource.data.get('roles', {});
+      let inviteCode = request.resource.data.get('lastJoinCode', '');
+      return activeUser()
+        && oldMembers is list
+        && newMembers is list
+        && !(request.auth.uid in oldMembers)
+        && request.auth.uid in newMembers
+        && newMembers.size() == oldMembers.size() + 1
+        && newMembers.hasAll(oldMembers)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'roles', 'lastJoinCode'])
+        && newRoles.diff(oldRoles).affectedKeys().hasOnly([request.auth.uid])
+        && newRoles.get(request.auth.uid, '') == 'member'
+        && (
+          resource.data.privacy == 'public'
+          || (
+            inviteCode is string
+            && inviteCode.size() == 24
+            && exists(/databases/$(database)/documents/groupInvites/$(inviteCode))
+            && get(/databases/$(database)/documents/groupInvites/$(inviteCode)).data.groupId == groupId
+            && get(/databases/$(database)/documents/groupInvites/$(inviteCode)).data.active == true
+          )
+        );
+    }
+
+    function isPublicGroup(roomId) {
+      return roomId in ['general', 'mods', 'smwcoopdx'];
+    }
+
+    function canAccessRoom(roomId) {
+      return isPublicGroup(roomId) || isGroupChannelMember(roomId) || isConversationParticipant(roomId);
+    }
+
+    function canPinRoom(roomId) {
+      return isPublicGroup(roomId)
+        ? isModerator()
+        : (isGroupChannelMember(roomId)
+          ? isCommunityModerator(get(/databases/$(database)/documents/groupChannels/$(roomId)).data.groupId)
+          : isConversationParticipant(roomId));
+    }
+
+    function canManageCommunityPoll(roomId) {
+      return isModerator() || (
+        isGroupChannelMember(roomId)
+        && isCommunityModerator(get(/databases/$(database)/documents/groupChannels/$(roomId)).data.groupId)
+      );
+    }
+
+
+
+    function pollMessageMatches(roomId, messageId, pollId, userId) {
+      return (
+        roomId == 'general'
+        && existsAfter(/databases/$(database)/documents/messages/$(messageId))
+        && getAfter(/databases/$(database)/documents/messages/$(messageId)).data.pollId == pollId
+        && getAfter(/databases/$(database)/documents/messages/$(messageId)).data.uid == userId
+      ) || (
+        roomId in ['mods', 'smwcoopdx']
+        && existsAfter(/databases/$(database)/documents/groups/$(roomId)/messages/$(messageId))
+        && getAfter(/databases/$(database)/documents/groups/$(roomId)/messages/$(messageId)).data.pollId == pollId
+        && getAfter(/databases/$(database)/documents/groups/$(roomId)/messages/$(messageId)).data.uid == userId
+      ) || (
+        isGroupChannelMember(roomId)
+        && existsAfter(/databases/$(database)/documents/groupChannels/$(roomId)/messages/$(messageId))
+        && getAfter(/databases/$(database)/documents/groupChannels/$(roomId)/messages/$(messageId)).data.pollId == pollId
+        && getAfter(/databases/$(database)/documents/groupChannels/$(roomId)/messages/$(messageId)).data.uid == userId
+      ) || (
+        !(roomId in ['general', 'mods', 'smwcoopdx'])
+        && !isGroupChannelMember(roomId)
+        && isConversationParticipant(roomId)
+        && existsAfter(/databases/$(database)/documents/conversations/$(roomId)/messages/$(messageId))
+        && getAfter(/databases/$(database)/documents/conversations/$(roomId)/messages/$(messageId)).data.pollId == pollId
+        && getAfter(/databases/$(database)/documents/conversations/$(roomId)/messages/$(messageId)).data.uid == userId
+      );
+    }
+
+    function validPollVote(pollId) {
+      let poll = get(/databases/$(database)/documents/polls/$(pollId)).data;
+      let indexes = request.resource.data.optionIndexes;
+      return poll.closed == false
+        && canAccessRoom(poll.roomId)
+        && request.resource.data.keys().hasOnly(['uid', 'optionIndexes', 'votedAt', 'voteVersion'])
+        && request.resource.data.keys().hasAll(['uid', 'optionIndexes', 'votedAt', 'voteVersion'])
+        && request.resource.data.voteVersion is int
+        && request.resource.data.voteVersion >= 0
+        && request.resource.data.voteVersion == poll.get('voteVersion', 0)
+        && request.resource.data.uid == request.auth.uid
+        && indexes is list
+        && indexes.size() >= 1
+        && indexes.size() <= poll.options.size()
+        && indexes.toSet().size() == indexes.size()
+        && (
+          (poll.options.size() == 2 && indexes.hasOnly([0, 1]))
+          || (poll.options.size() == 3 && indexes.hasOnly([0, 1, 2]))
+          || (poll.options.size() == 4 && indexes.hasOnly([0, 1, 2, 3]))
+          || (poll.options.size() == 5 && indexes.hasOnly([0, 1, 2, 3, 4]))
+          || (poll.options.size() == 6 && indexes.hasOnly([0, 1, 2, 3, 4, 5]))
+          || (poll.options.size() == 7 && indexes.hasOnly([0, 1, 2, 3, 4, 5, 6]))
+          || (poll.options.size() == 8 && indexes.hasOnly([0, 1, 2, 3, 4, 5, 6, 7]))
+        )
+        && (poll.type == 'multiple' || indexes.size() == 1)
+        && request.resource.data.votedAt == request.time;
+    }
+
+
+    match /groups/{groupId} {
+      allow get, list: if activeUser()
+        && (resource.data.privacy == 'public' || request.auth.uid in resource.data.members);
+      allow create: if activeUser()
+        && request.resource.data.keys().hasOnly(['name', 'description', 'icon', 'colorMode', 'color', 'privacy', 'ownerId', 'members', 'roles', 'createdAt'])
+        && request.resource.data.keys().hasAll(['name', 'description', 'icon', 'colorMode', 'color', 'privacy', 'ownerId', 'members', 'roles', 'createdAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 2
+        && request.resource.data.name.size() <= 40
+        && request.resource.data.description is string
+        && request.resource.data.description.size() <= 180
+        && request.resource.data.icon is string
+        && request.resource.data.icon.size() <= 8
+        && request.resource.data.colorMode in ['group', 'individual']
+        && request.resource.data.color is string
+        && request.resource.data.color.matches('^#[0-9a-fA-F]{6}$')
+        && request.resource.data.privacy in ['public', 'private']
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.members == [request.auth.uid]
+        && request.resource.data.roles is map
+        && request.resource.data.roles.get(request.auth.uid, '') == 'owner'
+        && request.resource.data.createdAt == request.time;
+      allow update: if validCommunityGroupAdminUpdate(groupId)
+        || validCommunityGroupJoin(groupId)
+        || validCommunityGroupLeave(groupId);
+      allow delete: if activeUser() && resource.data.ownerId == request.auth.uid;
+
+      match /categories/{categoryId} {
+        allow read: if isCommunityMember(groupId);
+        allow create: if isCommunityAdmin(groupId)
+          && request.resource.data.keys().hasOnly(['name', 'position', 'createdBy', 'createdAt'])
+          && request.resource.data.keys().hasAll(['name', 'position', 'createdBy', 'createdAt'])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() >= 1
+          && request.resource.data.name.size() <= 32
+          && request.resource.data.position is int
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.createdAt == request.time;
+        allow update: if isCommunityAdmin(groupId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'position'])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() >= 1
+          && request.resource.data.name.size() <= 32;
+        allow delete: if isCommunityAdmin(groupId);
+      }
+    }
+
+    match /groupChannels/{channelId} {
+      allow read: if isCommunityMember(resource.data.groupId);
+      allow create: if isCommunityAdmin(request.resource.data.groupId)
+        && request.resource.data.keys().hasOnly(['groupId', 'name', 'categoryId', 'position', 'createdBy', 'createdAt'])
+        && request.resource.data.keys().hasAll(['groupId', 'name', 'categoryId', 'position', 'createdBy', 'createdAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 1
+        && request.resource.data.name.size() <= 40
+        && request.resource.data.categoryId is string
+        && request.resource.data.categoryId.size() <= 100
+        && request.resource.data.position is int
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.createdAt == request.time;
+      allow update: if isCommunityAdmin(resource.data.groupId)
+        && request.resource.data.groupId == resource.data.groupId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'categoryId', 'position'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 1
+        && request.resource.data.name.size() <= 40
+        && request.resource.data.categoryId is string
+        && request.resource.data.categoryId.size() <= 100;
+      allow delete: if isCommunityAdmin(resource.data.groupId);
+
+      match /messages/{messageId} {
+        allow read: if isGroupChannelMember(channelId);
+        allow create: if isGroupChannelMember(channelId)
+          && validChatMessage()
+          && validPollReference(channelId, messageId);
+        allow update: if isGroupChannelMember(channelId)
+          && resource.data.uid == request.auth.uid
+          && validEditedChatMessage();
+        allow delete: if isGroupChannelMember(channelId)
+          && (resource.data.uid == request.auth.uid
+            || isCommunityModerator(get(/databases/$(database)/documents/groupChannels/$(channelId)).data.groupId));
+      }
+    }
+
+    match /groupInvites/{inviteCode} {
+      allow get: if activeUser() && resource.data.active == true;
+      allow list: if false;
+      allow create: if isCommunityAdmin(request.resource.data.groupId)
+        && request.resource.data.keys().hasOnly(['groupId', 'createdBy', 'createdAt', 'active'])
+        && request.resource.data.keys().hasAll(['groupId', 'createdBy', 'createdAt', 'active'])
+        && inviteCode.size() == 24
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.active == true;
+      allow update: if false;
+      allow delete: if isCommunityAdmin(resource.data.groupId);
+    }
+
+    match /polls/{pollId} {
+      allow read: if activeUser() && canAccessRoom(resource.data.roomId);
+      allow create: if activeUser()
+        && request.resource.data.keys().hasOnly(['roomId', 'messageId', 'uid', 'username', 'type', 'question', 'options', 'closed', 'voteVersion', 'createdAt'])
+        && request.resource.data.keys().hasAll(['roomId', 'messageId', 'uid', 'username', 'type', 'question', 'options', 'closed', 'voteVersion', 'createdAt'])
+        && request.resource.data.roomId is string
+        && request.resource.data.roomId.size() >= 1
+        && request.resource.data.roomId.size() <= 100
+        && canAccessRoom(request.resource.data.roomId)
+        && request.resource.data.messageId is string
+        && request.resource.data.messageId.size() >= 1
+        && request.resource.data.messageId.size() <= 100
+        && pollId == request.resource.data.roomId + '_' + request.resource.data.messageId
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.username == get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.username
+        && request.resource.data.type in ['single', 'multiple', 'yesno', 'rating']
+        && request.resource.data.question is string
+        && request.resource.data.question.size() >= 1
+        && request.resource.data.question.size() <= 180
+        && request.resource.data.options is list
+        && request.resource.data.options.size() >= 2
+        && request.resource.data.options.size() <= 8
+        && request.resource.data.options.toSet().size() == request.resource.data.options.size()
+        && (
+          (request.resource.data.type in ['single', 'multiple'] && request.resource.data.options.size() >= 2)
+          || (request.resource.data.type == 'yesno' && request.resource.data.options == ['Sim', 'Não', 'Talvez'])
+          || (request.resource.data.type == 'rating' && request.resource.data.options == ['⭐', '⭐⭐', '⭐⭐⭐', '⭐⭐⭐⭐', '⭐⭐⭐⭐⭐'])
+        )
+        && request.resource.data.closed == false
+        && request.resource.data.voteVersion is int
+        && request.resource.data.voteVersion == 0
+        && request.resource.data.createdAt == request.time
+        && pollMessageMatches(request.resource.data.roomId, request.resource.data.messageId, pollId, request.auth.uid);
+      allow update: if activeUser()
+        && resource.data.uid == request.auth.uid
+        && canAccessRoom(resource.data.roomId)
+        && (
+          (
+            resource.data.closed == false
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['closed'])
+            && request.resource.data.closed == true
+          )
+          || (
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['question', 'type', 'options', 'voteVersion'])
+            && request.resource.data.question is string
+            && request.resource.data.question.size() >= 1
+            && request.resource.data.question.size() <= 180
+            && request.resource.data.type in ['single', 'multiple', 'yesno', 'rating']
+            && request.resource.data.options is list
+            && request.resource.data.options.size() >= 2
+            && request.resource.data.options.size() <= 8
+            && request.resource.data.options.toSet().size() == request.resource.data.options.size()
+            && request.resource.data.voteVersion is int
+            && request.resource.data.voteVersion >= 0
+            && (
+              (
+                (request.resource.data.type != resource.data.type || request.resource.data.options != resource.data.options)
+                && request.resource.data.voteVersion == resource.data.get('voteVersion', 0) + 1
+              )
+              || (
+                request.resource.data.type == resource.data.type
+                && request.resource.data.options == resource.data.options
+                && request.resource.data.voteVersion == resource.data.get('voteVersion', 0)
+              )
+            )
+            && (
+              (request.resource.data.type in ['single', 'multiple'] && request.resource.data.options.size() >= 2)
+              || (request.resource.data.type == 'yesno' && request.resource.data.options == ['Sim', 'Não', 'Talvez'])
+              || (request.resource.data.type == 'rating' && request.resource.data.options == ['⭐', '⭐⭐', '⭐⭐⭐', '⭐⭐⭐⭐', '⭐⭐⭐⭐⭐'])
+            )
+          )
+        );
+      allow delete: if activeUser()
+        && canAccessRoom(resource.data.roomId)
+        && (resource.data.uid == request.auth.uid || canManageCommunityPoll(resource.data.roomId));
+
+      match /votes/{userId} {
+        allow read: if activeUser()
+          && canAccessRoom(get(/databases/$(database)/documents/polls/$(pollId)).data.roomId);
+        allow create: if activeUser()
+          && userId == request.auth.uid
+          && validPollVote(pollId);
+        allow update: if activeUser()
+          && userId == request.auth.uid
+          && resource.data.uid == request.auth.uid
+          && validPollVote(pollId);
+        allow delete: if activeUser()
+          && (
+            get(/databases/$(database)/documents/polls/$(pollId)).data.uid == request.auth.uid
+            || canManageCommunityPoll(get(/databases/$(database)/documents/polls/$(pollId)).data.roomId)
+          );
+      }
+    }
+
+    match /notifications/{notificationId} {
+      allow get, list: if activeUser() && resource.data.toUid == request.auth.uid;
+      allow create: if activeUser()
+        && request.resource.data.keys().hasOnly(['toUid', 'fromUid', 'fromUsername', 'roomId', 'messageId', 'preview', 'read', 'createdAt'])
+        && request.resource.data.keys().hasAll(['toUid', 'fromUid', 'fromUsername', 'roomId', 'messageId', 'preview', 'read', 'createdAt'])
+        && request.resource.data.toUid is string
+        && request.resource.data.toUid != request.auth.uid
+        && exists(/databases/$(database)/documents/profiles/$(request.resource.data.toUid))
+        && request.resource.data.fromUid == request.auth.uid
+        && request.resource.data.fromUsername == get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.username
+        && request.resource.data.roomId is string
+        && request.resource.data.roomId.size() <= 100
+        && request.resource.data.messageId is string
+        && request.resource.data.messageId.size() <= 100
+        && notificationId == request.resource.data.messageId + '_' + request.resource.data.toUid
+        && request.resource.data.preview is string
+        && request.resource.data.preview.size() <= 160
+        && request.resource.data.read == false
+        && request.resource.data.createdAt == request.time
+        && (
+          (
+            request.resource.data.roomId == 'general'
+            && getAfter(/databases/$(database)/documents/messages/$(request.resource.data.messageId)).data.uid == request.auth.uid
+          )
+          || (
+            request.resource.data.roomId in ['mods', 'smwcoopdx']
+            && getAfter(/databases/$(database)/documents/groups/$(request.resource.data.roomId)/messages/$(request.resource.data.messageId)).data.uid == request.auth.uid
+          )
+          || (
+            isGroupChannelMember(request.resource.data.roomId)
+            && isCommunityMemberUid(get(/databases/$(database)/documents/groupChannels/$(request.resource.data.roomId)).data.groupId, request.resource.data.toUid)
+            && getAfter(/databases/$(database)/documents/groupChannels/$(request.resource.data.roomId)/messages/$(request.resource.data.messageId)).data.uid == request.auth.uid
+          )
+          || (
+            !(request.resource.data.roomId in ['general', 'mods', 'smwcoopdx'])
+            && !isGroupChannelMember(request.resource.data.roomId)
+            && isConversationParticipant(request.resource.data.roomId)
+            && request.resource.data.toUid in get(/databases/$(database)/documents/conversations/$(request.resource.data.roomId)).data.participants
+            && getAfter(/databases/$(database)/documents/conversations/$(request.resource.data.roomId)/messages/$(request.resource.data.messageId)).data.uid == request.auth.uid
+          )
+        );
+      allow update: if activeUser()
+        && resource.data.toUid == request.auth.uid
+        && resource.data.read == false
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read', 'readAt'])
+        && request.resource.data.read == true
+        && request.resource.data.readAt == request.time;
+      allow delete: if activeUser() && resource.data.toUid == request.auth.uid;
+    }
+
+    match /userSettings/{userId} {
+      allow read: if activeUser() && request.auth.uid == userId;
+      allow create, update: if activeUser()
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['theme', 'soundEnabled', 'desktopNotificationsEnabled', 'batterySaverEnabled', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['theme', 'soundEnabled', 'updatedAt'])
+        && request.resource.data.theme in ['dark', 'light']
+        && request.resource.data.soundEnabled is bool
+        && (!('desktopNotificationsEnabled' in request.resource.data) || request.resource.data.desktopNotificationsEnabled is bool)
+        && (!('batterySaverEnabled' in request.resource.data) || request.resource.data.batterySaverEnabled is bool)
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /readStates/{stateId} {
+      allow get: if activeUser() && (!exists(/databases/$(database)/documents/readStates/$(stateId)) || resource.data.uid == request.auth.uid);
+      allow list: if activeUser() && resource.data.uid == request.auth.uid;
+      allow create, update: if activeUser()
+        && request.resource.data.keys().hasOnly(['uid', 'roomId', 'lastReadAt'])
+        && request.resource.data.keys().hasAll(['uid', 'roomId', 'lastReadAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.roomId is string
+        && request.resource.data.roomId.size() <= 100
+        && stateId == request.auth.uid + '_' + request.resource.data.roomId
+        && request.resource.data.lastReadAt == request.time
+        && canAccessRoom(request.resource.data.roomId);
+      allow delete: if false;
+    }
+
+    match /presence/{userId} {
+      allow read: if activeUser();
+      allow create, update: if activeUser()
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['state', 'lastSeen'])
+        && request.resource.data.keys().hasAll(['state', 'lastSeen'])
+        && request.resource.data.state in ['online', 'away']
+        && request.resource.data.lastSeen == request.time;
+      allow delete: if activeUser() && request.auth.uid == userId;
+    }
+
+    match /typing/{typingId} {
+      allow read: if activeUser() && canAccessRoom(resource.data.roomId);
+      allow create, update: if activeUser()
+        && request.resource.data.keys().hasOnly(['uid', 'roomId', 'isTyping', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['uid', 'roomId', 'isTyping', 'updatedAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.roomId is string
+        && request.resource.data.roomId.size() <= 100
+        && request.resource.data.isTyping is bool
+        && request.resource.data.updatedAt == request.time
+        && canAccessRoom(request.resource.data.roomId);
+      allow delete: if activeUser() && resource.data.uid == request.auth.uid;
+    }
+
+    match /pins/{pinId} {
+      allow read: if activeUser() && canAccessRoom(resource.data.roomId);
+      allow create: if activeUser()
+        && request.resource.data.keys().hasOnly(['roomId', 'messageId', 'uid', 'username', 'createdBy', 'text', 'createdAt'])
+        && request.resource.data.keys().hasAll(['roomId', 'messageId', 'uid', 'username', 'createdBy', 'text', 'createdAt'])
+        && request.resource.data.roomId is string
+        && request.resource.data.messageId is string
+        && request.resource.data.uid is string
+        && request.resource.data.username is string
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.text is string
+        && request.resource.data.text.size() <= 160
+        && request.resource.data.createdAt == request.time
+        && pinId == request.resource.data.roomId + '_' + request.resource.data.messageId
+        && (
+          (
+            request.resource.data.roomId == 'general'
+            && isModerator()
+            && exists(/databases/$(database)/documents/messages/$(request.resource.data.messageId))
+            && get(/databases/$(database)/documents/messages/$(request.resource.data.messageId)).data.uid == request.resource.data.uid
+          )
+          || (
+            request.resource.data.roomId in ['mods', 'smwcoopdx']
+            && isModerator()
+            && exists(/databases/$(database)/documents/groups/$(request.resource.data.roomId)/messages/$(request.resource.data.messageId))
+            && get(/databases/$(database)/documents/groups/$(request.resource.data.roomId)/messages/$(request.resource.data.messageId)).data.uid == request.resource.data.uid
+          )
+          || (
+            isGroupChannelMember(request.resource.data.roomId)
+            && canPinRoom(request.resource.data.roomId)
+            && exists(/databases/$(database)/documents/groupChannels/$(request.resource.data.roomId)/messages/$(request.resource.data.messageId))
+            && get(/databases/$(database)/documents/groupChannels/$(request.resource.data.roomId)/messages/$(request.resource.data.messageId)).data.uid == request.resource.data.uid
+          )
+          || (
+            !(request.resource.data.roomId in ['general', 'mods', 'smwcoopdx'])
+            && !isGroupChannelMember(request.resource.data.roomId)
+            && isConversationParticipant(request.resource.data.roomId)
+            && exists(/databases/$(database)/documents/conversations/$(request.resource.data.roomId)/messages/$(request.resource.data.messageId))
+            && get(/databases/$(database)/documents/conversations/$(request.resource.data.roomId)/messages/$(request.resource.data.messageId)).data.uid == request.resource.data.uid
+          )
+        );
+      allow update: if false;
+      allow delete: if activeUser() && canPinRoom(resource.data.roomId);
+    }
+
+    match /conversations/{conversationId} {
+      allow get: if activeUser()
+        && (!exists(/databases/$(database)/documents/conversations/$(conversationId))
+          || request.auth.uid in resource.data.participants);
+      allow list: if activeUser()
+        && request.auth.uid in resource.data.participants;
+      allow create: if activeUser()
+        && request.resource.data.keys().hasOnly(['participants', 'createdAt', 'hiddenFor'])
+        && request.resource.data.participants is list
+        && request.resource.data.participants.size() == 2
+        && request.auth.uid in request.resource.data.participants
+        && request.resource.data.participants[0] != request.resource.data.participants[1]
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.hiddenFor is list
+        && request.resource.data.hiddenFor.size() == 0;
+      function canUpdateHiddenFor() {
+        let oldHiddenFor = resource.data.get('hiddenFor', []);
+        let newHiddenFor = request.resource.data.get('hiddenFor', []);
+        return activeUser()
+          && request.auth.uid in resource.data.participants
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hiddenFor'])
+          && request.resource.data.participants == resource.data.participants
+          && oldHiddenFor is list
+          && newHiddenFor is list
+          && newHiddenFor.size() <= 2
+          && newHiddenFor.hasOnly(resource.data.participants)
+          && newHiddenFor.toSet().size() == newHiddenFor.size()
+          && (
+            newHiddenFor.size() == 0
+            || (
+              newHiddenFor.toSet().difference(oldHiddenFor.toSet()).hasOnly([request.auth.uid])
+              && oldHiddenFor.toSet().difference(newHiddenFor.toSet()).size() == 0
+            )
+          );
+      }
+      allow update: if canUpdateHiddenFor();
+      allow delete: if false;
+
+      match /messages/{messageId} {
+        allow read: if isConversationParticipant(conversationId);
+        allow create: if isConversationParticipant(conversationId) && validChatMessage() && validPollReference(conversationId, messageId);
+        allow update: if activeUser()
+        && resource.data.uid == request.auth.uid
+        && validEditedChatMessage();
+        allow delete: if activeUser()
+          && (resource.data.uid == request.auth.uid || isModerator());
+      }
+    }
+  }
+})
+        && request.resource.data.privacy in ['public', 'private']
+        && request.resource.data.members is list
+        && request.resource.data.roles is map
         && (
           isCommunityOwner(groupId)
           || (
