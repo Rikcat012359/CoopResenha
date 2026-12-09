@@ -1827,7 +1827,8 @@ function showMessageMenu(ev,messageId,data){
   const pinned=activePins.some(p=>p.id===currentRoomKey+"_"+messageId);
   $("pinMessage").classList.toggle("hidden",!canPinInRoom(currentRoomKey)||pinned);
   $("unpinMessage").classList.toggle("hidden",!canPinInRoom(currentRoomKey)||!pinned);
-  $("editMessage").classList.toggle("hidden",!(data.uid===auth.currentUser.uid&&typeof data.text==="string"&&data.text.trim()&&(!data.attachment||data.pollId)));\n  $("deleteMessage").classList.toggle("hidden",!canDeleteMessage(data));
+  $("editMessage").classList.toggle("hidden",!(data.uid===auth.currentUser.uid&&typeof data.text==="string"&&data.text.trim()&&(!data.attachment||data.pollId)));
+  $("deleteMessage").classList.toggle("hidden",!canDeleteMessage(data));
   $("addPrivate").classList.toggle("hidden",!data.uid||data.uid===auth.currentUser.uid);
   const menu=$("messageMenu");
   const senderProfile=profileCache.get(data.uid)||{};const senderAccent=["#8b7cff","#4da3ff","#43c99a","#ff9b52","#ed6b9b","#e0bd55","#ef5350","#26c6da","#00a896","#5c6bc0","#ff6f61","#9aa4b2"].includes(senderProfile.profileColor)?senderProfile.profileColor:"#8b7cff";const menuLightTheme=document.body.classList.contains("light");const menuMessageTone=mixProfileTone(senderAccent,menuLightTheme?"#f6f9f6":"#111712",menuLightTheme?0.2:0.38);menu.style.backgroundColor=mixProfileTone(senderAccent,menuLightTheme?"#ffffff":"#101512",menuLightTheme?0.12:0.24);menu.style.borderColor=mixProfileTone(senderAccent,menuLightTheme?"#d5ddd5":"#354139",menuLightTheme?0.58:0.72);menu.style.setProperty("--message-hover-color",lightenProfileColor(menuMessageTone,menuLightTheme?0.08:0.17));
