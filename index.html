@@ -3908,7 +3908,7 @@ function voiceCallCreateButton(label,className,handler){
   button.textContent=label;button.addEventListener("click",handler);
   return button;
 }
-function voiceCallShowError(roomId,roomName,message){
+function voiceCallShowError(roomId,roomName,message,roomDescription,permissionCanSpeak,allowListenOnly){
   if(voiceCallRoot)voiceCallRoot.remove();
   const overlay=document.createElement("div");overlay.className="voice-call-overlay";
   const card=document.createElement("section");card.className="voice-call-card";card.setAttribute("role","alertdialog");card.setAttribute("aria-modal","true");
@@ -3921,9 +3921,14 @@ function voiceCallShowError(roomId,roomName,message){
   close.onclick=()=>{overlay.remove();if(voiceCallRoot===overlay)voiceCallRoot=null};
   header.append(heading,close);card.appendChild(header);
   const controls=document.createElement("div");controls.className="voice-call-controls";
-  const retry=voiceCallCreateButton("Tentar novamente","primary",()=>{overlay.remove();if(voiceCallRoot===overlay)voiceCallRoot=null;startVoiceCall(roomId,roomName)});
+  const retry=voiceCallCreateButton("Tentar novamente","primary",()=>{overlay.remove();if(voiceCallRoot===overlay)voiceCallRoot=null;startVoiceCall(roomId,roomName,roomDescription,permissionCanSpeak)});
+  controls.appendChild(retry);
+  if(allowListenOnly){
+    const listen=voiceCallCreateButton("Entrar apenas ouvindo","",()=>{overlay.remove();if(voiceCallRoot===overlay)voiceCallRoot=null;startVoiceCall(roomId,roomName,roomDescription,false)});
+    controls.appendChild(listen);
+  }
   const cancel=voiceCallCreateButton("Fechar","",()=>close.click());
-  controls.append(retry,cancel);card.appendChild(controls);overlay.appendChild(card);document.body.appendChild(overlay);voiceCallRoot=overlay;
+  controls.appendChild(cancel);card.appendChild(controls);overlay.appendChild(card);document.body.appendChild(overlay);voiceCallRoot=overlay;
 }
 function voiceCallRenderRoster(){
   const session=activeVoiceCall;if(!session||!session.rosterNode)return;
@@ -4179,11 +4184,11 @@ async function startVoiceCall(roomId,roomName,description,permissionCanSpeak){
     const live=current.docs.filter(doc=>voiceCallIsFresh(doc.data())).length;
     current.docs.filter(doc=>!voiceCallIsFresh(doc.data())).forEach(doc=>doc.ref.delete().catch(()=>{}));
     if(live>=VOICE_CALL_MAX_PARTICIPANTS){
-      voiceCallShowError(roomId,roomName,"Esta chamada atingiu o limite inicial de "+VOICE_CALL_MAX_PARTICIPANTS+" participantes.");return;
+      voiceCallShowError(roomId,roomName,"Esta chamada atingiu o limite inicial de "+VOICE_CALL_MAX_PARTICIPANTS+" participantes.",description,permissionCanSpeak,false);return;
     }
   }catch(error){
     console.warn("Não foi possível verificar os participantes da chamada.",error);
-    voiceCallShowError(roomId,roomName,"O Firestore não autorizou a entrada. Publique as novas regras de voz do arquivo firestore.rules no Console do Firebase e tente novamente.");return;
+    voiceCallShowError(roomId,roomName,"O Firestore não autorizou a entrada. Publique as novas regras de voz do arquivo firestore.rules no Console do Firebase e tente novamente.",description,permissionCanSpeak,false);return;
   }
   let stream;
   try{
@@ -4193,7 +4198,7 @@ async function startVoiceCall(roomId,roomName,description,permissionCanSpeak){
     }else stream=new MediaStream();
   }catch(error){
     const message=error&&error.name==="NotAllowedError"?"A permissão do microfone foi negada. Libere o microfone para o CoopResenha nas permissões do navegador ou do Windows e tente novamente.":(error&&error.message||"Não foi possível acessar o microfone.");
-    voiceCallShowError(roomId,roomName,message);return;
+    voiceCallShowError(roomId,roomName,message,description,permissionCanSpeak,true);return;
   }
   const sessionId=participantsRef.doc().id;
   const participantRef=participantsRef.doc(sessionId);
@@ -4215,7 +4220,7 @@ async function startVoiceCall(roomId,roomName,description,permissionCanSpeak){
   }catch(error){
     console.error("Não foi possível criar a sessão da chamada.",error);
     await leaveVoiceCall();
-    voiceCallShowError(roomId,roomName,"A entrada na chamada foi bloqueada pelo Firestore. Publique as novas regras de voz do arquivo firestore.rules no Console do Firebase. Detalhe: "+(error&&error.code||error&&error.message||"erro desconhecido"));
+    voiceCallShowError(roomId,roomName,"A entrada na chamada foi bloqueada pelo Firestore. Publique as novas regras de voz do arquivo firestore.rules no Console do Firebase. Detalhe: "+(error&&error.code||error&&error.message||"erro desconhecido"),description,permissionCanSpeak,false);
     return;
   }
   session.participants.set(sessionId,{sessionId,uid,displayName:session.displayName,muted:session.muted});
