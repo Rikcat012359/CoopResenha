@@ -1846,7 +1846,8 @@ function showMessageMenu(ev,messageId,data){
   $("pinMessage").classList.toggle("hidden",!canPinInRoom(currentRoomKey)||pinned);
   $("unpinMessage").classList.toggle("hidden",!canPinInRoom(currentRoomKey)||!pinned);
   const editableImage=!data.attachment||isImageMessageAttachment(data.attachment);
-  $("editMessage").classList.toggle("hidden",!(data.uid===auth.currentUser.uid&&typeof data.text==="string"&&data.text.trim()&&editableImage));
+  const editableContent=(typeof data.text==="string"&&!!data.text.trim())||isImageMessageAttachment(data.attachment);
+  $("editMessage").classList.toggle("hidden",!(data.uid===auth.currentUser.uid&&editableContent&&editableImage));
   $("deleteMessage").classList.toggle("hidden",!canDeleteMessage(data));
   $("addPrivate").classList.toggle("hidden",!data.uid||data.uid===auth.currentUser.uid);
   const menu=$("messageMenu");
@@ -1941,7 +1942,7 @@ async function editSelectedMessage(){
 async function saveMessageEdit(){
   const state=messageEditState;if(!state||!auth.currentUser)return;
   const value=$("messageEditText").value.trim();
-  if(!value){alert("A mensagem não pode ficar vazia.");$("messageEditText").focus();return}
+  if(!value&&!isImageMessageAttachment(state.attachment)){alert("A mensagem precisa ter texto ou um GIF.");$("messageEditText").focus();return}
   if(value.length>500){alert("A mensagem pode ter no máximo 500 caracteres.");return}
   if(value===String(state.target.data.text||"")&&!state.attachmentChanged){closeMessageEditModal();return}
   const button=$("messageEditSave");button.disabled=true;button.textContent="Salvando...";
