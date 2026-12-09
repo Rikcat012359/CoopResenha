@@ -61,6 +61,34 @@ ipcMain.handle("coopresenha:notify", async (event, payload = {}) => {
   }
 });
 
+function isTrustedAppMediaRequest(webContents, requestingUrl) {
+  try {
+    const expected = new URL(APP_URL);
+    const currentUrl = new URL(webContents && webContents.getURL ? webContents.getURL() : "");
+    const requestedUrl = new URL(requestingUrl || currentUrl.href);
+    return currentUrl.origin === expected.origin && currentUrl.pathname.startsWith(expected.pathname)
+      && requestedUrl.origin === expected.origin && requestedUrl.pathname.startsWith(expected.pathname);
+  } catch (error) {
+    return false;
+  }
+}
+
+function configureMediaPermissions() {
+  session.defaultSession.setPermissionCheckHandler((webContents, permission, requestingOrigin, details = {}) => {
+    const trustedUrl = details.requestingUrl || (webContents && webContents.getURL ? webContents.getURL() : "");
+    const trusted = isTrustedAppMediaRequest(webContents, trustedUrl)
+      && requestingOrigin === new URL(APP_URL).origin;
+    return trusted && ["media", "display-capture"].includes(permission);
+  });
+
+  session.defaultSession.setPermissionRequestHandler((webContents, permission, callback, details = {}) => {
+    const requestingUrl = details.requestingUrl || (webContents && webContents.getURL ? webContents.getURL() : "");
+    if (!isTrustedAppMediaRequest(webContents, requestingUrl)) return callback(false);
+    if (permission === "media" || permission === "display-capture") return callback(true);
+    return callback(false);
+  });
+}
+
 function configureScreenCapture() {
   session.defaultSession.setDisplayMediaRequestHandler(async (request, callback) => {
     try {
@@ -102,6 +130,7 @@ function configureScreenCapture() {
 
 app.whenReady().then(() => {
   if (process.platform === "win32") app.setAppUserModelId(APP_ID);
+  configureMediaPermissions();
   configureScreenCapture();
   createWindow();
   app.on("activate", () => {
