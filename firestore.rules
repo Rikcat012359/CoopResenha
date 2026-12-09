@@ -265,6 +265,33 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/groups/$(groupId)).data.roles.get(request.auth.uid, 'member') in ['owner', 'admin'];
     }
 
+    function isCommunityOwner(groupId) {
+      return isCommunityMember(groupId)
+        && get(/databases/$(database)/documents/groups/$(groupId)).data.ownerId == request.auth.uid
+        && get(/databases/$(database)/documents/groups/$(groupId)).data.roles.get(request.auth.uid, 'member') == 'owner';
+    }
+
+    function validCommunityGroupAdminUpdate(groupId) {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      let oldMembers = resource.data.members;
+      let newMembers = request.resource.data.members;
+      let oldRoles = resource.data.get('roles', {});
+      let newRoles = request.resource.data.get('roles', {});
+      return isCommunityAdmin(groupId)
+        && changed.hasOnly(['name', 'description', 'icon', 'colorMode', 'color', 'privacy', 'members', 'roles', 'updatedAt'])
+        && (
+          isCommunityOwner(groupId)
+          || (
+            newMembers is list
+            && newMembers.size() <= oldMembers.size()
+            && oldMembers.hasAll(newMembers)
+            && resource.data.ownerId in newMembers
+            && request.auth.uid in newMembers
+            && newRoles.diff(oldRoles).affectedKeys().hasOnly(oldMembers.toSet().difference(newMembers.toSet()))
+          )
+        );
+    }
+
     function isCommunityModerator(groupId) {
       return isCommunityMember(groupId)
         && get(/databases/$(database)/documents/groups/$(groupId)).data.roles.get(request.auth.uid, 'member') in ['owner', 'admin', 'moderator'];
@@ -317,6 +344,13 @@ service cloud.firestore {
         : (isGroupChannelMember(roomId)
           ? isCommunityModerator(get(/databases/$(database)/documents/groupChannels/$(roomId)).data.groupId)
           : isConversationParticipant(roomId));
+    }
+
+    function canManageCommunityPoll(roomId) {
+      return isModerator() || (
+        isGroupChannelMember(roomId)
+        && isCommunityModerator(get(/databases/$(database)/documents/groupChannels/$(roomId)).data.groupId)
+      );
     }
 
 
@@ -398,10 +432,7 @@ service cloud.firestore {
         && request.resource.data.roles is map
         && request.resource.data.roles.get(request.auth.uid, '') == 'owner'
         && request.resource.data.createdAt == request.time;
-      allow update: if (
-          isCommunityAdmin(groupId)
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'description', 'icon', 'colorMode', 'color', 'privacy', 'members', 'roles', 'updatedAt', 'lastJoinCode'])
-        ) || validCommunityGroupJoin(groupId);
+      allow update: if validCommunityGroupAdminUpdate(groupId) || validCommunityGroupJoin(groupId);
       allow delete: if activeUser() && resource.data.ownerId == request.auth.uid;
 
       match /categories/{categoryId} {
@@ -549,7 +580,7 @@ service cloud.firestore {
         );
       allow delete: if activeUser()
         && canAccessRoom(resource.data.roomId)
-        && (resource.data.uid == request.auth.uid || isModerator());
+        && (resource.data.uid == request.auth.uid || canManageCommunityPoll(resource.data.roomId));
 
       match /votes/{userId} {
         allow read: if activeUser()
@@ -562,7 +593,10 @@ service cloud.firestore {
           && resource.data.uid == request.auth.uid
           && validPollVote(pollId);
         allow delete: if activeUser()
-          && (get(/databases/$(database)/documents/polls/$(pollId)).data.uid == request.auth.uid || isModerator());
+          && (
+            get(/databases/$(database)/documents/polls/$(pollId)).data.uid == request.auth.uid
+            || canManageCommunityPoll(get(/databases/$(database)/documents/polls/$(pollId)).data.roomId)
+          );
       }
     }
 
