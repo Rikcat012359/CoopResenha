@@ -813,18 +813,72 @@ let userSettings={theme:"dark",soundEnabled:false,desktopNotificationsEnabled:fa
 let unreadCounts=new Map(),unreadReadAt=new Map(),unreadStops=new Map(),unreadStarting=new Map(),unreadDesiredRoomIds=new Set(),unreadRefreshGeneration=0,stopBanWatch=null,featureModalRoot=null,featureModalContent=null,messageAudio=null,batteryRealtimePaused=false;
 let stopCommunityGroups=null,communityChannelStops=new Map(),communityCategoryStops=new Map(),communityRoleStops=new Map(),communityMemberStops=new Map(),communityGroups=new Map(),communityChannels=new Map(),communityCategories=new Map(),communityRoleDefinitions=new Map(),communityMembers=new Map(),activeCommunityGroupId=null,activeCommunityChannelId=null,collapsedCommunityCategories=new Set(),communityIconDraft=null,communityIconPreviewUrl=null;
 
+const COMMUNITY_PERMISSION_GROUPS=[
+  {title:"Básico",items:[
+    ["viewChannels","Ver canais"],["sendMessages","Enviar mensagens"],["readHistory","Ler histórico"],["attachFiles","Anexar arquivos"],["embedLinks","Incorporar links"],["addReactions","Adicionar reações"],["createPolls","Criar enquetes"],["viewMembers","Ver participantes"]
+  ]},
+  {title:"Comunicação",items:[
+    ["mentionEveryone","Mencionar todos"],["manageMessages","Gerenciar mensagens"],["pinMessages","Fixar mensagens"],["managePolls","Gerenciar enquetes"]
+  ]},
+  {title:"Administração",items:[
+    ["manageChannels","Gerenciar canais"],["manageCategories","Gerenciar categorias"],["manageRoles","Gerenciar cargos"],["manageMembers","Gerenciar participantes"],["createInvites","Criar convites"],["manageGroup","Gerenciar comunidade"]
+  ]}
+];
+const COMMUNITY_DEFAULT_PERMISSIONS={viewChannels:true,sendMessages:true,readHistory:true,attachFiles:true,embedLinks:true,addReactions:true,createPolls:true,viewMembers:true};
+const COMMUNITY_ALL_PERMISSIONS=Object.fromEntries(COMMUNITY_PERMISSION_GROUPS.flatMap(group=>group.items.map(([key])=>[key,true])));
 function communityRole(group,uid){
   const id=uid||auth.currentUser&&auth.currentUser.uid;
   return group&&group.roles&&id?group.roles[id]||"member":"member";
 }
-function isCommunityAdmin(groupId,uid){
-  const group=communityGroups.get(groupId);
-  return ["owner","admin"].includes(communityRole(group,uid));
+function communityIsOwner(groupId,uid){
+  const group=communityGroups.get(groupId),id=uid||auth.currentUser&&auth.currentUser.uid;
+  return !!group&&!!id&&group.ownerId===id;
 }
-function isCommunityModerator(groupId,uid){
-  const group=communityGroups.get(groupId);
-  return ["owner","admin","moderator"].includes(communityRole(group,uid));
+function communityMemberRecord(groupId,uid){
+  const id=uid||auth.currentUser&&auth.currentUser.uid;
+  return id&&communityMembers.get(groupId)&&communityMembers.get(groupId).get(id)||null;
 }
+function communityAssignedRoleKeys(groupId,uid){
+  const group=communityGroups.get(groupId),id=uid||auth.currentUser&&auth.currentUser.uid;
+  const base=communityRole(group,id);
+  const member=communityMemberRecord(groupId,id);
+  return ["@everyone","builtin:"+base].concat(member&&Array.isArray(member.roleIds)?member.roleIds:[]);
+}
+function communityApplyPermissionOverride(allowed,groupId,uid,override){
+  if(!override||typeof override!=="object")return allowed;
+  const assigned=communityAssignedRoleKeys(groupId,uid),id=uid||auth.currentUser&&auth.currentUser.uid;
+  const allowRoles=Array.isArray(override.allowRoles)?override.allowRoles:[];
+  const denyRoles=Array.isArray(override.denyRoles)?override.denyRoles:[];
+  const allowUsers=Array.isArray(override.allowUsers)?override.allowUsers:[];
+  const denyUsers=Array.isArray(override.denyUsers)?override.denyUsers:[];
+  if((id&&allowUsers.includes(id))||assigned.some(role=>allowRoles.includes(role)))return true;
+  if((id&&denyUsers.includes(id))||assigned.some(role=>denyRoles.includes(role)))return false;
+  return allowed;
+}
+function communityHasPermission(groupId,permission,channelId,uid){
+  const group=communityGroups.get(groupId),id=uid||auth.currentUser&&auth.currentUser.uid;
+  if(!group||!id)return false;
+  const baseRole=communityRole(group,id),member=communityMemberRecord(groupId,id);
+  let allowed=communityIsOwner(groupId,id)||baseRole==="admin";
+  if(baseRole==="moderator"&&["manageMessages","pinMessages","managePolls"].includes(permission))allowed=true;
+  if(member&&member.permissions&&member.permissions[permission]===true)allowed=true;
+  if(baseRole==="member"&&COMMUNITY_DEFAULT_PERMISSIONS[permission]===true)allowed=true;
+  const roleIds=member&&Array.isArray(member.roleIds)?member.roleIds:[];
+  const definitions=communityRoleDefinitions.get(groupId)||[];
+  definitions.forEach(role=>{if(roleIds.includes(role.id)&&role.permissions&&role.permissions[permission]===true)allowed=true});
+  if(channelId){
+    const channel=communityChannels.get(channelId);
+    if(channel){
+      const category=(communityCategories.get(groupId)||[]).find(item=>item.id===channel.categoryId);
+      if(category&&category.permissionOverrides&&category.permissionOverrides[permission])allowed=communityApplyPermissionOverride(allowed,groupId,id,category.permissionOverrides[permission]);
+      if(channel.permissionOverrides&&channel.permissionOverrides[permission])allowed=communityApplyPermissionOverride(allowed,groupId,id,channel.permissionOverrides[permission]);
+    }
+  }
+  return allowed;
+}
+function isCommunityAdmin(groupId,uid){return communityHasPermission(groupId,"manageGroup",null,uid)}
+function isCommunityModerator(groupId,uid){return communityHasPermission(groupId,"manageMessages",null,uid)}
+function communityCanManageRoles(groupId,uid){return communityHasPermission(groupId,"manageRoles",null,uid)}
 function communityAccent(group){
   if(!group||group.colorMode==="individual")return getCurrentProfileAccent();
   return /^#[0-9a-f]{6}$/i.test(group.color||"")?group.color:getCurrentProfileAccent();
