@@ -122,7 +122,10 @@ jobs:
             'deleteCommunityPollsForRoom(roomKey)',
             'deleteCommunityQueryDocuments(messagesRef)',
             'Digite LIMPAR para confirmar',
-            '["manageMessages","managePolls","pinMessages"]'
+            '["manageMessages","managePolls","pinMessages"]',
+            '*::-webkit-scrollbar-thumb',
+            'scrollbar-color:var(--profile-theme-3a5942,#3a5942) transparent',
+            '.messages{flex:1;min-height:0;overflow:auto'
           ];
           const missing = required.filter(value => !html.includes(value));
           if (missing.length) {
