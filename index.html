@@ -2793,7 +2793,7 @@ async function refreshUnreadListeners(){
   const uid=auth.currentUser?.uid;
   if(!uid)return;
   const generation=unreadRefreshGeneration;
-  const rooms=[{id:"general",ref:db.collection("messages")},{id:"mods",ref:db.collection("groups").doc("mods").collection("messages")},{id:"smwcoopdx",ref:db.collection("groups").doc("smwcoopdx").collection("messages")}].concat(Array.from(communityChannels.values()).filter(channel=>communityHasPermission(channel.groupId,"viewChannels",channel.id)).map(channel=>({id:channel.id,ref:getRoomMessagesCollection(channel.id)})),privateListRows.map(row=>({id:row.id,ref:db.collection("conversations").doc(row.id).collection("messages")})));
+  const rooms=[{id:"general",ref:db.collection("messages")}].concat(Array.from(communityChannels.values()).filter(channel=>communityHasPermission(channel.groupId,"viewChannels",channel.id)).map(channel=>({id:channel.id,ref:getRoomMessagesCollection(channel.id)})),privateListRows.map(row=>({id:row.id,ref:db.collection("conversations").doc(row.id).collection("messages")})));
   const desiredIds=new Set(rooms.map(room=>room.id));
   unreadDesiredRoomIds=desiredIds;
   unreadStops.forEach((stop,id)=>{
