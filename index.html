@@ -463,6 +463,47 @@ button:focus-visible,.tools-trigger:focus-visible,a:focus-visible,input:focus-vi
 @media(max-width:640px){
   .link-preview--youtube,.link-preview--vimeo{width:100%;min-height:200px}
 }
+
+/* Enquetes CoopResenha */
+.poll-card{margin-top:10px;padding:13px;border:1px solid var(--profile-theme-2c4934,#35304f);border-radius:13px;background:var(--profile-theme-192c20,#19192c);color:var(--text-color,#f1f1f7);max-width:520px;width:100%;box-sizing:border-box}
+.poll-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.poll-kind{font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--profile-theme-a2b7a4,#aaa5d0)}
+.poll-closed{font-size:10px;font-weight:700;padding:4px 7px;border-radius:99px;background:#77777722;color:var(--profile-theme-a2b7a4,#aaa5d0)}
+.poll-question{font-size:14px;font-weight:750;line-height:1.4;overflow-wrap:anywhere;margin:0 0 11px}
+.poll-option-list{display:grid;gap:7px}
+.poll-option{width:100%;display:flex;align-items:center;gap:9px;justify-content:flex-start;text-align:left;padding:9px 11px;border:1px solid var(--profile-theme-3e7052,#403a70);border-radius:9px;background:var(--profile-theme-213f32,#27213f);color:inherit;font-size:12px;min-height:38px;transition:background .16s,border-color .16s,transform .16s}
+.poll-option:hover{border-color:var(--profile-theme-a2e2b8,#a2a4e2);transform:translateY(-1px)}
+.poll-option.selected{border-color:var(--profile-theme-a2e2b8,#a2a4e2);background:var(--profile-theme-2c6244,#302c62)}
+.poll-option-mark{width:16px;height:16px;flex:none;border:1px solid var(--profile-theme-a2b7a4,#aaa5d0);border-radius:50%;display:grid;place-items:center;font-size:10px}
+.poll-option.selected .poll-option-mark{background:var(--profile-theme-a2e2b8,#a2a4e2);border-color:var(--profile-theme-a2e2b8,#a2a4e2);color:#fff}
+.poll-option[data-multiple="true"] .poll-option-mark{border-radius:4px}
+.poll-result{display:grid;gap:5px}
+.poll-result-top{display:flex;justify-content:space-between;gap:8px;font-size:11px}
+.poll-result-label{overflow-wrap:anywhere}
+.poll-result-count{white-space:nowrap;color:var(--profile-theme-a2b7a4,#aaa5d0)}
+.poll-result-track{height:7px;border-radius:99px;overflow:hidden;background:#88888826}
+.poll-result-fill{height:100%;border-radius:99px;background:var(--profile-theme-a2e2b8,#a2a4e2);transition:width .25s ease}
+.poll-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:11px}
+.poll-total{font-size:11px;color:var(--profile-theme-a2b7a4,#aaa5d0)}
+.poll-actions{display:flex;gap:6px;flex-wrap:wrap}
+.poll-actions button{font-size:11px;padding:7px 10px}
+.poll-create-card{width:min(520px,100%);max-height:90dvh;overflow:auto}
+.poll-create-card textarea{width:100%;min-height:68px;resize:vertical;box-sizing:border-box}
+.poll-create-label{display:block;font-size:12px;font-weight:700;margin:12px 0 6px}
+.poll-create-card select,.poll-create-card input{width:100%;box-sizing:border-box}
+.poll-editor-options{display:grid;gap:7px;margin-top:8px}
+.poll-editor-row{display:flex;gap:7px;align-items:center}
+.poll-editor-row input{min-width:0;flex:1}
+.poll-remove-option{padding:7px 10px!important;min-width:34px}
+.poll-fixed-options{display:flex;gap:7px;flex-wrap:wrap;margin:9px 0}
+.poll-fixed-option{font-size:12px;padding:7px 10px;border:1px solid var(--profile-theme-3e7052,#403a70);border-radius:9px;background:var(--profile-theme-213f32,#27213f)}
+.poll-editor-help{font-size:11px;color:var(--profile-theme-a2b7a4,#aaa5d0);margin:7px 0 0}
+@media(max-width:640px){.poll-card{padding:11px}.poll-create-card{padding:16px}.poll-option{padding:9px}.poll-footer{align-items:flex-start}}
+body.light .poll-card{background:var(--profile-theme-ebf4eb,#ebeef4);color:#202020}
+body.light .poll-option{background:#ffffff;border-color:#d6d6e0;color:#202020}
+body.light .poll-option.selected{background:var(--profile-theme-2c6244,#dedcf5);border-color:var(--profile-theme-a2e2b8,#8b7cff)}
+body.light .poll-fixed-option{background:#fff;border-color:#d6d6e0;color:#202020}
+
 </style>
 </head>
 <body>
@@ -1631,7 +1672,7 @@ function renderMessageDocs(docs){
   const existingById=new Map(Array.from(box.querySelectorAll(".msg"),el=>[el.dataset.coopMessageId||el.id.replace(/^message-/,""),el]));
   const hadExistingMessages=existingById.size>0;
   if(!docs.length){
-    existingById.forEach(el=>el.remove());
+    existingById.forEach(el=>{cleanupMessagePoll(el);el.remove()});
     box.textContent="";
     const empty=document.createElement("p");empty.className="muted";empty.textContent="Nenhuma mensagem encontrada.";box.appendChild(empty);
     return;
@@ -1668,7 +1709,7 @@ function renderMessageDocs(docs){
     const dot=document.createElement("span");dot.className="status-dot";
     meta.append(who,dot);person.appendChild(meta);
     person.addEventListener("click",()=>openUserProfile(d.uid));el.appendChild(person);
-    if(d.text)renderMessageBody(el,String(d.text));
+    if(d.text&&!d.pollId)renderMessageBody(el,String(d.text));
     if(d.attachment&&typeof d.attachment.data==="string"){
       const att=document.createElement("div");att.className="attachment-preview";const audioInfo=getAudioAttachmentInfo(d.attachment),mime=d.attachment.type||"application/octet-stream",url="data:"+(audioInfo.isAudio?audioInfo.mime:mime)+";base64,"+d.attachment.data,fileName=d.attachment.name||"arquivo";
       if(["image/png","image/jpeg","image/gif","image/webp"].includes(mime)){const img=document.createElement("img");img.src=url;img.alt=fileName;att.appendChild(img)}
@@ -1689,14 +1730,15 @@ function renderMessageDocs(docs){
       }else{const card=document.createElement("div");card.className="file-card";const ext=(fileName.includes(".")?fileName.split(".").pop():"ARQ").slice(0,8).toUpperCase();const tag=document.createElement("span");tag.className="file-ext";tag.textContent="."+ext;const label=document.createElement("span");label.className="file-name";label.textContent=fileName;card.append(tag,label);att.appendChild(card)}
       const link=document.createElement("a");link.href=url;link.download=fileName;link.textContent="Baixar arquivo";link.rel="noopener";att.appendChild(link);el.appendChild(att);
     }
+    if(d.pollId)attachPollCard(el,String(d.pollId));
     const when=document.createElement("div");when.className="when";when.textContent=d.createdAt&&d.createdAt.toDate?d.createdAt.toDate().toLocaleString("pt-BR"):"";el.appendChild(when);
     el.addEventListener("click",ev=>{if(ev.target===el)showMessageMenu(ev,doc.id,d)});
     refreshMessageAppearance(el,d);
-    if(replacedElement)replacedElement.replaceWith(el);
+    if(replacedElement){cleanupMessagePoll(replacedElement);replacedElement.replaceWith(el)}
     existingById.delete(doc.id);
     desiredElements.push(el);
   });
-  existingById.forEach(el=>el.remove());
+  existingById.forEach(el=>{cleanupMessagePoll(el);el.remove()});
   desiredElements.forEach((el,index)=>{
     const current=box.children[index];
     if(current!==el)box.insertBefore(el,current||null);
@@ -1705,7 +1747,7 @@ function renderMessageDocs(docs){
 }
 function stopCurrentMessages(){if(stopMessages){stopMessages();stopMessages=null}}
 function listenToMessages(ref){
-  stopCurrentMessages();currentMessagesCollection=ref;searchModeActive=false;$("searchStatus").classList.add("hidden");
+  stopCurrentMessages();Array.from($("messages").querySelectorAll(".msg")).forEach(cleanupMessagePoll);currentMessagesCollection=ref;searchModeActive=false;$("searchStatus").classList.add("hidden");
   $("messages").innerHTML='<p class="muted">Carregando mensagens...</p>';
   let firstMessageSnapshot=true;
   stopMessages=ref.orderBy("createdAt","desc").limit(100).onSnapshot(s=>{
@@ -1768,6 +1810,7 @@ async function deleteSelectedMessage(){
     else if(target.roomKey==="mods"||target.roomKey==="smwcoopdx")ref=db.collection("groups").doc(target.roomKey).collection("messages").doc(target.id);
     else ref=db.collection("conversations").doc(target.roomKey).collection("messages").doc(target.id);
     await ref.delete();
+    if(target.data.pollId)await deletePollData(target.data.pollId);
     const pinId=target.roomKey+"_"+target.id;
     if(activePins.some(p=>p.id===pinId)&&canPinInRoom(target.roomKey)){
       try{await db.collection("pins").doc(pinId).delete()}
@@ -1969,6 +2012,220 @@ $("attachBtn").onclick=()=>$("fileInput").click();
 $("gifBtn").onclick=openStickerPicker;
 $("fileInput").addEventListener("change",()=>{const file=$("fileInput").files[0];if(!file){pendingAttachment=null;$("attachmentPreview").classList.add("hidden");return}const audioInfo=getAudioAttachmentInfo(file),maxSize=780000;if(file.size<1||file.size>maxSize){alert(audioInfo.isAudio?"O limite por anexo é 780 KB (780.000 bytes).":"O limite por anexo é 780 KB (780.000 bytes).");$("fileInput").value="";return}pendingAttachment=file;$("attachmentPreview").textContent=(audioInfo.isAudio?"Áudio selecionado: ":"Anexo selecionado: ")+file.name+" ("+Math.ceil(file.size/1024)+" KB)";$("attachmentPreview").classList.remove("hidden")});
 mentionSuggestionBox=document.createElement("div");mentionSuggestionBox.id="mentionSuggestions";mentionSuggestionBox.className="mention-suggestions hidden";$("sendForm").appendChild(mentionSuggestionBox);
+
+function pollTypeLabel(type){
+  return ({single:"Escolha única",multiple:"Múltipla escolha",yesno:"Sim / Não / Talvez",rating:"Avaliação por estrelas"})[type]||"Enquete";
+}
+function pollFixedOptions(type){
+  if(type==="yesno")return ["Sim","Não","Talvez"];
+  if(type==="rating")return ["⭐","⭐⭐","⭐⭐⭐","⭐⭐⭐⭐","⭐⭐⭐⭐⭐"];
+  return null;
+}
+function ensurePollUi(){
+  if(!$("createPollBtn")){
+    const button=document.createElement("button");
+    button.id="createPollBtn";button.type="button";button.className="secondary";button.textContent="Enquete";
+    button.title="Criar uma enquete";
+    button.addEventListener("click",openPollComposer);
+    $("sendForm").insertBefore(button,$("sendBtn"));
+  }
+  if($("pollComposerModal"))return;
+  const modal=document.createElement("div");
+  modal.id="pollComposerModal";modal.className="modal-backdrop hidden";
+  modal.innerHTML='<div class="modal-card poll-create-card" role="dialog" aria-modal="true" aria-labelledby="pollComposerTitle"><h2 id="pollComposerTitle">Criar enquete</h2><p class="muted" style="font-size:12px;margin-top:-5px">Escolha o formato e adicione as alternativas.</p><label class="poll-create-label" for="pollQuestionInput">Pergunta</label><textarea id="pollQuestionInput" maxlength="180" placeholder="O que você quer perguntar?"></textarea><label class="poll-create-label" for="pollTypeSelect">Tipo de enquete</label><select id="pollTypeSelect"><option value="single">Escolha única</option><option value="multiple">Múltipla escolha</option><option value="yesno">Sim / Não / Talvez</option><option value="rating">Avaliação por estrelas</option></select><div id="pollOptionsEditor"></div><div class="modal-actions"><button id="pollCancelBtn" class="secondary" type="button">Cancelar</button><button id="pollSendBtn" type="button">Publicar enquete</button></div></div>';
+  document.body.appendChild(modal);
+  $("pollTypeSelect").addEventListener("change",renderPollOptionEditor);
+  $("pollCancelBtn").addEventListener("click",closePollComposer);
+  $("pollSendBtn").addEventListener("click",publishPoll);
+  modal.addEventListener("click",ev=>{if(ev.target===modal)closePollComposer()});
+  renderPollOptionEditor();
+}
+function openPollComposer(){
+  if(pendingAttachment){alert("Envie ou remova o anexo antes de criar uma enquete.");return}
+  ensurePollUi();
+  $("pollQuestionInput").value="";
+  $("pollTypeSelect").value="single";
+  renderPollOptionEditor();
+  $("pollComposerModal").classList.remove("hidden");
+  setTimeout(()=>$("pollQuestionInput").focus(),30);
+}
+function closePollComposer(){
+  if($("pollComposerModal"))$("pollComposerModal").classList.add("hidden");
+}
+function renderPollOptionEditor(){
+  const type=$("pollTypeSelect").value,host=$("pollOptionsEditor");
+  host.textContent="";
+  const fixed=pollFixedOptions(type);
+  if(fixed){
+    const wrap=document.createElement("div");wrap.className="poll-fixed-options";
+    fixed.forEach(value=>{const item=document.createElement("span");item.className="poll-fixed-option";item.textContent=value;wrap.appendChild(item)});
+    host.appendChild(wrap);
+    const help=document.createElement("p");help.className="poll-editor-help";help.textContent=type==="rating"?"Os participantes escolhem uma nota de uma a cinco estrelas.":"As opções são fixas para este formato.";
+    host.appendChild(help);
+    return;
+  }
+  const label=document.createElement("label");label.className="poll-create-label";label.textContent="Alternativas";host.appendChild(label);
+  const list=document.createElement("div");list.id="pollOptionRows";list.className="poll-editor-options";host.appendChild(list);
+  ["Opção 1","Opção 2"].forEach(value=>addPollOptionRow(value));
+  const add=document.createElement("button");add.id="pollAddOptionBtn";add.type="button";add.className="secondary";add.textContent="+ Adicionar opção";add.style.marginTop="8px";
+  add.addEventListener("click",()=>{if(list.children.length>=8)return;addPollOptionRow("");if(list.children.length>=8)add.disabled=true});
+  host.appendChild(add);
+  const help=document.createElement("p");help.className="poll-editor-help";help.textContent="Use de 2 a 8 alternativas. Cada uma pode ter até 50 caracteres.";
+  host.appendChild(help);
+}
+function addPollOptionRow(value){
+  const list=$("pollOptionRows");if(!list||list.children.length>=8)return;
+  const row=document.createElement("div");row.className="poll-editor-row";
+  const input=document.createElement("input");input.type="text";input.maxLength=50;input.placeholder="Escreva uma alternativa";input.value=value;
+  const remove=document.createElement("button");remove.type="button";remove.className="secondary poll-remove-option";remove.textContent="×";remove.title="Remover alternativa";
+  remove.addEventListener("click",()=>{if(list.children.length<=2)return;row.remove();const add=$("pollAddOptionBtn");if(add)add.disabled=false});
+  row.append(input,remove);list.appendChild(row);
+}
+async function publishPoll(){
+  if(!auth.currentUser)return;
+  const question=$("pollQuestionInput").value.trim(),type=$("pollTypeSelect").value;
+  if(!question){alert("Escreva a pergunta da enquete.");$("pollQuestionInput").focus();return}
+  let options=pollFixedOptions(type);
+  if(!options){
+    options=Array.from($("pollOptionRows").querySelectorAll("input")).map(input=>input.value.trim());
+    if(options.length<2||options.length>8||options.some(value=>!value)){alert("Preencha pelo menos duas alternativas e não deixe nenhuma vazia.");return}
+    if(options.some(value=>value.length>50)){alert("Cada alternativa pode ter até 50 caracteres.");return}
+    if(new Set(options.map(value=>value.toLocaleLowerCase("pt-BR"))).size!==options.length){alert("As alternativas não podem ser repetidas.");return}
+  }
+  const button=$("pollSendBtn");button.disabled=true;button.textContent="Publicando...";
+  try{
+    const target=activeConversationId?db.collection("conversations").doc(activeConversationId).collection("messages"):(activeGroupRoomId?db.collection("groups").doc(activeGroupRoomId).collection("messages"):db.collection("messages"));
+    const messageRef=target.doc(),pollId=currentRoomKey+"_"+messageRef.id,pollRef=db.collection("polls").doc(pollId);
+    const payload={uid:auth.currentUser.uid,username:currentName,text:question,createdAt:firebase.firestore.FieldValue.serverTimestamp(),pollId};
+    const pollData={roomId:currentRoomKey,messageId:messageRef.id,uid:auth.currentUser.uid,username:currentName,type,question,options,closed:false,createdAt:firebase.firestore.FieldValue.serverTimestamp()};
+    const recipients=getMentionRecipients(question),batch=db.batch();
+    batch.set(messageRef,payload);batch.set(pollRef,pollData);
+    recipients.forEach(recipient=>{
+      const notificationRef=db.collection("notifications").doc(messageRef.id+"_"+recipient.uid);
+      batch.set(notificationRef,{toUid:recipient.uid,fromUid:auth.currentUser.uid,fromUsername:currentName,roomId:currentRoomKey,messageId:messageRef.id,preview:("Enquete: "+question).slice(0,160),read:false,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+    });
+    try{await batch.commit()}
+    catch(batchError){
+      if(!recipients.length)throw batchError;
+      const fallback=db.batch();fallback.set(messageRef,payload);fallback.set(pollRef,pollData);await fallback.commit();
+      alert("A enquete foi publicada, mas não foi possível registrar as notificações das menções. Confira as regras atualizadas do Firestore.");
+    }
+    closePollComposer();
+  }catch(error){
+    console.error("Não foi possível publicar a enquete:",error);
+    alert("Não foi possível publicar a enquete. Atualize as regras do Firestore e tente novamente.");
+  }finally{button.disabled=false;button.textContent="Publicar enquete"}
+}
+function cleanupMessagePoll(messageElement){
+  if(messageElement&&typeof messageElement.__coopPollCleanup==="function"){
+    messageElement.__coopPollCleanup();messageElement.__coopPollCleanup=null;
+  }
+}
+function attachPollCard(messageElement,pollId){
+  const card=document.createElement("section");card.className="poll-card";card.setAttribute("aria-label","Enquete");
+  messageElement.appendChild(card);
+  const pollRef=db.collection("polls").doc(pollId);
+  let pollData=null,votes=[],stopVotes=null,editingVote=false,selected=[];
+  const render=()=>{
+    card.textContent="";
+    if(!pollData){const loading=document.createElement("p");loading.className="muted";loading.textContent="Carregando enquete...";card.appendChild(loading);return}
+    const type=pollData.type,options=Array.isArray(pollData.options)?pollData.options:[],mine=votes.find(v=>v.uid===auth.currentUser.uid)||null;
+    const hasVoted=!!mine,showResults=pollData.closed||(hasVoted&&!editingVote);
+    if(!hasVoted&&!editingVote)selected=[];
+    const head=document.createElement("div");head.className="poll-head";
+    const kind=document.createElement("span");kind.className="poll-kind";kind.textContent="ENQUETE · "+pollTypeLabel(type);
+    head.appendChild(kind);
+    if(pollData.closed){const closed=document.createElement("span");closed.className="poll-closed";closed.textContent="Encerrada";head.appendChild(closed)}
+    card.appendChild(head);
+    const question=document.createElement("p");question.className="poll-question";question.textContent=pollData.question||"Enquete";card.appendChild(question);
+    const optionList=document.createElement("div");optionList.className="poll-option-list";card.appendChild(optionList);
+    const counts=options.map((_,index)=>votes.reduce((sum,v)=>sum+((Array.isArray(v.optionIndexes)&&v.optionIndexes.includes(index))?1:0),0));
+    if(showResults){
+      options.forEach((option,index)=>{
+        const row=document.createElement("div");row.className="poll-result";
+        const top=document.createElement("div");top.className="poll-result-top";
+        const label=document.createElement("span");label.className="poll-result-label";label.textContent=option+(mine&&mine.optionIndexes.includes(index)?" · Seu voto":"");
+        const count=document.createElement("span");count.className="poll-result-count";count.textContent=counts[index]+" · "+(votes.length?Math.round(counts[index]/votes.length*100):0)+"%";
+        top.append(label,count);
+        const track=document.createElement("div");track.className="poll-result-track";
+        const fill=document.createElement("div");fill.className="poll-result-fill";fill.style.width=(votes.length?counts[index]/votes.length*100:0)+"%";
+        track.appendChild(fill);row.append(top,track);optionList.appendChild(row);
+      });
+    }else{
+      const multi=type==="multiple";
+      options.forEach((option,index)=>{
+        const choice=document.createElement("button");choice.type="button";choice.className="poll-option"+(selected.includes(index)?" selected":"");choice.dataset.multiple=String(multi);
+        const mark=document.createElement("span");mark.className="poll-option-mark";mark.textContent=selected.includes(index)?"✓":"";
+        const label=document.createElement("span");label.textContent=option;
+        choice.append(mark,label);
+        choice.addEventListener("click",()=>{
+          if(pollData.closed)return;
+          if(multi)selected=selected.includes(index)?selected.filter(n=>n!==index):selected.concat(index);
+          else selected=[index];
+          render();
+        });
+        optionList.appendChild(choice);
+      });
+    }
+    const footer=document.createElement("div");footer.className="poll-footer";
+    const total=document.createElement("span");total.className="poll-total";total.textContent=votes.length+" voto"+(votes.length===1?"":"s");
+    footer.appendChild(total);
+    const actions=document.createElement("div");actions.className="poll-actions";
+    if(!pollData.closed){
+      if(showResults){
+        const change=document.createElement("button");change.type="button";change.className="secondary";change.textContent="Alterar voto";
+        change.addEventListener("click",()=>{editingVote=true;selected=mine?mine.optionIndexes.slice():[];render()});actions.appendChild(change);
+      }else{
+        const vote=document.createElement("button");vote.type="button";vote.disabled=!selected.length;vote.textContent=hasVoted?"Salvar voto":"Votar";
+        vote.addEventListener("click",async()=>{
+          if(!selected.length||!auth.currentUser)return;
+          vote.disabled=true;vote.textContent="Enviando...";
+          try{
+            const voteRef=pollRef.collection("votes").doc(auth.currentUser.uid);
+            const voteData={uid:auth.currentUser.uid,optionIndexes:selected.slice().sort((a,b)=>a-b),votedAt:firebase.firestore.FieldValue.serverTimestamp()};
+            await voteRef.set(voteData);
+            votes=votes.filter(v=>v.uid!==auth.currentUser.uid).concat([{...voteData,votedAt:null}]);
+            editingVote=false;render();
+          }catch(error){console.error("Falha ao registrar voto:",error);alert("Não foi possível registrar seu voto. Confira as regras do Firestore.")}
+          finally{vote.disabled=false}
+        });actions.appendChild(vote);
+      }
+      if(pollData.uid===auth.currentUser.uid){
+        const close=document.createElement("button");close.type="button";close.className="secondary";close.textContent="Encerrar";
+        close.addEventListener("click",async()=>{
+          if(!confirm("Encerrar esta enquete? Depois disso ninguém poderá votar ou alterar o voto."))return;
+          close.disabled=true;
+          try{await pollRef.update({closed:true})}
+          catch(error){console.error(error);alert("Não foi possível encerrar a enquete. Confira as regras do Firestore.")}
+          finally{close.disabled=false}
+        });actions.appendChild(close);
+      }
+    }
+    if(actions.children.length)footer.appendChild(actions);
+    card.appendChild(footer);
+  };
+  const stopPoll=pollRef.onSnapshot(snapshot=>{
+    if(!snapshot.exists){pollData=null;if(stopVotes){stopVotes();stopVotes=null}card.textContent="";const missing=document.createElement("p");missing.className="muted";missing.textContent="Esta enquete não está mais disponível.";card.appendChild(missing);return}
+    pollData=snapshot.data();
+    if(!stopVotes)stopVotes=pollRef.collection("votes").onSnapshot(voteSnapshot=>{votes=voteSnapshot.docs.map(doc=>doc.data());render()},error=>{console.warn("Não foi possível carregar os votos.",error);render()});
+    render();
+  },error=>{console.warn("Não foi possível carregar a enquete.",error);card.textContent="Não foi possível carregar esta enquete."});
+  messageElement.__coopPollCleanup=()=>{stopPoll();if(stopVotes)stopVotes()};
+}
+async function deletePollData(pollId){
+  if(!pollId)return;
+  try{
+    const pollRef=db.collection("polls").doc(pollId),pollSnap=await pollRef.get();
+    if(!pollSnap.exists)return;
+    const votesSnap=await pollRef.collection("votes").get();
+    for(let start=0;start<votesSnap.docs.length;start+=450){
+      const batch=db.batch();votesSnap.docs.slice(start,start+450).forEach(doc=>batch.delete(doc.ref));await batch.commit();
+    }
+    await pollRef.delete();
+  }catch(error){console.warn("A mensagem foi removida, mas a limpeza da enquete falhou.",error)}
+}
+
+ensurePollUi();
 $("message").addEventListener("input",()=>{publishTyping();renderMentionSuggestions()});
 $("message").addEventListener("keydown",handleMentionKeydown);
 $("message").addEventListener("blur",()=>{stopTypingIndicator();setTimeout(()=>{if(document.activeElement!==mentionSuggestionBox)hideMentionSuggestions()},0)});
