@@ -34,11 +34,13 @@ jobs:
           const html = fs.readFileSync('index.html', 'utf8');
           const rules = fs.readFileSync('firestore.rules', 'utf8');
           const communityDeletionChecks = [
-            'function deleteCommunityGroup(groupId,button,progress)',
+            'async function deleteCommunityGroup(groupId,button,progress,typedName)',
             'function deleteCommunityQueryDocuments(query,batchSize=200)',
             'function deleteCommunityPollsForRoom(roomId)',
             'communityButton("Excluir grupo"',
-            'typed.trim()!==expectedName',
+            'confirmPanel.className="community-delete-confirm hidden"',
+            'deleteCommunityGroup(groupId,confirmRemove,progress,confirmInput.value)',
+            'String(typedName||"").trim()!==expectedName',
             'collection("groupInvites").where("groupId","==",groupId)'
           ];
           const missingDeletion = communityDeletionChecks.filter(value => !html.includes(value));
