@@ -746,6 +746,24 @@ body.light .composer-actions-trigger::after{background:rgba(0,0,0,.045)}
  #privateNav .private-row{flex-basis:150px;width:150px;max-width:150px}
  .calls-coming-soon{font-size:7px}
 }
+/* O seletor de comunidades e os canais agora integram um único menu lateral */
+.sidebar{width:292px;min-width:260px;max-width:34vw;display:flex;flex-direction:column;overflow:hidden;padding:0}
+.server-rail{width:100%;height:58px;min-height:58px;flex:none;flex-direction:row;justify-content:flex-start;gap:8px;padding:8px 10px;background:var(--profile-theme-0c120e,#0c120e);border-right:0;border-bottom:1px solid var(--profile-theme-28372c,#28372c);overflow-x:auto;overflow-y:hidden}
+.server-rail-btn{width:42px;height:42px;min-height:42px;border-radius:14px}
+.server-rail-btn.active:before{left:7px;right:7px;top:auto;bottom:-7px;width:auto;height:3px;border-radius:4px 4px 0 0}
+.server-rail-divider{width:2px;height:28px}
+.server-rail-list,.server-rail-bottom{flex-direction:row;width:auto;gap:7px;margin:0}
+.server-rail-bottom{margin-left:auto}
+#homeSidebar,#communitySidebar{flex:1 1 auto;min-height:0;overflow:auto}
+#privateSidebar{flex:0 1 40%;min-height:118px;max-height:42%}
+@media(max-width:640px){
+ .sidebar{width:100%;min-width:0;max-width:none;max-height:260px;overflow:hidden;padding:0;border-right:0;border-bottom:1px solid var(--profile-theme-2c4934,#2c4934)}
+ .server-rail{width:100%;height:52px;min-height:52px;flex-direction:row;justify-content:flex-start;gap:8px;padding:5px 9px;border-right:0;border-bottom:1px solid var(--profile-theme-28372c,#28372c);overflow-x:auto;overflow-y:hidden}
+ .server-rail-btn{width:40px;height:40px;min-height:40px}
+ #homeSidebar{flex:0 0 auto;max-height:104px;padding:6px 10px;overflow:auto}
+ #communitySidebar{flex:1 1 auto;max-height:120px;min-height:90px;overflow:auto}
+ #privateSidebar{flex:0 0 82px;min-height:76px;max-height:82px;padding:5px 8px;border-top:1px solid var(--profile-theme-2c4934,#2c4934)}
+}
 </style>
 </head>
 <body>
@@ -753,6 +771,7 @@ body.light .composer-actions-trigger::after{background:rgba(0,0,0,.045)}
   <section id="welcome" class="center"><div class="panel welcome"><div class="brand">Coop<span>Resenha</span></div><p class="muted">Um lugar simples para conversar com a galera do SM64CoopDX.</p><div class="actions"><button id="goLogin">Entrar</button><button class="secondary" id="goRegister">Criar conta</button></div><p class="hint">Use um nome de usuário. Não coloque dados pessoais na conversa.</p></div></section>
   <section id="authView" class="center hidden"><div class="panel welcome"><div class="brand">Coop<span>Resenha</span></div><h2 id="authTitle">Entrar</h2><form id="authForm"><div class="field"><label for="username">Nome de usuário</label><input id="username" autocomplete="username" minlength="3" maxlength="20" required placeholder="Ex.: jogador_64"></div><div class="field"><label for="password">Senha</label><input id="password" type="password" autocomplete="current-password" minlength="6" required placeholder="Mínimo de 6 caracteres"></div><button id="authSubmit" type="submit" style="width:100%">Entrar</button></form><p id="authError" class="error"></p><button id="back" class="secondary">Voltar</button><p class="hint">O nome pode ter letras, números e _. Não use sua senha em outros sites.</p></div></section>
   <section id="chatView" class="center hidden"><div class="panel chat"><div class="chat-layout">
+<aside class="sidebar">
 <nav class="server-rail" aria-label="Servidores e comunidades">
   <button id="homeRailBtn" class="server-rail-btn is-home active" type="button" title="CoopResenha" aria-label="CoopResenha"><span>CR</span></button>
   <div class="server-rail-divider"></div>
@@ -762,7 +781,6 @@ body.light .composer-actions-trigger::after{background:rgba(0,0,0,.045)}
     <button id="exploreCommunitiesBtn" class="server-rail-btn server-rail-explore" type="button" title="Explorar comunidades" aria-label="Explorar comunidades">⌕</button>
   </div>
 </nav>
-<aside class="sidebar">
   <div id="homeSidebar">
     <div class="side-section primary-server-section">
       <div class="side-title">CoopResenha</div>
