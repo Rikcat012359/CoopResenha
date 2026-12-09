@@ -441,6 +441,28 @@ button:focus-visible,.tools-trigger:focus-visible,a:focus-visible,input:focus-vi
   }
 }
 
+
+/* Links clicáveis e prévias incorporadas nas mensagens */
+.message-body{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45}
+.message-body .message-link{color:var(--profile-theme-9de3b6,#9d9ee3);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px;overflow-wrap:anywhere}
+.message-body .message-link:hover{filter:brightness(1.18)}
+.link-preview{display:flex;flex-direction:column;gap:7px;width:min(100%,480px);margin-top:10px;padding:9px;border:1px solid var(--profile-theme-3b5a43,#3b3f59);border-radius:13px;background:var(--profile-theme-12231a,#141223);overflow:hidden}
+.link-preview-label{font-size:10px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--profile-theme-a4b7a5,#a4aabc)}
+.link-preview iframe,.link-preview video{display:block;width:100%;border:0;border-radius:9px;background:#000}
+.link-preview--youtube,.link-preview--vimeo{aspect-ratio:16/9;min-height:200px;padding:7px}
+.link-preview--youtube iframe,.link-preview--vimeo iframe{height:100%;min-height:200px}
+.link-preview--tiktok{width:min(100%,292.5px);aspect-ratio:9/16;padding:7px}
+.link-preview--tiktok iframe{height:100%}
+.link-preview--direct-video{aspect-ratio:16/9;max-height:300px;padding:7px}
+.link-preview--direct-video video{height:100%;max-height:284px;object-fit:contain}
+.link-preview--generic{gap:5px;padding:12px}
+.link-preview-generic-domain{font-size:13px;font-weight:800;color:var(--profile-theme-eef5ef,#eef0f5);overflow-wrap:anywhere}
+.link-preview-generic-path{font-size:11px;color:var(--profile-theme-a4b7a5,#a4aabc);overflow-wrap:anywhere}
+.link-preview-open{align-self:flex-start;display:inline-flex;margin-top:5px;padding:6px 10px;border-radius:8px;background:var(--profile-theme-203a29,#20213a);color:var(--profile-theme-9de3b6,#9d9ee3);font-size:11px;font-weight:800;text-decoration:none}
+.link-preview-open:hover{filter:brightness(1.2)}
+@media(max-width:640px){
+  .link-preview--youtube,.link-preview--vimeo{width:100%;min-height:200px}
+}
 </style>
 </head>
 <body>
@@ -1528,6 +1550,81 @@ function refreshMessageAppearance(el,d){
     }
   }
 }
+function trimMessageUrlToken(token){
+  let value=token;
+  while(value&&/[.,!?;:]$/.test(value))value=value.slice(0,-1);
+  const pairs=[["(",")"],["[","]"],["{","}"]];
+  pairs.forEach(([opening,closing])=>{
+    while(value.endsWith(closing)){
+      const openCount=value.split(opening).length-1,closeCount=value.split(closing).length-1;
+      if(closeCount<=openCount)break;
+      value=value.slice(0,-1);
+    }
+  });
+  return {url:value,suffix:token.slice(value.length)};
+}
+function messageHostMatches(host,domain){return host===domain||host.endsWith("."+domain)}
+function getMessageEmbedInfo(url){
+  const host=url.hostname.toLowerCase().replace(/^www\./,"");
+  if(host==="youtu.be"||messageHostMatches(host,"youtube.com")||messageHostMatches(host,"youtube-nocookie.com")){
+    const pathMatch=url.pathname.match(/^\/(?:shorts|embed|live)\/([A-Za-z0-9_-]{11})(?:\/|$)/);
+    const videoId=host==="youtu.be"?(url.pathname.split("/").filter(Boolean)[0]||""):(url.searchParams.get("v")||(pathMatch&&pathMatch[1])||"");
+    if(/^[A-Za-z0-9_-]{11}$/.test(videoId))return {kind:"youtube",provider:"YouTube",src:"https://www.youtube-nocookie.com/embed/"+videoId};
+  }
+  if(messageHostMatches(host,"tiktok.com")){
+    const match=url.pathname.match(/\/video\/(\d+)/);
+    if(match)return {kind:"tiktok",provider:"TikTok",src:"https://www.tiktok.com/player/v1/"+match[1]};
+  }
+  if(messageHostMatches(host,"vimeo.com")){
+    const match=url.pathname.match(/\/(?:video\/)?(\d+)(?:\/|$)/);
+    if(match)return {kind:"vimeo",provider:"Vimeo",src:"https://player.vimeo.com/video/"+match[1]};
+  }
+  if(/\.(?:mp4|webm|ogv|m4v)$/i.test(url.pathname))return {kind:"direct-video",provider:"Vídeo",src:url.href};
+  return {kind:"generic",provider:url.hostname};
+}
+function createMessageLinkPreview(url){
+  const info=getMessageEmbedInfo(url),card=document.createElement("div");
+  card.className="link-preview link-preview--"+info.kind;
+  const label=document.createElement("div");label.className="link-preview-label";label.textContent=info.provider+" · "+(info.kind==="generic"?"Link":"Prévia");card.appendChild(label);
+  if(info.kind==="generic"){
+    const domain=document.createElement("div");domain.className="link-preview-generic-domain";domain.textContent=url.hostname;
+    const path=document.createElement("div");path.className="link-preview-generic-path";path.textContent=(url.pathname+url.search).slice(0,140)||"/";
+    const open=document.createElement("a");open.className="link-preview-open";open.href=url.href;open.target="_blank";open.rel="noopener noreferrer";open.textContent="Abrir link ↗";
+    card.append(domain,path,open);
+    return card;
+  }
+  if(info.kind==="direct-video"){
+    const video=document.createElement("video");video.controls=true;video.preload="metadata";video.playsInline=true;video.src=info.src;video.setAttribute("aria-label","Prévia de vídeo");card.appendChild(video);
+    return card;
+  }
+  const frame=document.createElement("iframe");
+  frame.src=info.src;frame.title="Prévia de "+info.provider;frame.loading="lazy";frame.referrerPolicy="strict-origin-when-cross-origin";
+  frame.allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+  frame.setAttribute("allowfullscreen","");
+  card.appendChild(frame);
+  return card;
+}
+function renderMessageBody(messageElement,text){
+  const body=document.createElement("div");body.className="message-body";
+  const previews=[],pattern=/https?:\/\/[^\s<>"']+/gi;
+  let lastIndex=0,match;
+  while((match=pattern.exec(text))!==null){
+    const cleaned=trimMessageUrlToken(match[0]);
+    if(!cleaned.url)continue;
+    let url;
+    try{url=new URL(cleaned.url)}catch(e){continue}
+    if((url.protocol!=="http:"&&url.protocol!=="https:")||url.username||url.password)continue;
+    body.appendChild(document.createTextNode(text.slice(lastIndex,match.index)));
+    const link=document.createElement("a");link.className="message-link";link.href=url.href;link.target="_blank";link.rel="noopener noreferrer";link.textContent=cleaned.url;
+    link.title="Abrir "+url.hostname;body.appendChild(link);
+    if(cleaned.suffix)body.appendChild(document.createTextNode(cleaned.suffix));
+    if(previews.length<2)previews.push(createMessageLinkPreview(url));
+    lastIndex=match.index+match[0].length;
+  }
+  body.appendChild(document.createTextNode(text.slice(lastIndex)));
+  messageElement.appendChild(body);
+  previews.forEach(preview=>messageElement.appendChild(preview));
+}
 function renderMessageDocs(docs){
   lastRenderedMessageDocs=docs.slice();
   const box=$("messages"),wasNearBottom=box.scrollHeight-box.scrollTop-box.clientHeight<90;
@@ -1571,7 +1668,7 @@ function renderMessageDocs(docs){
     const dot=document.createElement("span");dot.className="status-dot";
     meta.append(who,dot);person.appendChild(meta);
     person.addEventListener("click",()=>openUserProfile(d.uid));el.appendChild(person);
-    if(d.text){const body=document.createElement("div");body.textContent=d.text;el.appendChild(body)}
+    if(d.text)renderMessageBody(el,String(d.text));
     if(d.attachment&&typeof d.attachment.data==="string"){
       const att=document.createElement("div");att.className="attachment-preview";const audioInfo=getAudioAttachmentInfo(d.attachment),mime=d.attachment.type||"application/octet-stream",url="data:"+(audioInfo.isAudio?audioInfo.mime:mime)+";base64,"+d.attachment.data,fileName=d.attachment.name||"arquivo";
       if(["image/png","image/jpeg","image/gif","image/webp"].includes(mime)){const img=document.createElement("img");img.src=url;img.alt=fileName;att.appendChild(img)}
