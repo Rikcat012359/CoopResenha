@@ -909,7 +909,7 @@ body.light .nav-item.active,body.light .nav-item:hover{
 
 <style id="coopresenha-voice-call-styles">
 .voice-call-overlay{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(3,8,5,.78);backdrop-filter:blur(7px)}
-.voice-call-card{width:min(640px,100%);max-height:min(88vh,760px);overflow:auto;border:1px solid rgba(160,190,170,.2);border-radius:16px;padding:20px;background:#17221b;color:#edf5ee;box-shadow:0 22px 70px rgba(0,0,0,.42)}
+.voice-call-card{width:min(920px,100%);max-height:min(90vh,900px);overflow:auto;border:1px solid rgba(160,190,170,.2);border-radius:16px;padding:20px;background:#17221b;color:#edf5ee;box-shadow:0 22px 70px rgba(0,0,0,.42)}
 .voice-call-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
 .voice-call-title{margin:0;font-size:20px;font-weight:850;overflow-wrap:anywhere}
 .voice-call-description{margin:5px 0 0;color:#aebdb1;font-size:12px;line-height:1.45}
@@ -3968,8 +3968,8 @@ function voiceCallRefreshStatus(){
   const peers=Array.from(session.peers.values());
   const connected=peers.filter(peer=>peer.pc&&peer.pc.connectionState==="connected").length;
   if(!peers.length)voiceCallSetStatus("Você entrou na chamada. Aguardando outras pessoas...");
-  else if(connected===peers.length)voiceCallSetStatus("Conectado · áudio funcionando");
-  else if(connected>0)voiceCallSetStatus("Áudio conectado com "+connected+" de "+peers.length+" participantes");
+  else if(connected===peers.length)voiceCallSetStatus("Conectado · mídia funcionando");
+  else if(connected>0)voiceCallSetStatus("Mídia conectada com "+connected+" de "+peers.length+" participantes");
   else voiceCallSetStatus("Conectando áudio · mantenha esta janela aberta");
 }
 function voiceCallBuildUi(session){
@@ -4052,7 +4052,7 @@ async function voiceCallEnsurePeer(remote){
     });
   };
   pc.onconnectionstatechange=()=>{voiceCallRefreshStatus();voiceCallRenderRoster()};
-  pc.oniceconnectionstatechange=()=>{if(pc.iceConnectionState==="failed")voiceCallSetStatus("Não foi possível encontrar uma rota de áudio. Sua rede pode exigir um servidor TURN.")};
+  pc.oniceconnectionstatechange=()=>{if(pc.iceConnectionState==="failed")voiceCallSetStatus("Não foi possível encontrar uma rota de mídia. Sua rede pode exigir um servidor TURN.")};
   if(voiceCallShouldInitiate(session,remote)){
     const offer=await pc.createOffer();
     await pc.setLocalDescription(offer);
