@@ -1246,7 +1246,7 @@ function triggerGiphyAnalytics(url){
 }
 function isExternalGifAttachment(attachment){
   if(!attachment||typeof attachment!=="object"||attachment.type!=="image/gif")return false;
-  if((attachment.provider==="giphy"||attachment.provider==="klipy")&&typeof attachment.providerId==="string")return true;
+  if(attachment.provider==="giphy"&&typeof attachment.providerId==="string")return true;
   return attachment.provider==="openverse"&&typeof attachment.providerId==="string"&&typeof attachment.externalUrl==="string";
 }
 function serializeGifAttachment(attachment){
@@ -1254,7 +1254,7 @@ function serializeGifAttachment(attachment){
   if(!attachment.provider){
     return {name:String(attachment.name||"figurinha").slice(0,120),type:attachment.type||"image/png",size:Number(attachment.size)||0,data:String(attachment.data||"")};
   }
-  if(attachment.provider==="giphy"||attachment.provider==="klipy"){
+  if(attachment.provider==="giphy"){
     return {name:String(attachment.name||("GIF do "+attachment.provider.toUpperCase())).slice(0,120),type:"image/gif",size:0,provider:attachment.provider,providerId:String(attachment.providerId||"").slice(0,180)};
   }
   if(attachment.provider==="openverse"){
@@ -1270,43 +1270,6 @@ function serializeGifAttachment(attachment){
     };
   }
   return null;
-}
-function collectKlipyItems(payload,allowedSlugs){
-  const found=new Map(),seen=new Set();
-  function walk(value){
-    if(!value||typeof value!=="object"||seen.has(value))return;
-    seen.add(value);
-    if(Array.isArray(value)){value.forEach(walk);return}
-    if(typeof value.slug==="string"&&allowedSlugs.has(value.slug))found.set(value.slug,value);
-    Object.keys(value).forEach(key=>walk(value[key]));
-  }
-  walk(payload);
-  return found;
-}
-function findKlipyGifUrl(item){
-  const candidates=[];
-  const seen=new Set();
-  function walk(value,path){
-    if(!value||typeof value!=="object"||seen.has(value))return;
-    seen.add(value);
-    if(Array.isArray(value)){value.forEach((entry,index)=>walk(entry,path+"."+index));return}
-    Object.keys(value).forEach(key=>{
-      const nextPath=path+"."+key,child=value[key];
-      if(typeof child==="string"&&child.startsWith("https://")){
-        const lowerPath=nextPath.toLowerCase(),lowerUrl=child.toLowerCase();
-        let score=0;
-        if(lowerPath.includes("gif"))score+=8;
-        if(lowerPath.includes("url"))score+=2;
-        if(lowerPath.includes("hd"))score+=1;
-        if(lowerPath.includes("thumb"))score-=5;
-        if(lowerUrl.includes(".gif"))score+=5;
-        candidates.push({url:child,score});
-      }else if(child&&typeof child==="object")walk(child,nextPath);
-    });
-  }
-  walk(item,"");
-  candidates.sort((a,b)=>b.score-a.score);
-  return candidates.length?candidates[0].url:"";
 }
 async function hydrateExternalGifAttachments(entries){
   if(!entries||!entries.length)return;
@@ -1338,30 +1301,7 @@ async function hydrateExternalGifAttachments(entries){
   }else{
     giphyEntries.forEach(entry=>{entry.image.alt="GIF do GIPHY; configure a chave da API para carregar"});
   }
-  const klipyEntries=entries.filter(entry=>entry.attachment.provider==="klipy");
-  if(klipyEntries.length&&settings.klipyAppKey){
-    const slugs=Array.from(new Set(klipyEntries.map(entry=>entry.attachment.providerId).filter(Boolean)));
-    for(let start=0;start<slugs.length;start+=30){
-      const chunk=slugs.slice(start,start+30),allowed=new Set(chunk);
-      try{
-        const url=new URL("https://api.klipy.com/api/v1/"+encodeURIComponent(settings.klipyAppKey)+"/gifs/items");
-        url.searchParams.set("slugs",chunk.join(","));
-        const response=await fetch(url.toString(),{cache:"no-store"});
-        if(!response.ok)throw new Error("KLIPY respondeu "+response.status);
-        const json=await response.json(),bySlug=collectKlipyItems(json,allowed);
-        klipyEntries.filter(entry=>allowed.has(entry.attachment.providerId)).forEach(entry=>{
-          const item=bySlug.get(entry.attachment.providerId),mediaUrl=item&&findKlipyGifUrl(item);
-          if(mediaUrl)entry.image.src=mediaUrl;
-          else entry.image.alt="GIF do KLIPY indisponível";
-        });
-      }catch(error){
-        console.warn("Não foi possível carregar GIFs do KLIPY.",error);
-        klipyEntries.filter(entry=>allowed.has(entry.attachment.providerId)).forEach(entry=>{entry.image.alt="GIF do KLIPY indisponível"});
-      }
-    }
-  }else{
-    klipyEntries.forEach(entry=>{entry.image.alt="GIF do KLIPY; configure a chave da API para carregar"});
-  }
+
 }
 async function registerExternalGifShare(attachment){
   if(!attachment||!attachment.provider)return;
@@ -1370,28 +1310,7 @@ async function registerExternalGifShare(attachment){
     triggerGiphyAnalytics(tracking);
     return;
   }
-  if(attachment.provider==="klipy"){
-    const settings=await getGifProviderSettings();
-    if(!settings.klipyAppKey||!attachment.providerId)return;
-    const url="https://api.klipy.com/api/v1/"+encodeURIComponent(settings.klipyAppKey)+"/gifs/share/"+encodeURIComponent(attachment.providerId);
-    fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({customer_id:getGifCustomerId(),q:String(attachment.searchQuery||"")})}).catch(error=>console.warn("Não foi possível registrar o compartilhamento no KLIPY.",error));
-  }
-}
-function getKlipySearchItems(payload){
-  let result=[];
-  function walk(value){
-    if(result.length||!value||typeof value!=="object")return;
-    if(Array.isArray(value)){
-      if(value.some(item=>item&&typeof item==="object"&&typeof item.slug==="string")){result=value.filter(item=>item&&typeof item==="object"&&typeof item.slug==="string");return}
-      value.forEach(walk);return;
-    }
-    Object.keys(value).forEach(key=>walk(value[key]));
-  }
-  walk(payload);
-  return result;
-}
-function getKlipySearchPreview(item){
-  return findKlipyGifUrl(item)||String(item&&((item.preview&&item.preview.url)||(item.thumbnail&&item.thumbnail.url))||"");
+
 }
 function createExternalGifChoice(provider,item,previewUrl,searchQuery){
   const card=document.createElement("div");card.className="sticker-card";
@@ -1417,9 +1336,6 @@ function createExternalGifChoice(provider,item,previewUrl,searchQuery){
         if(!item.id)throw new Error("Este resultado não possui um identificador válido.");
         attachment={name:"GIF do GIPHY",type:"image/gif",size:0,provider:"giphy",providerId:String(item.id),previewUrl,analytics:item.analytics||null};
         if(item.analytics&&item.analytics.onclick)triggerGiphyAnalytics(item.analytics.onclick.url);
-      }else{
-        if(!item.slug)throw new Error("Este resultado não possui um identificador válido.");
-        attachment={name:"GIF do KLIPY",type:"image/gif",size:0,provider:"klipy",providerId:String(item.slug),previewUrl,searchQuery};
       }
       if(messageEditState&&messageEditState.pickingSticker){
         messageEditState.attachment=attachment;messageEditState.attachmentChanged=true;
@@ -1427,7 +1343,7 @@ function createExternalGifChoice(provider,item,previewUrl,searchQuery){
       }
       pendingAttachment=attachment;
       const preview=$("attachmentPreview");
-      preview.textContent="GIF de "+({giphy:"GIPHY",klipy:"KLIPY",openverse:"Openverse"}[provider]||provider)+" selecionado.";
+      preview.textContent="GIF de "+({giphy:"GIPHY",openverse:"Openverse"}[provider]||provider)+" selecionado.";
       preview.classList.remove("hidden");
       closeFeatureModal();
     }catch(error){console.error(error);alert(error.message||"Não foi possível selecionar este GIF.")}
@@ -1438,35 +1354,31 @@ function createExternalGifChoice(provider,item,previewUrl,searchQuery){
 function buildGifProviderConfigPanel(settings){
   if(!isModerator(auth.currentUser))return null;
   const details=document.createElement("details");details.className="gif-provider-config";
-  const summary=document.createElement("summary");summary.textContent="Configurar chaves das APIs (moderadores)";
+  const summary=document.createElement("summary");summary.textContent="Configurar chave da API (moderadores)";
   const form=document.createElement("form");form.className="gif-provider-config-form";
   const giphyLabel=document.createElement("label");giphyLabel.textContent="Chave de API do GIPHY";
   const giphyInput=document.createElement("input");giphyInput.type="password";giphyInput.autocomplete="off";giphyInput.maxLength=250;giphyInput.placeholder=settings.giphyKey?"Chave já cadastrada — digite outra para substituir":"Cole a chave pública de desenvolvedor do GIPHY";
-  const klipyLabel=document.createElement("label");klipyLabel.textContent="App key do KLIPY";
-  const klipyInput=document.createElement("input");klipyInput.type="password";klipyInput.autocomplete="off";klipyInput.maxLength=250;klipyInput.placeholder=settings.klipyAppKey?"Chave já cadastrada — digite outra para substituir":"Cole o app key do KLIPY";
   const links=document.createElement("p");links.className="gif-provider-help";
   const giphyLink=document.createElement("a");giphyLink.href="https://developers.giphy.com/dashboard/";giphyLink.target="_blank";giphyLink.rel="noopener noreferrer";giphyLink.textContent="Criar chave GIPHY";
-  const klipyLink=document.createElement("a");klipyLink.href="https://partner.klipy.com/";klipyLink.target="_blank";klipyLink.rel="noopener noreferrer";klipyLink.textContent="Criar app key KLIPY";
-  links.append(giphyLink,document.createTextNode(" · "),klipyLink);
-  const save=document.createElement("button");save.type="submit";save.textContent="Salvar integrações";
+  links.append(giphyLink);
+  const save=document.createElement("button");save.type="submit";save.textContent="Salvar chave";
   const status=document.createElement("span");status.className="gif-provider-status";
-  form.append(giphyLabel,giphyInput,klipyLabel,klipyInput,links,save,status);
+  form.append(giphyLabel,giphyInput,links,save,status);
   form.addEventListener("submit",async event=>{
     event.preventDefault();save.disabled=true;status.textContent="Salvando...";
     try{
-      const update={updatedBy:auth.currentUser.uid,updatedAt:firebase.firestore.FieldValue.serverTimestamp()};
+      const update={updatedBy:auth.currentUser.uid,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),klipyAppKey:firebase.firestore.FieldValue.delete()};
       if(giphyInput.value.trim())update.giphyKey=giphyInput.value.trim();
-      if(klipyInput.value.trim())update.klipyAppKey=klipyInput.value.trim();
       await db.collection("appSettings").doc("gifProviders").set(update,{merge:true});
-      gifProviderSettingsCache={...settings,...update};
-      status.textContent="Integrações salvas. As abas já podem pesquisar.";
+      gifProviderSettingsCache={...settings,giphyKey:giphyInput.value.trim()||settings.giphyKey||"",klipyAppKey:""};
+      status.textContent="Chave do GIPHY salva.";
     }catch(error){
-      console.error("Não foi possível salvar as chaves de GIF.",error);
+      console.error("Não foi possível salvar a chave do GIPHY.",error);
       status.textContent="Falha ao salvar. Confira se as regras atualizadas do Firestore foram publicadas.";
     }finally{save.disabled=false}
   });
   details.append(summary,form);
-  if(!settings.giphyKey||!settings.klipyAppKey)details.open=true;
+  if(!settings.giphyKey)details.open=true;
   return details;
 }
 async function searchGifProvider(provider,query,page,settings){
@@ -1480,16 +1392,6 @@ async function searchGifProvider(provider,query,page,settings){
     if(!response.ok)throw new Error(response.status===429?"Limite de pesquisa do GIPHY atingido.":"GIPHY respondeu "+response.status+".");
     const json=await response.json(),items=Array.isArray(json.data)?json.data:[];
     return {items,hasMore:Number(json.pagination&&json.pagination.total_count||0)>(page*12)};
-  }
-  if(provider==="klipy"){
-    if(!settings.klipyAppKey)throw new Error("Um moderador precisa cadastrar o app key do KLIPY.");
-    const url=new URL("https://api.klipy.com/api/v1/"+encodeURIComponent(settings.klipyAppKey)+"/gifs/search");
-    url.searchParams.set("q",query);url.searchParams.set("page",String(page));url.searchParams.set("per_page","12");
-    url.searchParams.set("locale","br");url.searchParams.set("content_filter","high");url.searchParams.set("format_filter","gif");url.searchParams.set("customer_id",getGifCustomerId());
-    const response=await fetch(url.toString(),{cache:"no-store"});
-    if(!response.ok)throw new Error(response.status===429?"Limite de pesquisa do KLIPY atingido.":"KLIPY respondeu "+response.status+".");
-    const json=await response.json(),items=getKlipySearchItems(json);
-    return {items,hasMore:items.length>=12};
   }
   const url=new URL("https://api.openverse.org/v1/images/");
   url.searchParams.set("q",query);url.searchParams.set("page",String(page));url.searchParams.set("page_size","12");
@@ -1508,19 +1410,19 @@ async function searchGifProvider(provider,query,page,settings){
 async function renderGifProviderSearch(provider,host){
   host.innerHTML="";
   const settings=await getGifProviderSettings();
-  const headings={giphy:"GIPHY",klipy:"KLIPY",openverse:"Openverse"};
+  const headings={giphy:"GIPHY",openverse:"Openverse"};
   const heading=document.createElement("div");heading.className="gif-provider-attribution";
-  heading.textContent=provider==="giphy"?"Powered by GIPHY":provider==="klipy"?"Powered by KLIPY":"Openverse · GIFs com licenças abertas";
+  heading.textContent=provider==="giphy"?"Powered by GIPHY":"Openverse · GIFs com licenças abertas";
   host.appendChild(heading);
   const configPanel=buildGifProviderConfigPanel(settings);if(configPanel)host.appendChild(configPanel);
-  const requiredKey=provider==="giphy"?settings.giphyKey:provider==="klipy"?settings.klipyAppKey:true;
+  const requiredKey=provider==="giphy"?settings.giphyKey:true;
   if(!requiredKey){
     const notice=document.createElement("p");notice.className="gif-provider-status";
     notice.textContent="Esta aba precisa que um moderador configure a chave da API. Os links para criar as chaves estão no painel acima.";
     host.appendChild(notice);return;
   }
   const form=document.createElement("form");form.className="gif-provider-search";
-  const input=document.createElement("input");input.type="search";input.maxLength=80;input.placeholder=provider==="klipy"?"Search KLIPY":provider==="giphy"?"Pesquisar no GIPHY":"Pesquisar no Openverse";
+  const input=document.createElement("input");input.type="search";input.maxLength=80;input.placeholder=provider==="giphy"?"Pesquisar no GIPHY":"Pesquisar no Openverse";
   const search=document.createElement("button");search.type="submit";search.textContent="Buscar";
   form.append(input,search);
   const status=document.createElement("p");status.className="gif-provider-status";status.setAttribute("aria-live","polite");status.textContent="Digite o que deseja pesquisar.";
@@ -1551,7 +1453,6 @@ async function renderGifProviderSearch(provider,host){
         result.items.forEach((item,index)=>{
           let preview="";
           if(provider==="giphy")preview=item.images&&(item.images.fixed_height_small&&item.images.fixed_height_small.url||item.images.fixed_height&&item.images.fixed_height.url)||"";
-          else if(provider==="klipy")preview=getKlipySearchPreview(item);
           else preview=String(item.thumbnail||item.url||"");
           if(!preview)return;
           const card=createExternalGifChoice(provider,item,preview,query);
@@ -1594,7 +1495,6 @@ async function openStickerPicker(){
   const providerTabs=[
     {id:"library",label:"Biblioteca"},
     {id:"giphy",label:"GIPHY"},
-    {id:"klipy",label:"KLIPY"},
     {id:"openverse",label:"Openverse"}
   ];
   const providerButtons=new Map();
@@ -2208,7 +2108,7 @@ function renderMessageDocs(docs){
         const sourceLink=document.createElement("a");sourceLink.href=attachment.landingUrl||attachment.externalUrl;sourceLink.target="_blank";sourceLink.rel="noopener noreferrer";
         sourceLink.textContent="Openverse"+(attachment.creator?" · "+attachment.creator:"")+(attachment.license?" · "+attachment.license:"");
         credit.appendChild(sourceLink);
-      }else credit.textContent="Powered by "+(attachment.provider==="giphy"?"GIPHY":"KLIPY");
+      }else credit.textContent="Powered by GIPHY";
       att.appendChild(credit);el.appendChild(att);
     }
     if(d.pollId)attachPollCard(el,String(d.pollId));
@@ -2323,16 +2223,16 @@ function renderMessageEditAttachment(){
   host.textContent="";
   const attachment=messageEditState&&messageEditState.attachment;
   if(!isImageMessageAttachment(attachment))return;
-  const source=attachment.provider==="giphy"?"GIPHY":attachment.provider==="klipy"?"KLIPY":attachment.provider==="openverse"?"Openverse":"biblioteca";
+  const source=attachment.provider==="giphy"?"GIPHY":attachment.provider==="openverse"?"Openverse":"biblioteca";
   const label=document.createElement("span");label.className="message-edit-attachment-label";label.textContent="GIF selecionado · "+source;
   host.appendChild(label);
   const previewUrl=attachment.previewUrl||attachment.externalUrl||(attachment.data?"data:"+(attachment.type||"image/png")+";base64,"+attachment.data:"");
-  if(previewUrl||attachment.provider==="giphy"||attachment.provider==="klipy"){
+  if(previewUrl||attachment.provider==="giphy"){
     const image=document.createElement("img");image.className="message-edit-image-preview";image.alt="Prévia do GIF";image.decoding="async";
     image.addEventListener("error",()=>{image.alt="Prévia do GIF indisponível"},{once:true});
     if(previewUrl)image.src=previewUrl;
     host.appendChild(image);
-    if(!previewUrl&&(attachment.provider==="giphy"||attachment.provider==="klipy")){
+    if(!previewUrl&&attachment.provider==="giphy"){
       hydrateExternalGifAttachments([{image,attachment}]).catch(error=>console.warn("Não foi possível carregar a prévia do GIF editado.",error));
     }
   }
