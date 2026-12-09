@@ -370,6 +370,59 @@ service cloud.firestore {
       return communityPermissionOverrideAllows(channelOverrides, request.auth.uid, roleIds, categoryAllowed);
     }
 
+    function canJoinVoiceRoom(roomId) {
+      let channelPath = /databases/$(database)/documents/groupChannels/$(roomId);
+      return activeUser() && (
+        (roomId in ['voiceGeneral', 'voiceSm64'] && baseRoomAccess(roomId))
+        || (
+          exists(channelPath)
+          && get(channelPath).data.type == 'voice'
+          && isCommunityMember(get(channelPath).data.groupId)
+          && communityChannelPermission(roomId, 'connectToVoice')
+        )
+      );
+    }
+
+    function voiceSessionOwned(roomId, sessionId, userId) {
+      let participantPath = /databases/$(database)/documents/voiceRooms/$(roomId)/participants/$(sessionId);
+      return exists(participantPath) && get(participantPath).data.uid == userId;
+    }
+
+    function validVoiceParticipant() {
+      let data = request.resource.data;
+      return data.keys().hasOnly(['uid', 'displayName', 'muted', 'joinedAt', 'heartbeatAt'])
+        && data.keys().hasAll(['uid', 'displayName', 'muted', 'joinedAt', 'heartbeatAt'])
+        && data.uid == request.auth.uid
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 80
+        && data.muted is bool
+        && data.joinedAt == request.time
+        && data.heartbeatAt == request.time;
+    }
+
+    function validVoiceSdp(description, expectedType) {
+      return description is map
+        && description.keys().hasOnly(['type', 'sdp'])
+        && description.keys().hasAll(['type', 'sdp'])
+        && description.type == expectedType
+        && description.sdp is string
+        && description.sdp.size() >= 1
+        && description.sdp.size() <= 30000;
+    }
+
+    function validVoiceCandidate(candidate) {
+      return candidate is map
+        && candidate.keys().hasOnly(['candidate', 'sdpMid', 'sdpMLineIndex', 'usernameFragment'])
+        && candidate.keys().hasAll(['candidate'])
+        && candidate.candidate is string
+        && candidate.candidate.size() >= 1
+        && candidate.candidate.size() <= 4096
+        && (!('sdpMid' in candidate) || candidate.sdpMid == null || candidate.sdpMid is string)
+        && (!('sdpMLineIndex' in candidate) || candidate.sdpMLineIndex == null || candidate.sdpMLineIndex is int)
+        && (!('usernameFragment' in candidate) || candidate.usernameFragment == null || candidate.usernameFragment is string);
+    }
+
     function isCommunityAdmin(groupId) {
       return communityHasPermission(groupId, 'manageGroup');
     }
@@ -851,6 +904,77 @@ service cloud.firestore {
         && request.resource.data.active == true;
       allow update: if false;
       allow delete: if communityHasPermission(resource.data.groupId, 'createInvites');
+    }
+
+    match /voiceRooms/{roomId} {
+      allow read, write: if false;
+
+      match /participants/{sessionId} {
+        allow read: if canJoinVoiceRoom(roomId);
+        allow create: if canJoinVoiceRoom(roomId) && validVoiceParticipant();
+        allow update: if canJoinVoiceRoom(roomId)
+          && resource.data.uid == request.auth.uid
+          && request.resource.data.uid == resource.data.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'muted', 'heartbeatAt'])
+          && request.resource.data.displayName is string
+          && request.resource.data.displayName.size() >= 1
+          && request.resource.data.displayName.size() <= 80
+          && request.resource.data.muted is bool
+          && request.resource.data.heartbeatAt == request.time;
+        allow delete: if activeUser() && resource.data.uid == request.auth.uid
+          || (canJoinVoiceRoom(roomId)
+            && resource.data.get('heartbeatAt', request.time) < request.time - duration.value(60, 's'));
+      }
+
+      match /offers/{offerId} {
+        allow read: if canJoinVoiceRoom(roomId)
+          && (resource.data.fromUid == request.auth.uid || resource.data.toUid == request.auth.uid);
+        allow create: if canJoinVoiceRoom(roomId)
+          && request.resource.data.keys().hasOnly(['fromUid', 'fromSessionId', 'toUid', 'toSessionId', 'offer', 'createdAt'])
+          && request.resource.data.keys().hasAll(['fromUid', 'fromSessionId', 'toUid', 'toSessionId', 'offer', 'createdAt'])
+          && request.resource.data.fromUid == request.auth.uid
+          && request.resource.data.toUid is string
+          && request.resource.data.toUid != request.auth.uid
+          && request.resource.data.fromSessionId is string
+          && request.resource.data.toSessionId is string
+          && request.resource.data.fromSessionId.size() >= 1
+          && request.resource.data.fromSessionId.size() <= 100
+          && request.resource.data.toSessionId.size() >= 1
+          && request.resource.data.toSessionId.size() <= 100
+          && offerId == request.resource.data.fromSessionId + '_' + request.resource.data.toSessionId
+          && voiceSessionOwned(roomId, request.resource.data.fromSessionId, request.auth.uid)
+          && voiceSessionOwned(roomId, request.resource.data.toSessionId, request.resource.data.toUid)
+          && validVoiceSdp(request.resource.data.offer, 'offer')
+          && request.resource.data.createdAt == request.time;
+        allow update: if canJoinVoiceRoom(roomId)
+          && resource.data.toUid == request.auth.uid
+          && voiceSessionOwned(roomId, resource.data.toSessionId, request.auth.uid)
+          && !('answer' in resource.data)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['answer', 'answeredAt'])
+          && validVoiceSdp(request.resource.data.answer, 'answer')
+          && request.resource.data.answeredAt == request.time;
+        allow delete: if activeUser()
+          && (resource.data.fromUid == request.auth.uid || resource.data.toUid == request.auth.uid);
+      }
+
+      match /candidates/{candidateId} {
+        allow read: if canJoinVoiceRoom(roomId)
+          && (resource.data.fromUid == request.auth.uid || resource.data.toUid == request.auth.uid);
+        allow create: if canJoinVoiceRoom(roomId)
+          && request.resource.data.keys().hasOnly(['fromUid', 'fromSessionId', 'toUid', 'toSessionId', 'candidate', 'createdAt'])
+          && request.resource.data.keys().hasAll(['fromUid', 'fromSessionId', 'toUid', 'toSessionId', 'candidate', 'createdAt'])
+          && request.resource.data.fromUid == request.auth.uid
+          && request.resource.data.toUid is string
+          && request.resource.data.fromSessionId is string
+          && request.resource.data.toSessionId is string
+          && voiceSessionOwned(roomId, request.resource.data.fromSessionId, request.auth.uid)
+          && voiceSessionOwned(roomId, request.resource.data.toSessionId, request.resource.data.toUid)
+          && validVoiceCandidate(request.resource.data.candidate)
+          && request.resource.data.createdAt == request.time;
+        allow update: if false;
+        allow delete: if activeUser()
+          && (resource.data.fromUid == request.auth.uid || resource.data.toUid == request.auth.uid);
+      }
     }
 
     match /polls/{pollId} {
