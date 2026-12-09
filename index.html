@@ -54,7 +54,7 @@ input:focus{border-color:var(--profile-theme-3bb875,#463bb8);box-shadow:0 0 0 3p
 .chat-tools{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
 .account-name{font-size:13px;font-weight:700;color:var(--profile-theme-c9dacb,#c9cdda);padding:0 7px}
 .chat-tools button{padding:9px 12px;font-size:12px}
-.messages{flex:1;overflow:auto;padding:22px;display:flex;flex-direction:column;gap:14px;scroll-behavior:smooth}
+.messages{flex:1 1 0%;min-height:0;overflow-x:hidden;overflow-y:auto;padding:22px;display:flex;flex-direction:column;gap:14px;scroll-behavior:auto;overscroll-behavior-y:contain;overflow-anchor:none;scrollbar-gutter:stable;-webkit-overflow-scrolling:touch}
 .msg{max-width:min(78%,620px);align-self:flex-start;background:var(--profile-theme-1c3826,#1c1d38);border:1px solid var(--profile-theme-315039,#313550);padding:12px 15px;border-radius:5px 15px 15px 15px;overflow-wrap:anywhere;line-height:1.45}
 .msg.mine{align-self:flex-end;background:var(--profile-theme-28543c,#2b2854);border-color:var(--profile-theme-3b8058,#3e3b80);border-radius:15px 5px 15px 15px}
 .msg:has(.audio-attachment){max-width:min(98%,1400px)}
@@ -907,6 +907,41 @@ body.light .nav-item.active,body.light .nav-item:hover{
   color:var(--navigation-accent)!important;
   box-shadow:none!important;
 }
+
+/* Estrutura de rolagem estável: a página não compete com os painéis internos. */
+html,body{height:100%;min-height:0}
+body:has(#chatView:not(.hidden)){
+  height:100dvh;min-height:0;overflow:hidden;overscroll-behavior:none;
+}
+body:has(#chatView:not(.hidden))>.wrap{
+  display:flex;width:100%;max-width:none;height:100dvh;min-height:0;overflow:hidden;
+}
+body:has(#chatView:not(.hidden)) #chatView.center{
+  display:grid;flex:1 1 auto;width:100%;height:100%;min-height:0;
+}
+body:has(#chatView:not(.hidden)) #chatView.center>.panel.chat{
+  width:100%;height:100%;max-height:none;min-height:0;
+}
+body:has(#chatView:not(.hidden)) .chat-layout{
+  width:100%;height:100%;min-height:0;overflow:hidden;
+}
+body:has(#chatView:not(.hidden)) .chat-main{
+  height:100%;min-height:0;min-width:0;overflow:hidden;
+}
+body:has(#chatView:not(.hidden)) #messages{
+  flex:1 1 0%;min-height:0;max-height:none;overflow-x:hidden;overflow-y:auto;
+  overscroll-behavior-y:contain;overflow-anchor:none;scrollbar-gutter:stable;
+  scroll-behavior:auto;-webkit-overflow-scrolling:touch;
+}
+body:has(#chatView:not(.hidden)) #homeSidebar,
+body:has(#chatView:not(.hidden)) #communitySidebar,
+body:has(#chatView:not(.hidden)) #privateNav,
+body:has(#chatView:not(.hidden)) .tools-menu,
+body:has(#chatView:not(.hidden)) .modal-card,
+body:has(#chatView:not(.hidden)) .feature-scroll{
+  overscroll-behavior:contain;
+}
+
 </style>
 
 <style id="coopresenha-voice-call-styles">
@@ -1983,23 +2018,45 @@ async function openExploreCommunities(){
 }
 
 function applyTheme(){document.body.classList.toggle("light",userSettings.theme==="light");applyProfileNavigationTheme();applyProfileThemePalette();const meta=document.querySelector('meta[name="theme-color"]');if(meta){const accent=getCurrentProfileAccent();meta.content=mixProfileTone(accent,userSettings.theme==="light"?"#f5f7f5":"#101510",userSettings.theme==="light"?.12:.18)}applyOwnProfileHud();if(lastRenderedMessageDocs.length)renderMessageDocs(lastRenderedMessageDocs)}
+let nativeFullscreenState=false;
+function hasNativeFullscreenBridge(){
+  return !!(window.coopResenhaDesktop&&typeof window.coopResenhaDesktop.setFullscreen==="function");
+}
 async function setAppFullscreen(enabled){
+  const desktop=window.coopResenhaDesktop;
+  if(desktop&&typeof desktop.setFullscreen==="function"){
+    const result=await desktop.setFullscreen(!!enabled);
+    if(!result||!result.ok)throw new Error(result&&result.error||"O Electron não conseguiu alterar a tela cheia.");
+    nativeFullscreenState=!!result.isFullScreen;
+    const toggle=$("settingFullscreen");
+    if(toggle)toggle.checked=nativeFullscreenState;
+    return;
+  }
   if(enabled){
     if(document.fullscreenElement)return;
     const target=document.documentElement;
-    if(!target.requestFullscreen)throw new Error("Tela cheia não suportada");
-    await target.requestFullscreen();
+    const request=target.requestFullscreen||target.webkitRequestFullscreen;
+    if(!request)throw new Error("Tela cheia não suportada");
+    await request.call(target);
   }else if(document.fullscreenElement){
-    await document.exitFullscreen();
+    const exit=document.exitFullscreen||document.webkitExitFullscreen;
+    if(exit)await exit.call(document);
   }
 }
 document.addEventListener("fullscreenchange",()=>{
   const toggle=$("settingFullscreen");
-  if(toggle)toggle.checked=!!document.fullscreenElement;
+  if(toggle&&!hasNativeFullscreenBridge())toggle.checked=!!document.fullscreenElement;
 });
+if(window.coopResenhaDesktop&&typeof window.coopResenhaDesktop.onFullscreenChanged==="function"){
+  window.coopResenhaDesktop.onFullscreenChanged(isFullscreen=>{
+    nativeFullscreenState=!!isFullscreen;
+    const toggle=$("settingFullscreen");
+    if(toggle)toggle.checked=nativeFullscreenState;
+  });
+}
 document.addEventListener("keydown",event=>{
-  const wantsFullscreen=event.key==="F11"||(event.altKey&&event.key==="Enter");
-  if(!wantsFullscreen||event.repeat)return;
+  const wantsFullscreen=event.key==="F11"||(event.altKey&&(event.key==="Enter"||event.key==="Return"));
+  if(!wantsFullscreen||event.repeat||hasNativeFullscreenBridge())return;
   event.preventDefault();
   setAppFullscreen(!document.fullscreenElement).catch(error=>console.warn("Não foi possível alternar a tela cheia.",error));
 });
@@ -2362,10 +2419,10 @@ function openSettingsPanel(){
   };
   featureModalContent.append(form,note,status,test,save);
   $("settingTheme").value=userSettings.theme;$("settingSound").checked=userSettings.soundEnabled;$("settingDesktopNotifications").checked=!!userSettings.desktopNotificationsEnabled;$("settingDesktopNotifications").disabled=!hasNativeNotificationBridge();$("settingBatterySaver").checked=!!userSettings.batterySaverEnabled;
-  $("settingFullscreen").checked=!!document.fullscreenElement;
+  $("settingFullscreen").checked=hasNativeFullscreenBridge()?nativeFullscreenState:!!document.fullscreenElement;
   $("settingFullscreen").addEventListener("change",async()=>{
     try{await setAppFullscreen($("settingFullscreen").checked);status.textContent=$("settingFullscreen").checked?"Tela cheia ativada.":"Tela cheia desativada."}
-    catch(e){$("settingFullscreen").checked=!!document.fullscreenElement;status.textContent="Não foi possível alterar a tela cheia neste dispositivo."}
+    catch(e){$("settingFullscreen").checked=hasNativeFullscreenBridge()?nativeFullscreenState:!!document.fullscreenElement;status.textContent="Não foi possível alterar a tela cheia neste dispositivo."}
   });
 }
 function openModerationPanel(){
@@ -3580,6 +3637,13 @@ function renderMessageBody(messageElement,text){
 function renderMessageDocs(docs){
   lastRenderedMessageDocs=docs.slice();
   const box=$("messages"),wasNearBottom=box.scrollHeight-box.scrollTop-box.clientHeight<90;
+  const previousBoxRect=box.getBoundingClientRect();
+  const visibleAnchor=Array.from(box.querySelectorAll(".msg")).find(el=>{
+    const rect=el.getBoundingClientRect();
+    return rect.bottom>previousBoxRect.top+1&&rect.top<previousBoxRect.bottom;
+  });
+  const anchorMessageId=visibleAnchor&&visibleAnchor.dataset.coopMessageId||null;
+  const anchorTop=visibleAnchor?visibleAnchor.getBoundingClientRect().top-previousBoxRect.top:0;
   const existingById=new Map(Array.from(box.querySelectorAll(".msg"),el=>[el.dataset.coopMessageId||el.id.replace(/^message-/,""),el]));
   const hadExistingMessages=existingById.size>0;
   if(!docs.length){
@@ -3687,6 +3751,14 @@ function renderMessageDocs(docs){
   if(externalGifImages.length)hydrateExternalGifAttachments(externalGifImages).catch(error=>console.warn("Não foi possível resolver GIFs externos.",error));
   if(activeCommunityGroupId)refreshRenderedCommunityMessageBadges(activeCommunityGroupId);
   if(wasNearBottom)box.scrollTop=box.scrollHeight;
+  else if(anchorMessageId){
+    const retainedAnchor=Array.from(box.querySelectorAll(".msg")).find(el=>el.dataset.coopMessageId===anchorMessageId);
+    if(retainedAnchor){
+      const currentBoxRect=box.getBoundingClientRect();
+      const currentAnchorTop=retainedAnchor.getBoundingClientRect().top-currentBoxRect.top;
+      box.scrollTop+=currentAnchorTop-anchorTop;
+    }
+  }
 }
 function stopCurrentMessages(){if(stopMessages){stopMessages();stopMessages=null}}
 function listenToMessages(ref){
