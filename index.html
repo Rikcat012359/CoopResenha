@@ -1912,7 +1912,6 @@ async function openPollEditor(target){
   if(!snapshot.exists){alert("Esta enquete não está mais disponível.");return}
   const poll=snapshot.data();
   if(poll.uid!==auth.currentUser.uid){alert("Somente quem criou a enquete pode editá-la.");return}
-  if(poll.closed){alert("Enquetes encerradas não podem ser editadas.");return}
   const pollVersion=Number.isInteger(poll.voteVersion)?poll.voteVersion:0;
   const voteSnapshot=await pollRef.collection("votes").get();
   const hasVotes=voteSnapshot.docs.some(doc=>{
@@ -1926,8 +1925,12 @@ async function openPollEditor(target){
   };
   $("pollComposerTitle").textContent="Editar enquete";
   $("pollComposerDescription").textContent=hasVotes
-    ?"Você pode alterar tudo. Se mudar o formato ou as alternativas, a votação será reiniciada e todos poderão votar novamente."
-    :"Edite a pergunta, o modo e todas as alternativas. Esta enquete ainda não recebeu votos.";
+    ?(poll.closed
+      ?"Você pode alterar tudo. Se mudar o formato ou as alternativas, os votos atuais deixarão de contar. A enquete continuará encerrada."
+      :"Você pode alterar tudo. Se mudar o formato ou as alternativas, a votação será reiniciada e todos poderão votar novamente.")
+    :(poll.closed
+      ?"Edite a pergunta, o modo e todas as alternativas. A enquete continuará encerrada."
+      :"Edite a pergunta, o modo e todas as alternativas. Esta enquete ainda não recebeu votos.");
   $("pollSendBtn").textContent="Salvar alterações";
   $("pollQuestionInput").value=String(poll.question||target.data.text||"");
   $("pollTypeSelect").value=["single","multiple","yesno","rating"].includes(poll.type)?poll.type:"single";
@@ -2274,7 +2277,9 @@ async function publishPoll(){
     type!==editState.originalType
     || JSON.stringify(options)!==JSON.stringify(editState.originalOptions)
   );
-  if(structureChanged&&!confirm("Alterar o modo ou as alternativas reinicia a votação. Os votos atuais deixarão de contar e todos poderão votar novamente. Deseja continuar?"))return;
+  if(structureChanged&&!confirm(editState.data.closed
+    ?"Alterar o modo ou as alternativas fará os votos atuais deixarem de contar. A enquete continuará encerrada. Deseja continuar?"
+    :"Alterar o modo ou as alternativas reinicia a votação. Os votos atuais deixarão de contar e todos poderão votar novamente. Deseja continuar?"))return;
   const button=$("pollSendBtn");button.disabled=true;button.textContent=editing?"Salvando...":"Publicando...";
   try{
     if(editing){
@@ -2283,7 +2288,7 @@ async function publishPoll(){
       if(!latestSnapshot.exists){alert("Esta enquete não está mais disponível.");return}
       const latestPoll=latestSnapshot.data();
       const latestVersion=Number.isInteger(latestPoll.voteVersion)?latestPoll.voteVersion:0;
-      if(latestPoll.uid!==auth.currentUser.uid||latestPoll.closed){alert("Esta enquete não pode mais ser editada.");return}
+      if(latestPoll.uid!==auth.currentUser.uid){alert("Esta enquete não pode mais ser editada.");return}
       if(latestPoll.type!==editState.originalType
         || JSON.stringify(latestPoll.options||[])!==JSON.stringify(editState.originalOptions)
         || latestVersion!==editState.originalVoteVersion){
