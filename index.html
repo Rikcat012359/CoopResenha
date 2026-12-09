@@ -3150,6 +3150,7 @@ function renderMessageDocs(docs){
     if(current!==el)box.insertBefore(el,current||null);
   });
   if(externalGifImages.length)hydrateExternalGifAttachments(externalGifImages).catch(error=>console.warn("Não foi possível resolver GIFs externos.",error));
+  if(activeCommunityGroupId)refreshRenderedCommunityMessageBadges(activeCommunityGroupId);
   if(wasNearBottom)box.scrollTop=box.scrollHeight;
 }
 function stopCurrentMessages(){if(stopMessages){stopMessages();stopMessages=null}}
