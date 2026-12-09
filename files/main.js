@@ -73,6 +73,51 @@ function isTrustedAppMediaRequest(webContents, requestingUrl) {
   }
 }
 
+ipcMain.handle("coopresenha:select-screen-source", async (event) => {
+  const senderUrl = event.senderFrame && event.senderFrame.url || "";
+  if (!isTrustedAppMediaRequest(event.sender, senderUrl)) {
+    return { ok: false, error: "Origem não autorizada para compartilhar a tela." };
+  }
+
+  try {
+    const sources = await desktopCapturer.getSources({
+      types: ["screen", "window"],
+      thumbnailSize: { width: 0, height: 0 }
+    });
+    if (!sources.length) {
+      return { ok: false, error: "O Windows não encontrou telas ou janelas para compartilhar." };
+    }
+
+    const buttons = sources.map((source, index) =>
+      `${index + 1}. ${String(source.name || "Janela").slice(0, 55)}`
+    );
+    const cancelId = buttons.length;
+    buttons.push("Cancelar");
+    const options = {
+      type: "question",
+      title: "Compartilhar tela",
+      message: "Escolha a tela ou janela que deseja compartilhar.",
+      detail: "A captura só começa depois que você selecionar uma opção.",
+      buttons,
+      defaultId: cancelId,
+      cancelId
+    };
+    const parent = BrowserWindow.fromWebContents(event.sender);
+    const choice = parent && !parent.isDestroyed()
+      ? await dialog.showMessageBox(parent, options)
+      : await dialog.showMessageBox(options);
+
+    if (choice.response < 0 || choice.response >= sources.length) {
+      return { ok: false, cancelled: true };
+    }
+    const selected = sources[choice.response];
+    return { ok: true, sourceId: selected.id, sourceName: String(selected.name || "Tela") };
+  } catch (error) {
+    console.error("Falha ao selecionar uma tela para compartilhar:", error);
+    return { ok: false, error: "Não foi possível abrir o seletor de tela do Windows." };
+  }
+});
+
 function configureMediaPermissions() {
   session.defaultSession.setPermissionCheckHandler((webContents, permission, requestingOrigin, details = {}) => {
     const trustedUrl = details.requestingUrl || (webContents && webContents.getURL ? webContents.getURL() : "");
