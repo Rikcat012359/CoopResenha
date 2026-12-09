@@ -449,12 +449,12 @@ button:focus-visible,.tools-trigger:focus-visible,a:focus-visible,input:focus-vi
 .link-preview{display:flex;flex-direction:column;gap:7px;width:min(100%,480px);margin-top:10px;padding:9px;border:1px solid var(--profile-theme-3b5a43,#3b3f59);border-radius:13px;background:var(--profile-theme-12231a,#141223);overflow:hidden}
 .link-preview-label{font-size:10px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--profile-theme-a4b7a5,#a4aabc)}
 .link-preview iframe,.link-preview video{display:block;width:100%;border:0;border-radius:9px;background:#000}
-.link-preview--youtube,.link-preview--vimeo{aspect-ratio:16/9;min-height:200px;padding:7px}
-.link-preview--youtube iframe,.link-preview--vimeo iframe{height:100%;min-height:200px}
-.link-preview--tiktok{width:min(100%,292.5px);aspect-ratio:9/16;padding:7px}
-.link-preview--tiktok iframe{height:100%}
-.link-preview--direct-video{aspect-ratio:16/9;max-height:300px;padding:7px}
-.link-preview--direct-video video{height:100%;max-height:284px;object-fit:contain}
+.link-preview--youtube,.link-preview--vimeo{padding:7px}
+.link-preview--youtube iframe,.link-preview--vimeo iframe{height:auto;min-height:200px;aspect-ratio:16/9}
+.link-preview--tiktok{width:min(100%,292.5px);padding:7px}
+.link-preview--tiktok iframe{height:auto;aspect-ratio:9/16}
+.link-preview--direct-video{padding:7px}
+.link-preview--direct-video video{height:auto;max-height:300px;aspect-ratio:16/9;object-fit:contain}
 .link-preview--generic{gap:5px;padding:12px}
 .link-preview-generic-domain{font-size:13px;font-weight:800;color:var(--profile-theme-eef5ef,#eef0f5);overflow-wrap:anywhere}
 .link-preview-generic-path{font-size:11px;color:var(--profile-theme-a4b7a5,#a4aabc);overflow-wrap:anywhere}
