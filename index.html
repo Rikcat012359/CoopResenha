@@ -3890,7 +3890,7 @@ const VOICE_CALL_ICE_SERVERS=[
 ];
 const VOICE_CALL_MAX_PARTICIPANTS=6;
 const VOICE_CALL_HEARTBEAT_MS=15000;
-const VOICE_CALL_STALE_MS=45000;
+const VOICE_CALL_STALE_MS=65000;
 function voiceCallTimestampMs(value){
   return value&&typeof value.toMillis==="function"?value.toMillis():0;
 }
@@ -4029,7 +4029,7 @@ async function voiceCallEnsurePeer(remote){
   if(tracks.length)tracks.forEach(track=>pc.addTrack(track,session.localStream));
   else pc.addTransceiver("audio",{direction:"recvonly"});
   pc.onicecandidate=event=>{
-    if(!event.candidate||activeVoiceCall!==session)return;
+    if(!event.candidate||!event.candidate.candidate||activeVoiceCall!==session)return;
     session.roomRef.collection("candidates").add({
       fromUid:session.uid,fromSessionId:session.sessionId,toUid:remote.uid,toSessionId:remote.sessionId,
       candidate:event.candidate.toJSON(),createdAt:firebase.firestore.FieldValue.serverTimestamp()
