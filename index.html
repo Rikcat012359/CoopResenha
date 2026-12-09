@@ -4034,7 +4034,7 @@ async function voiceCallToggleScreenShare(){
   if(session.screenStream){await voiceCallStopVideoSource(session,"screen");return}
   try{
     if(!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia)throw new Error("Este ambiente não oferece compartilhamento de tela. Use o CoopResenha em HTTPS em um navegador compatível.");
-    const stream=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:30,max:30},width:{max:1920}},audio:false});
+    const stream=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:30}},audio:false});
     if(activeVoiceCall!==session){stream.getTracks().forEach(track=>track.stop());return}
     const track=stream.getVideoTracks()[0];if(!track)throw new Error("Nenhuma imagem de tela foi disponibilizada.");
     session.screenStream=stream;
@@ -4137,8 +4137,12 @@ async function voiceCallEnsurePeer(remote){
     if(event.track.kind==="video"){
       const kind=event.transceiver===peer.cameraTransceiver?"camera":"screen";
       const tileKey=peer.remote.sessionId+":"+kind;
-      voiceCallShowVideoTile(session,tileKey,peer.remote.displayName||"Participante",kind,stream,false);
-      event.track.onended=()=>voiceCallRemoveVideoTile(session,tileKey);
+      const showRemoteVideo=()=>{if(activeVoiceCall===session&&event.track.readyState!=="ended"&&!event.track.muted)voiceCallShowVideoTile(session,tileKey,peer.remote.displayName||"Participante",kind,stream,false)};
+      const hideRemoteVideo=()=>voiceCallRemoveVideoTile(session,tileKey);
+      event.track.onmute=hideRemoteVideo;
+      event.track.onunmute=showRemoteVideo;
+      event.track.onended=hideRemoteVideo;
+      showRemoteVideo();
       return;
     }
     if(!peer.audio){
