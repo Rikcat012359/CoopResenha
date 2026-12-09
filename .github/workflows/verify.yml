@@ -52,8 +52,7 @@ jobs:
             'function openCommunityRoleManager',
             'function saveCommunityMemberAssignments',
             'function openCommunityPermissionEditor',
-            'function communityHasPermission',
-            'function communityChannelPermission'
+            'function communityHasPermission'
           ];
           const missing = required.filter(value => !html.includes(value));
           if (missing.length) {
@@ -71,6 +70,7 @@ jobs:
             'match /members/{userId}',
             'match /categories/{categoryId}',
             'match /groupInvites/{inviteCode}',
+            'function communityChannelPermission',
             'function validCommunityGroupMemberRemoval'
           ];
           const missingCommunityRules = communityRules.filter(value => !rules.includes(value));
