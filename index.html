@@ -63,7 +63,9 @@ input:focus{border-color:var(--profile-theme-3bb875,#463bb8);box-shadow:0 0 0 3p
 #attachBtn{min-width:0;padding:11px 13px}
 #attachmentPreview{flex:0 0 100%;font-size:12px;color:var(--profile-theme-c7d8c8,#c7ccd8);overflow-wrap:anywhere}.file-card{display:flex;align-items:center;gap:10px;max-width:100%;padding:10px 12px;border:1px solid var(--profile-theme-3b5a43,#3b3f5a);border-radius:10px;background:var(--profile-theme-12231a,#141223)}.file-ext{flex:0 0 auto;min-width:48px;padding:9px 5px;border-radius:7px;background:var(--profile-theme-2b4933,#2b2e49);color:var(--profile-theme-b9ebca,#b9bbeb);text-align:center;font-weight:800;font-size:12px}.file-name{min-width:0;overflow-wrap:anywhere;color:var(--profile-theme-e7f1e7,#e7ebf1);font-size:13px}
 .attachment-preview{margin-top:8px;display:grid;gap:6px}
-.attachment-preview img{max-width:min(240px,100%);max-height:190px;object-fit:contain;border-radius:10px;border:1px solid var(--profile-theme-3b5a43,#3b3f5a)}
+.attachment-preview img,.attachment-preview video{max-width:min(240px,100%);max-height:190px;object-fit:contain;border-radius:10px;border:1px solid var(--profile-theme-3b5a43,#3b3f5a)}
+.attachment-preview .attachment-gif-image,.attachment-preview .attachment-gif-video{max-width:min(320px,100%);max-height:260px}
+.attachment-preview .attachment-gif-video{background:var(--profile-theme-12231a,#141223)}
 .attachment-preview a{color:var(--profile-theme-9de3b6,#9d9ee3);font-size:13px;text-decoration:underline;overflow-wrap:anywhere}
 .audio-attachment{display:flex;flex-direction:column;justify-content:space-between;gap:8px;width:375px;height:200px;max-width:100%;overflow:hidden;padding:14px 16px;border:1px solid var(--profile-theme-3b5a43,#3b3f5a);border-radius:14px;background:var(--profile-theme-12231a,#141223)}
 .audio-attachment-heading{display:flex;align-items:center;gap:14px;min-width:0}
@@ -188,8 +190,8 @@ input:focus{border-color:var(--profile-theme-3bb875,#463bb8);box-shadow:0 0 0 3p
 #featureModalRoot.sticker-picker-open .sticker-card{display:flex;min-width:0;min-height:0;padding:4px;border:1px solid var(--profile-theme-34533b,#343953);border-radius:13px;background:var(--profile-theme-1d3323,#1d1f33);animation:sticker-card-in .26s ease-out both}
 #featureModalRoot.sticker-picker-open .sticker-choice{display:flex;flex:1;width:100%;height:100%;min-height:0;align-items:center;justify-content:center;padding:0;border:0;border-radius:9px;background:transparent;transition:background .18s ease,transform .18s ease}
 #featureModalRoot.sticker-picker-open .sticker-choice:hover{background:var(--profile-theme-2b4933,#2b304b);transform:scale(1.025)}
-#featureModalRoot.sticker-picker-open .sticker-choice img{display:block;flex:none;width:143px;height:137px;max-width:none;min-height:0;object-fit:contain;border-radius:8px;opacity:.72;transition:opacity .2s ease}
-#featureModalRoot.sticker-picker-open .sticker-choice img.is-loaded{opacity:1}
+#featureModalRoot.sticker-picker-open .sticker-choice img,#featureModalRoot.sticker-picker-open .sticker-choice video{display:block;flex:none;width:143px;height:137px;max-width:none;min-height:0;object-fit:contain;border-radius:8px;opacity:.72;transition:opacity .2s ease}
+#featureModalRoot.sticker-picker-open .sticker-choice img.is-loaded,#featureModalRoot.sticker-picker-open .sticker-choice video.is-loaded{opacity:1}
 #featureModalRoot.sticker-picker-open .sticker-pagination{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;margin-top:1px;flex:none}
 #featureModalRoot.sticker-picker-open .sticker-pagination button:first-child{justify-self:start}
 #featureModalRoot.sticker-picker-open .sticker-pagination button:last-child{justify-self:end}
@@ -558,7 +560,7 @@ body.light .composer-actions-trigger::after{background:rgba(0,0,0,.045)}
 .gif-provider-search input{flex:1;min-width:0;padding:9px 12px}
 .gif-provider-search button{flex:none;padding:9px 13px;font-size:12px}
 .gif-provider-results{min-height:0}
-#featureModalRoot.sticker-picker-open .gif-provider-results .sticker-choice img{width:min(132px,100%);height:min(124px,100%);max-width:100%}
+#featureModalRoot.sticker-picker-open .gif-provider-results .sticker-choice img,#featureModalRoot.sticker-picker-open .gif-provider-results .sticker-choice video{width:min(132px,100%);height:min(124px,100%);max-width:100%}
 #featureModalRoot.sticker-picker-open .gif-provider-results .sticker-skeleton-image{width:min(132px,100%);min-width:0;height:min(124px,100%);max-width:100%}
 .gif-provider-attribution{flex:none;text-align:center;font-size:11px;font-weight:800;letter-spacing:.02em;color:var(--profile-theme-a1e5ba,#a1a2e5);padding:2px}
 .gif-provider-status{flex:none;margin:0;padding:3px 2px;font-size:11px;color:var(--profile-theme-a4b7a5,#a4aab7)}
@@ -1278,10 +1280,35 @@ function serializeGifAttachment(attachment){
   }
   return null;
 }
+let externalGifPlaybackObserver=null;
+function observeExternalGifVideo(video){
+  if(!video||!video.dataset.giphyMp4)return;
+  if(typeof IntersectionObserver==="undefined"||!$("messages")){
+    video.src=video.dataset.giphyMp4;video.load();
+    const playback=video.play();if(playback&&typeof playback.catch==="function")playback.catch(()=>{});
+    return;
+  }
+  if(!externalGifPlaybackObserver){
+    externalGifPlaybackObserver=new IntersectionObserver(entries=>{
+      entries.forEach(entry=>{
+        const target=entry.target;
+        if(entry.isIntersecting){
+          if(!target.src){target.src=target.dataset.giphyMp4;target.load()}
+          const playback=target.play();if(playback&&typeof playback.catch==="function")playback.catch(()=>{});
+        }else target.pause();
+      });
+    },{root:$("messages"),rootMargin:"120px 0px",threshold:.01});
+  }
+  externalGifPlaybackObserver.observe(video);
+}
 async function hydrateExternalGifAttachments(entries){
   if(!entries||!entries.length)return;
   const settings=await getGifProviderSettings();
   const giphyEntries=entries.filter(entry=>entry.attachment.provider==="giphy");
+  const showFallback=(entry,message)=>{
+    if(entry.video)entry.video.classList.add("hidden");
+    if(entry.image){entry.image.classList.remove("hidden");entry.image.alt=message||"GIF do GIPHY indisponível"}
+  };
   if(giphyEntries.length&&settings.giphyKey){
     const ids=Array.from(new Set(giphyEntries.map(entry=>entry.attachment.providerId).filter(Boolean)));
     for(let start=0;start<ids.length;start+=50){
@@ -1296,19 +1323,37 @@ async function hydrateExternalGifAttachments(entries){
         if(!response.ok)throw new Error("GIPHY respondeu "+response.status);
         const json=await response.json(),byId=new Map((Array.isArray(json.data)?json.data:[]).map(item=>[String(item.id),item]));
         giphyEntries.filter(entry=>chunk.includes(entry.attachment.providerId)).forEach(entry=>{
-          const item=byId.get(entry.attachment.providerId),media=item&&item.images&&(item.images.fixed_height||item.images.original);
-          if(media&&media.url){entry.image.src=media.url;triggerGiphyAnalytics(item.analytics&&item.analytics.onload&&item.analytics.onload.url)}
-          else entry.image.alt="GIF do GIPHY indisponível";
+          const item=byId.get(entry.attachment.providerId),images=item&&item.images||{};
+          const fixed=images.fixed_height||images.original||images.fixed_width;
+          const still=(images.fixed_height_still&&images.fixed_height_still.url)||(images.original_still&&images.original_still.url)||(fixed&&fixed.url)||"";
+          const fallback=(images.fixed_height&&images.fixed_height.webp)||(fixed&&fixed.webp)||(fixed&&fixed.url)||still;
+          const mp4=(images.fixed_height&&images.fixed_height.mp4)||(images.downsized_medium&&images.downsized_medium.mp4)||(images.original&&images.original.mp4);
+          if(entry.image&&fallback)entry.image.src=entry.video?(images.fixed_height&&images.fixed_height.webp||fallback):still||fallback;
+          if(entry.video&&mp4){
+            entry.video.poster=still||fallback;
+            entry.video.dataset.giphyMp4=mp4;
+            entry.video.addEventListener("loadeddata",()=>triggerGiphyAnalytics(item.analytics&&item.analytics.onload&&item.analytics.onload.url),{once:true});
+            entry.video.addEventListener("error",()=>showFallback(entry,"GIF do GIPHY indisponível"),{once:true});
+            observeExternalGifVideo(entry.video);
+          }else{
+            if(entry.video)entry.video.classList.add("hidden");
+            if(entry.image){
+              entry.image.classList.remove("hidden");
+              if(!entry.video&&still)entry.image.src=still;
+              if(!fallback)entry.image.alt="GIF do GIPHY indisponível";
+              entry.image.addEventListener("load",()=>triggerGiphyAnalytics(item&&item.analytics&&item.analytics.onload&&item.analytics.onload.url),{once:true});
+            }
+          }
+          if(!item||!fixed)showFallback(entry,"GIF do GIPHY indisponível");
         });
       }catch(error){
         console.warn("Não foi possível carregar GIFs do GIPHY.",error);
-        giphyEntries.filter(entry=>chunk.includes(entry.attachment.providerId)).forEach(entry=>{entry.image.alt="GIF do GIPHY indisponível"});
+        giphyEntries.filter(entry=>chunk.includes(entry.attachment.providerId)).forEach(entry=>showFallback(entry,"GIF do GIPHY indisponível"));
       }
     }
   }else{
-    giphyEntries.forEach(entry=>{entry.image.alt="GIF do GIPHY; configure a chave da API para carregar"});
+    giphyEntries.forEach(entry=>showFallback(entry,"GIF do GIPHY; configure a chave da API para carregar"));
   }
-
 }
 async function registerExternalGifShare(attachment){
   if(!attachment||!attachment.provider)return;
@@ -1322,11 +1367,26 @@ async function registerExternalGifShare(attachment){
 function createExternalGifChoice(provider,item,previewUrl,searchQuery){
   const card=document.createElement("div");card.className="sticker-card";
   const button=document.createElement("button");button.type="button";button.className="sticker-choice";button.title="Selecionar GIF";button.setAttribute("aria-label","Selecionar GIF");
-  const image=document.createElement("img");image.alt="";image.decoding="async";image.loading="lazy";
-  image.addEventListener("load",()=>image.classList.add("is-loaded"),{once:true});
-  image.addEventListener("error",()=>image.classList.add("is-loaded"),{once:true});
-  image.src=previewUrl;
-  button.appendChild(image);
+  const images=item&&item.images||{},media=images.fixed_height||images.fixed_width||images.fixed_height_small;
+  const mp4Url=provider==="giphy"&&((images.fixed_height&&images.fixed_height.mp4)||(images.fixed_width&&images.fixed_width.mp4));
+  if(mp4Url){
+    const video=document.createElement("video");video.className="sticker-choice-video";video.autoplay=true;video.loop=true;video.muted=true;video.playsInline=true;video.preload="metadata";
+    video.poster=(images.fixed_height_still&&images.fixed_height_still.url)||(media&&media.webp)||previewUrl;
+    video.addEventListener("loadeddata",()=>video.classList.add("is-loaded"),{once:true});
+    video.addEventListener("error",()=>{
+      const fallback=document.createElement("img");fallback.alt="";fallback.decoding="async";fallback.loading="lazy";
+      fallback.addEventListener("load",()=>fallback.classList.add("is-loaded"),{once:true});
+      fallback.src=(images.fixed_height&&images.fixed_height.webp)||(media&&media.webp)||(media&&media.url)||previewUrl;
+      video.replaceWith(fallback);
+    },{once:true});
+    video.src=mp4Url;
+    button.appendChild(video);
+  }else{
+    const image=document.createElement("img");image.alt="";image.decoding="async";image.loading="lazy";
+    image.addEventListener("load",()=>image.classList.add("is-loaded"),{once:true});
+    image.addEventListener("error",()=>image.classList.add("is-loaded"),{once:true});
+    image.src=previewUrl;button.appendChild(image);
+  }
   button.addEventListener("click",()=>{
     try{
       let attachment;
@@ -1471,12 +1531,17 @@ async function renderGifProviderSearch(provider,host){
       }else{
         result.items.forEach((item,index)=>{
           let preview="";
-          if(provider==="giphy")preview=item.images&&(item.images.fixed_height_small&&item.images.fixed_height_small.url||item.images.fixed_height&&item.images.fixed_height.url)||"";
-          else preview=String(item.thumbnail||item.url||"");
+          if(provider==="giphy"){
+            const images=item.images||{},media=images.fixed_height||images.fixed_width||images.fixed_height_small;
+            preview=(images.fixed_height_still&&images.fixed_height_still.url)||(media&&media.webp)||(media&&media.url)||"";
+          }else preview=String(item.thumbnail||item.url||"");
           if(!preview)return;
           const card=createExternalGifChoice(provider,item,preview,query);
           card.style.animationDelay=Math.min(index*24,240)+"ms";grid.appendChild(card);
-          if(provider==="giphy"&&item.analytics&&item.analytics.onload)card.querySelector("img").addEventListener("load",()=>triggerGiphyAnalytics(item.analytics.onload.url),{once:true});
+          if(provider==="giphy"&&item.analytics&&item.analytics.onload){
+            const mediaElement=card.querySelector("video,img");
+            if(mediaElement)mediaElement.addEventListener(mediaElement.tagName==="VIDEO"?"loadeddata":"load",()=>triggerGiphyAnalytics(item.analytics.onload.url),{once:true});
+          }
         });
         if(!grid.children.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="Os resultados não forneceram GIFs em formato compatível.";grid.appendChild(empty)}
       }
@@ -2097,7 +2162,11 @@ function renderMessageDocs(docs){
     if(d.text&&!d.pollId)renderMessageBody(el,String(d.text));
     if(d.attachment&&typeof d.attachment.data==="string"){
       const att=document.createElement("div");att.className="attachment-preview";const audioInfo=getAudioAttachmentInfo(d.attachment),mime=d.attachment.type||"application/octet-stream",url="data:"+(audioInfo.isAudio?audioInfo.mime:mime)+";base64,"+d.attachment.data,fileName=d.attachment.name||"arquivo";
-      if(["image/png","image/jpeg","image/gif","image/webp"].includes(mime)){const img=document.createElement("img");img.src=url;img.alt=fileName;att.appendChild(img)}
+      if(["image/png","image/jpeg","image/gif","image/webp"].includes(mime)){
+        const img=document.createElement("img");img.decoding="async";img.loading="lazy";
+        if(mime==="image/gif")img.className="attachment-gif-image";
+        img.src=url;img.alt=fileName;att.appendChild(img);
+      }
       else if(audioInfo.isAudio){
         const playerCard=document.createElement("div");playerCard.className="audio-attachment";
         const heading=document.createElement("div");heading.className="audio-attachment-heading";
@@ -2116,12 +2185,19 @@ function renderMessageDocs(docs){
       const link=document.createElement("a");link.href=url;link.download=fileName;link.textContent="Baixar arquivo";link.rel="noopener";att.appendChild(link);el.appendChild(att);
     }else if(isExternalGifAttachment(d.attachment)){
       const attachment=d.attachment,att=document.createElement("div");att.className="attachment-preview";
-      const image=document.createElement("img");image.alt="GIF externo · "+String(attachment.provider||"");image.decoding="async";image.loading="lazy";
-      image.addEventListener("load",()=>image.classList.add("is-loaded"),{once:true});
-      image.addEventListener("error",()=>{image.classList.add("is-loaded");image.alt="GIF externo indisponível"},{once:true});
-      if(attachment.provider==="openverse"&&attachment.externalUrl)image.src=attachment.externalUrl;
-      else externalGifImages.push({image,attachment});
-      att.appendChild(image);
+      if(attachment.provider==="giphy"){
+        const video=document.createElement("video");video.className="attachment-gif-video";video.autoplay=true;video.loop=true;video.muted=true;video.playsInline=true;video.preload="none";video.setAttribute("aria-label","GIF animado do GIPHY");
+        const image=document.createElement("img");image.className="attachment-gif-image attachment-gif-fallback hidden";image.alt="GIF do GIPHY";image.decoding="async";image.loading="lazy";
+        image.addEventListener("load",()=>image.classList.add("is-loaded"),{once:true});
+        video.addEventListener("error",()=>{video.classList.add("hidden");image.classList.remove("hidden");image.alt="GIF do GIPHY indisponível"},{once:true});
+        externalGifImages.push({video,image,attachment});att.append(video,image);
+      }else{
+        const image=document.createElement("img");image.className="attachment-gif-image";image.alt="GIF externo · Openverse";image.decoding="async";image.loading="lazy";
+        image.addEventListener("load",()=>image.classList.add("is-loaded"),{once:true});
+        image.addEventListener("error",()=>{image.classList.add("is-loaded");image.alt="GIF externo indisponível"},{once:true});
+        if(attachment.externalUrl)image.src=attachment.externalUrl;
+        att.appendChild(image);
+      }
       const credit=document.createElement("span");credit.className="external-gif-credit";
       if(attachment.provider==="openverse"){
         const sourceLink=document.createElement("a");sourceLink.href=attachment.landingUrl||attachment.externalUrl;sourceLink.target="_blank";sourceLink.rel="noopener noreferrer";
@@ -2695,6 +2771,11 @@ async function publishPoll(){
 function cleanupMessagePoll(messageElement){
   if(messageElement&&typeof messageElement.__coopPollCleanup==="function"){
     messageElement.__coopPollCleanup();messageElement.__coopPollCleanup=null;
+  }
+  if(messageElement&&externalGifPlaybackObserver){
+    messageElement.querySelectorAll(".attachment-gif-video").forEach(video=>{
+      externalGifPlaybackObserver.unobserve(video);video.pause();
+    });
   }
 }
 function getPollAuthorAccent(uid){
