@@ -64,6 +64,30 @@ service cloud.firestore {
     }
 
 
+    function validEditedChatMessage() {
+      let data = request.resource.data;
+      let changed = data.diff(resource.data).affectedKeys();
+      return changed.hasOnly(['text', 'attachment'])
+        && data.text is string
+        && data.text.size() <= 500
+        && (data.text.size() >= 1 || 'attachment' in data)
+        && (!changed.hasAny(['attachment']) || (
+          'attachment' in data
+          && data.attachment is map
+          && data.attachment.keys().hasOnly(['name', 'type', 'size', 'data'])
+          && data.attachment.name is string
+          && data.attachment.name.size() >= 1
+          && data.attachment.name.size() <= 120
+          && data.attachment.type in ['image/png', 'image/jpeg', 'image/webp', 'image/gif']
+          && data.attachment.size is int
+          && data.attachment.size > 0
+          && data.attachment.size <= 780000
+          && data.attachment.data is string
+          && data.attachment.data.size() >= 1
+          && data.attachment.data.size() <= 1040000
+        ));
+    }
+
     function validPollReference(roomId, messageId) {
       let data = request.resource.data;
       return !('pollId' in data) || (
@@ -147,10 +171,7 @@ service cloud.firestore {
       allow create: if activeUser() && validChatMessage() && validPollReference('general', messageId);
       allow update: if activeUser()
         && resource.data.uid == request.auth.uid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text'])
-        && request.resource.data.text is string
-        && request.resource.data.text.size() >= 1
-        && request.resource.data.text.size() <= 500;
+        && validEditedChatMessage();
       allow delete: if activeUser()
         && (resource.data.uid == request.auth.uid || isModerator());
     }
@@ -160,10 +181,7 @@ service cloud.firestore {
       allow create: if activeUser() && groupId in ['mods', 'smwcoopdx'] && validChatMessage() && validPollReference(groupId, messageId);
       allow update: if activeUser()
         && resource.data.uid == request.auth.uid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text'])
-        && request.resource.data.text is string
-        && request.resource.data.text.size() >= 1
-        && request.resource.data.text.size() <= 500;
+        && validEditedChatMessage();
       allow delete: if activeUser() && groupId in ['mods', 'smwcoopdx']
         && (resource.data.uid == request.auth.uid || isModerator());
     }
@@ -273,10 +291,20 @@ service cloud.firestore {
             && request.resource.data.closed == true
           )
           || (
-            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['question'])
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['question', 'type', 'options'])
             && request.resource.data.question is string
             && request.resource.data.question.size() >= 1
             && request.resource.data.question.size() <= 180
+            && request.resource.data.type in ['single', 'multiple', 'yesno', 'rating']
+            && request.resource.data.options is list
+            && request.resource.data.options.size() >= 2
+            && request.resource.data.options.size() <= 8
+            && request.resource.data.options.toSet().size() == request.resource.data.options.size()
+            && (
+              (request.resource.data.type in ['single', 'multiple'] && request.resource.data.options.size() >= 2)
+              || (request.resource.data.type == 'yesno' && request.resource.data.options == ['Sim', 'Não', 'Talvez'])
+              || (request.resource.data.type == 'rating' && request.resource.data.options == ['⭐', '⭐⭐', '⭐⭐⭐', '⭐⭐⭐⭐', '⭐⭐⭐⭐⭐'])
+            )
           )
         );
       allow delete: if activeUser()
@@ -477,10 +505,7 @@ service cloud.firestore {
         allow create: if isConversationParticipant(conversationId) && validChatMessage() && validPollReference(conversationId, messageId);
         allow update: if activeUser()
         && resource.data.uid == request.auth.uid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text'])
-        && request.resource.data.text is string
-        && request.resource.data.text.size() >= 1
-        && request.resource.data.text.size() <= 500;
+        && validEditedChatMessage();
         allow delete: if activeUser()
           && (resource.data.uid == request.auth.uid || isModerator());
       }
