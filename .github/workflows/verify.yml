@@ -21,6 +21,7 @@ jobs:
       - name: Verificar arquivos e remover push antigo
         run: |
           test -f index.html
+          test -f voice-config.js
           test -f firestore.rules
           test -f README.md
           test ! -f firebase-messaging-sw.js
@@ -33,6 +34,7 @@ jobs:
           const fs = require('fs');
           const html = fs.readFileSync('index.html', 'utf8');
           const rules = fs.readFileSync('firestore.rules', 'utf8');
+          const voiceConfig = fs.readFileSync('voice-config.js', 'utf8');
           const communityDeletionChecks = [
             'async function deleteCommunityGroup(groupId,button,progress,typedName)',
             'function deleteCommunityQueryDocuments(query,batchSize=200)',
@@ -76,6 +78,11 @@ jobs:
             'new RTCPeerConnection({iceServers:VOICE_CALL_ICE_SERVERS,iceTransportPolicy:VOICE_CALL_ICE_POLICY})',
             'VOICE_CALL_MAX_PARTICIPANTS=4',
             'window.COOPRESENHA_VOICE_CONFIG',
+            'async function voiceCallPrepareIceServers()',
+            'await voiceCallPrepareIceServers();',
+            '/api/v1/turn/credentials?apiKey=',
+            'VOICE_CALL_METERED_ICE_SERVERS_READY',
+            '<script src="./voice-config.js"></script>',
             'pc.addTransceiver("video"',
             'async function voiceCallToggleCamera()',
             'async function voiceCallToggleScreenShare()',
@@ -181,9 +188,9 @@ jobs:
             console.error('Script principal não encontrado.');
             process.exit(1);
           }
-          try { new Function(moduleScript[1]); }
+          try { new Function(moduleScript[1]); new Function(voiceConfig); }
           catch (error) {
-            console.error('Erro de sintaxe no JavaScript principal:', error.message);
+            console.error('Erro de sintaxe no JavaScript principal ou em voice-config.js:', error.message);
             process.exit(1);
           }
           console.log('CoopResenha validado: estrutura, regras, listeners e notificações nativas.');
