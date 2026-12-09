@@ -881,7 +881,7 @@ function communityHasPermission(groupId,permission,channelId,uid){
 }
 function isCommunityAdmin(groupId,uid){return communityHasPermission(groupId,"manageGroup",null,uid)}
 function isCommunityModerator(groupId,uid){return communityHasPermission(groupId,"manageMessages",null,uid)}
-function communityCanManageRoles(groupId,uid){return communityHasPermission(groupId,"manageRoles",null,uid)}
+function communityCanManageRoles(groupId,uid){return communityIsOwner(groupId,uid)}
 function communityAccent(group){
   if(!group||group.colorMode==="individual")return getCurrentProfileAccent();
   return /^#[0-9a-f]{6}$/i.test(group.color||"")?group.color:getCurrentProfileAccent();
@@ -1357,8 +1357,16 @@ function refreshRenderedCommunityMessageBadges(groupId){
   if(activeCommunityGroupId!==groupId)return;
   const box=$("messages");
   box.querySelectorAll(".msg").forEach(element=>{
-    const uid=element.dataset.coopSenderUid;
-    if(uid){const badgeHost=element.querySelector(".person-meta");if(!badgeHost)return;const old=badgeHost.querySelector(".community-role-badge");if(old)old.remove();const member=communityMemberRecord(groupId,uid),roleIds=member&&member.roleIds||[],role=(communityRoleDefinitions.get(groupId)||[]).filter(item=>roleIds.includes(item.id)).sort((a,b)=>(Number(b.position)||0)-(Number(a.position)||0))[0];if(role){const badge=document.createElement("span");badge.className="community-role-badge";badge.textContent=role.name;badge.style.backgroundColor=role.color||"#5865b2";badge.style.color="#fff";badgeHost.appendChild(badge)}}
+    const uid=element.dataset.coopSenderUid,badgeHost=element.querySelector(".person-meta");
+    if(!uid||!badgeHost)return;
+    badgeHost.querySelectorAll(".community-role-badge").forEach(badge=>badge.remove());
+    const member=communityMemberRecord(groupId,uid),roleIds=member&&member.roleIds||[];
+    const roles=(communityRoleDefinitions.get(groupId)||[]).filter(item=>roleIds.includes(item.id))
+      .sort((a,b)=>(Number(b.position)||0)-(Number(a.position)||0)).slice(0,3);
+    roles.forEach(role=>{
+      const badge=document.createElement("span");badge.className="community-role-badge";badge.textContent=role.name;
+      badge.style.backgroundColor=role.color||"#5865b2";badge.style.color="#fff";badge.title=role.name;badgeHost.appendChild(badge);
+    });
   });
 }
 function openCommunityManager(groupId){
@@ -2621,7 +2629,7 @@ async function refreshUnreadListeners(){
   const uid=auth.currentUser?.uid;
   if(!uid)return;
   const generation=unreadRefreshGeneration;
-  const rooms=[{id:"general",ref:db.collection("messages")},{id:"mods",ref:db.collection("groups").doc("mods").collection("messages")},{id:"smwcoopdx",ref:db.collection("groups").doc("smwcoopdx").collection("messages")}].concat(Array.from(communityChannels.values()).map(channel=>({id:channel.id,ref:getRoomMessagesCollection(channel.id)})),privateListRows.map(row=>({id:row.id,ref:db.collection("conversations").doc(row.id).collection("messages")})));
+  const rooms=[{id:"general",ref:db.collection("messages")},{id:"mods",ref:db.collection("groups").doc("mods").collection("messages")},{id:"smwcoopdx",ref:db.collection("groups").doc("smwcoopdx").collection("messages")}].concat(Array.from(communityChannels.values()).filter(channel=>communityHasPermission(channel.groupId,"viewChannels",channel.id)).map(channel=>({id:channel.id,ref:getRoomMessagesCollection(channel.id)})),privateListRows.map(row=>({id:row.id,ref:db.collection("conversations").doc(row.id).collection("messages")})));
   const desiredIds=new Set(rooms.map(room=>room.id));
   unreadDesiredRoomIds=desiredIds;
   unreadStops.forEach((stop,id)=>{
