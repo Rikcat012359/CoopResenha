@@ -67,7 +67,18 @@ jobs:
             'function openCommunityRoleManager',
             'function saveCommunityMemberAssignments',
             'function openCommunityPermissionEditor',
-            'function communityHasPermission'
+            'function communityHasPermission',
+            'function startVoiceCall(roomId,roomName,description,permissionCanSpeak)',
+            'function leaveVoiceCall()',
+            'function voiceCallHandleOffer(snapshot)',
+            'function voiceCallHandleCandidate(snapshot)',
+            'function voiceCallToggleMute()',
+            'new RTCPeerConnection({iceServers:VOICE_CALL_ICE_SERVERS})',
+            'VOICE_CALL_MAX_PARTICIPANTS=6',
+            'navigator.mediaDevices.getUserMedia',
+            'collection("voiceRooms").doc(roomId)',
+            'function openBaseVoiceRoom(roomKey)',
+            'function openCommunityVoiceRoom(channelId)'
           ];
           const missing = required.filter(value => !html.includes(value));
           if (missing.length) {
@@ -96,7 +107,16 @@ jobs:
             'match /categories/{categoryId}',
             'match /groupInvites/{inviteCode}',
             'function communityChannelPermission',
-            'function validCommunityGroupMemberRemoval'
+            'function validCommunityGroupMemberRemoval',
+            'function canJoinVoiceRoom(roomId)',
+            'function voiceSessionOwned(roomId, sessionId, userId)',
+            'function validVoiceParticipant()',
+            'function validVoiceSdp(description, expectedType)',
+            'function validVoiceCandidate(candidate)',
+            'match /voiceRooms/{roomId}',
+            'match /participants/{sessionId}',
+            'match /offers/{offerId}',
+            'match /candidates/{candidateId}'
           ];
           const missingCommunityRules = communityRules.filter(value => !rules.includes(value));
           if (missingCommunityRules.length) {
