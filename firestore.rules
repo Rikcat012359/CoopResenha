@@ -523,21 +523,23 @@ service cloud.firestore {
     }
 
     function canAccessRoom(roomId) {
-      return isPublicGroup(roomId) || isGroupChannelMember(roomId) || isConversationParticipant(roomId);
+      return isPublicGroup(roomId)
+        || (isGroupChannelMember(roomId) && communityChannelPermission(roomId, 'viewChannels'))
+        || isConversationParticipant(roomId);
     }
 
     function canPinRoom(roomId) {
       return isPublicGroup(roomId)
         ? isModerator()
         : (isGroupChannelMember(roomId)
-          ? isCommunityModerator(get(/databases/$(database)/documents/groupChannels/$(roomId)).data.groupId)
+          ? communityChannelPermission(roomId, 'pinMessages')
           : isConversationParticipant(roomId));
     }
 
     function canManageCommunityPoll(roomId) {
       return isModerator() || (
         isGroupChannelMember(roomId)
-        && isCommunityModerator(get(/databases/$(database)/documents/groupChannels/$(roomId)).data.groupId)
+        && communityChannelPermission(roomId, 'managePolls')
       );
     }
 
@@ -556,6 +558,7 @@ service cloud.firestore {
         && getAfter(/databases/$(database)/documents/groups/$(roomId)/messages/$(messageId)).data.uid == userId
       ) || (
         isGroupChannelMember(roomId)
+        && communityChannelPermission(roomId, 'createPolls')
         && existsAfter(/databases/$(database)/documents/groupChannels/$(roomId)/messages/$(messageId))
         && getAfter(/databases/$(database)/documents/groupChannels/$(roomId)/messages/$(messageId)).data.pollId == pollId
         && getAfter(/databases/$(database)/documents/groupChannels/$(roomId)/messages/$(messageId)).data.uid == userId
@@ -657,30 +660,17 @@ service cloud.firestore {
             && request.resource.data.createdBy == request.auth.uid
             && request.resource.data.createdAt == request.time
           );
-        allow update: if (
-            isCommunityOwner(groupId)
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'color', 'position', 'permissions', 'updatedAt'])
-            && request.resource.data.name is string
-            && request.resource.data.name.size() >= 2
-            && request.resource.data.name.size() <= 28
-            && request.resource.data.color is string
-            && request.resource.data.color.matches('^#[0-9a-fA-F]{6}$')
-            && request.resource.data.position is int
-            && validCommunityRolePermissions(request.resource.data.permissions)
-            && (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt == request.time)
-          ) || (
-            communityHasPermission(groupId, 'manageRoles')
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'color', 'position', 'permissions', 'updatedAt'])
-            && request.resource.data.name is string
-            && request.resource.data.name.size() >= 2
-            && request.resource.data.name.size() <= 28
-            && request.resource.data.color is string
-            && request.resource.data.color.matches('^#[0-9a-fA-F]{6}$')
-            && request.resource.data.position is int
-            && validAssignableCommunityRolePermissions(request.resource.data.permissions)
-            && (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt == request.time)
-          );
-        allow delete: if isCommunityOwner(groupId) || communityHasPermission(groupId, 'manageRoles');
+        allow update: if isCommunityOwner(groupId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'color', 'position', 'permissions', 'updatedAt'])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() >= 2
+          && request.resource.data.name.size() <= 28
+          && request.resource.data.color is string
+          && request.resource.data.color.matches('^#[0-9a-fA-F]{6}$')
+          && request.resource.data.position is int
+          && validCommunityRolePermissions(request.resource.data.permissions)
+          && (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt == request.time);
+        allow delete: if isCommunityOwner(groupId);
       }
 
       match /members/{userId} {
@@ -784,7 +774,7 @@ service cloud.firestore {
     match /groupInvites/{inviteCode} {
       allow get: if activeUser() && resource.data.active == true;
       allow list: if false;
-      allow create: if isCommunityAdmin(request.resource.data.groupId)
+      allow create: if communityHasPermission(request.resource.data.groupId, 'createInvites')
         && request.resource.data.keys().hasOnly(['groupId', 'createdBy', 'createdAt', 'active'])
         && request.resource.data.keys().hasAll(['groupId', 'createdBy', 'createdAt', 'active'])
         && inviteCode.size() == 24
@@ -792,7 +782,7 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time
         && request.resource.data.active == true;
       allow update: if false;
-      allow delete: if isCommunityAdmin(resource.data.groupId);
+      allow delete: if communityHasPermission(resource.data.groupId, 'createInvites');
     }
 
     match /polls/{pollId} {
