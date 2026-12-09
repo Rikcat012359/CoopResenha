@@ -891,6 +891,16 @@ body.light .nav-item.active,body.light .nav-item:hover{
   color:var(--room-accent,var(--navigation-accent,#8b7cff));
   box-shadow:inset 3px 0 0 var(--room-accent,var(--navigation-accent,#8b7cff));
 }
+
+/* A navegação do servidor principal sempre usa o destaque do perfil, não a cor padrão do tema */
+.primary-server-section .home-room-row>.nav-item.active,
+.primary-server-section .home-room-row>.nav-item:hover,
+#privateNav .private-link.active,
+#privateNav .private-link:hover{
+  background:var(--navigation-active-bg)!important;
+  color:var(--navigation-accent)!important;
+  box-shadow:inset 3px 0 0 var(--navigation-accent)!important;
+}
 </style>
 </head>
 <body>
@@ -3166,6 +3176,9 @@ async function saveProfile(){
     if(avatarDraft){changes.avatarData=avatarDraft;changes.avatarType="image/jpeg"}
     else if(avatarRemoved){changes.avatarData=firebase.firestore.FieldValue.delete();changes.avatarType=firebase.firestore.FieldValue.delete()}
     await db.collection("profiles").doc(auth.currentUser.uid).update(changes);
+    const savedUid=auth.currentUser.uid;
+    profileCache.set(savedUid,{...(profileCache.get(savedUid)||{}),...changes});
+    applyTheme();renderPrivateNav();
     $("profileModal").classList.add("hidden");
   }catch(err){console.error(err);$("profileError").textContent="Não foi possível salvar. Verifique se publicou as regras atualizadas do Firestore."}
   finally{btn.disabled=false}
@@ -3242,12 +3255,17 @@ function applyProfileNavigationTheme(){
   const linear=rgb.map(v=>v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4));
   const luminance=.2126*linear[0]+.7152*linear[1]+.0722*linear[2];
   const foreground=luminance>.32?"#111812":"#ffffff";
+  const activeBackground=mixProfileTone(accent,light?"#ffffff":"#101512",light?.24:.42);
+  const softBackground=mixProfileTone(accent,light?"#ffffff":"#101512",light?.13:.20);
+  const railBackground=mixProfileTone(accent,light?"#f6f8f6":"#0c120e",light?.07:.10);
   const root=document.documentElement;
-  root.style.setProperty("--navigation-accent",accent);
-  root.style.setProperty("--navigation-accent-foreground",foreground);
-  root.style.setProperty("--navigation-active-bg",mixProfileTone(accent,light?"#ffffff":"#101512",light?.20:.34));
-  root.style.setProperty("--navigation-soft-bg",mixProfileTone(accent,light?"#ffffff":"#101512",light?.13:.20));
-  root.style.setProperty("--navigation-rail-bg",mixProfileTone(accent,light?"#f6f8f6":"#0c120e",light?.07:.10));
+  [root,$("homeSidebar"),$("privateSidebar")].filter(Boolean).forEach(target=>{
+    target.style.setProperty("--navigation-accent",accent);
+    target.style.setProperty("--navigation-accent-foreground",foreground);
+    target.style.setProperty("--navigation-active-bg",activeBackground);
+    target.style.setProperty("--navigation-soft-bg",softBackground);
+    target.style.setProperty("--navigation-rail-bg",railBackground);
+  });
 }
 function applyProfileThemePalette(){
   const style=document.querySelector("style");if(!style)return;
