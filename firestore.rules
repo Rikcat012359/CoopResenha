@@ -289,10 +289,10 @@ service cloud.firestore {
       allow update: if activeUser()
         && resource.data.uid == request.auth.uid
         && canAccessRoom(resource.data.roomId)
-        && resource.data.closed == false
         && (
           (
-            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['closed'])
+            resource.data.closed == false
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['closed'])
             && request.resource.data.closed == true
           )
           || (
