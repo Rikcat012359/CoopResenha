@@ -81,6 +81,16 @@ input:focus{border-color:var(--profile-theme-3bb875,#463bb8);box-shadow:0 0 0 3p
 .message-menu{position:fixed;z-index:20;background:var(--profile-theme-1b3021,#1b1d30);border:1px solid var(--profile-theme-3b5a43,#3b3f5a);border-radius:12px;padding:6px;box-shadow:0 12px 36px var(--profile-theme-0009,#0009);min-width:190px}
 .message-menu button{display:block;width:100%;text-align:left;background:transparent;padding:10px;border-radius:8px}
 .message-menu button:hover{background:var(--message-hover-color,var(--profile-theme-2b4933,#2b2e49))}
+.reply-preview{display:flex;align-items:center;gap:10px;flex:0 0 100%;min-width:0;padding:9px 12px;border-left:3px solid var(--navigation-accent,var(--profile-theme-8b7cff,#8b7cff));border-radius:8px;background:var(--profile-theme-172a1d,#17182a)}
+.reply-preview-content{display:grid;gap:2px;min-width:0;flex:1}
+.reply-preview-title{font-size:11px;font-weight:800;color:var(--navigation-accent,var(--profile-theme-b9ebca,#b9bbeb))}
+.reply-preview-text{font-size:12px;color:var(--profile-theme-cbdccb,#cbd1dc);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.reply-preview-cancel{flex:none;padding:5px 9px!important;min-width:0!important;font-size:16px!important;line-height:1}
+.message-reply-quote{display:grid;gap:2px;margin:0 0 9px;padding:7px 10px;border-left:3px solid var(--navigation-accent,var(--profile-theme-8b7cff,#8b7cff));border-radius:7px;background:var(--profile-theme-101f16,#10101f);cursor:pointer}
+.message-reply-quote:hover{filter:brightness(1.12)}
+.message-reply-author{font-size:11px;font-weight:800;color:var(--navigation-accent,var(--profile-theme-b9ebca,#b9bbeb))}
+.message-reply-text{font-size:12px;color:var(--profile-theme-cbdccb,#cbd1dc);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.msg.reply-target-highlight{outline:2px solid var(--navigation-accent,var(--profile-theme-8b7cff,#8b7cff));outline-offset:3px}
 
 .msg-person{display:flex;align-items:center;gap:8px;margin-bottom:8px;min-width:0;width:fit-content;max-width:100%;padding:5px 8px;border:1px solid transparent;border-radius:11px}
 .avatar{width:30px;height:30px;flex:0 0 30px;border-radius:50%;object-fit:cover;background:var(--profile-theme-304a37,#30334a);display:grid;place-items:center;color:var(--profile-theme-fff,#fff);font-size:12px;font-weight:800;border:1px solid var(--profile-theme-607b65,#60657b)}
@@ -1030,7 +1040,7 @@ body.light .voice-call-close{background:#e4ece5;color:#263c2b}
       </div>
     </details>
   </div>
-</header><div id="searchPanel" class="search-panel hidden"><input id="searchInput" maxlength="80" placeholder="Pesquisar nesta conversa..."><button id="searchBtn">Buscar</button><button id="searchClose" class="secondary">Fechar</button></div><div id="searchStatus" class="search-status hidden"></div><div id="pinBar" class="pin-bar hidden"></div><div id="messages" class="messages"><p class="muted">Carregando mensagens...</p></div><div id="typingIndicator" class="typing-indicator"></div><form id="sendForm" class="composer"><div id="attachmentPreview" class="hidden"></div><input id="fileInput" class="hidden" type="file"><details id="composerActionsDropdown" class="composer-actions-dropdown"><summary class="composer-actions-trigger" aria-label="Abrir ferramentas da mensagem" title="Ferramentas da mensagem"><span aria-hidden="true">＋</span></summary><div id="composerActionsMenu" class="composer-actions-menu"><div class="composer-actions-heading">Ferramentas da mensagem</div><button id="attachBtn" class="secondary composer-action" type="button"><span class="composer-action-icon" aria-hidden="true">📎</span><span>Anexar arquivo</span></button><button id="gifBtn" class="secondary composer-action" type="button" aria-label="Abrir biblioteca de imagens PNG"><span class="composer-action-icon" aria-hidden="true">▧</span><span>GIFs e imagens</span></button></div></details><input id="message" maxlength="500" autocomplete="off" placeholder="Escreva uma mensagem..."><button id="sendBtn" type="submit">Enviar</button></form></div></div></div></section><div id="messageMenu" class="message-menu hidden"><button id="pinMessage">Fixar mensagem</button><button id="unpinMessage" class="hidden">Desafixar mensagem</button><button id="editMessage" class="hidden" type="button">Editar mensagem/enquete</button><button id="deleteMessage" class="hidden">Excluir mensagem</button><button id="addPrivate">Adicionar chat privado</button><div id="viewProfileModal" class="modal-backdrop hidden"><div class="modal-card"><div style="display:flex;align-items:center;gap:14px"><img id="viewProfileAvatar" class="profile-preview" alt="Foto de perfil"><div><h2 id="viewProfileName" style="margin:0 0 4px"></h2><p id="viewProfileUsername" class="muted" style="margin:0;font-size:12px"></p><p style="margin:7px 0 0;font-size:12px"><span id="viewProfileDot" class="status-dot offline"></span> <span id="viewProfileStatus">offline</span></p></div></div><p id="viewProfileTagline" class="muted" style="margin:14px 0 4px;font-size:13px"></p><p id="viewProfileBio" style="line-height:1.5;margin:8px 0 6px"></p><div class="modal-actions"><button id="closeViewProfile" class="secondary" type="button">Fechar</button></div></div></div></div><div id="profileModal" class="modal-backdrop hidden"><div class="modal-card"><h2>Meu perfil</h2><p class="muted" style="font-size:12px">Personalize como as outras pessoas veem você.</p><div style="display:flex;align-items:center;gap:14px;margin:16px 0"><img id="profilePreview" class="profile-preview" alt="Foto de perfil"><div><button id="chooseAvatar" class="secondary" type="button">Escolher foto</button><input id="avatarInput" class="hidden" type="file" accept="image/png,image/jpeg,image/webp"><button id="removeAvatar" class="secondary" type="button" style="display:block;margin-top:7px">Remover foto</button></div></div><div class="field"><label for="profileNickname">Apelido</label><input id="profileNickname" maxlength="24" placeholder="Como quer aparecer no chat?"></div><div class="field"><label for="profileStatusText">Status personalizado</label><input id="profileStatusText" maxlength="40" placeholder="Ex.: Construindo mods de SM64"></div><div class="field"><label for="profileBio">Descrição</label><textarea id="profileBio" maxlength="160" placeholder="Conte algo sobre você (sem dados pessoais)."></textarea></div><div class="field"><label for="profileColor">Cor de destaque</label><select id="profileColor"><option value="#8b7cff">Roxo</option><option value="#4da3ff">Azul</option><option value="#43c99a">Verde</option><option value="#ff9b52">Laranja</option><option value="#ed6b9b">Rosa</option><option value="#e0bd55">Dourado</option><option value="#ef5350">Vermelho</option><option value="#26c6da">Ciano</option><option value="#00a896">Turquesa</option><option value="#5c6bc0">Índigo</option><option value="#ff6f61">Coral</option><option value="#9aa4b2">Cinza</option></select></div><p id="profileError" class="error"></p><div class="modal-actions"><button id="cancelProfile" class="secondary" type="button">Cancelar</button><button id="saveProfile" type="button">Salvar perfil</button></div></div></div>
+</header><div id="searchPanel" class="search-panel hidden"><input id="searchInput" maxlength="80" placeholder="Pesquisar nesta conversa..."><button id="searchBtn">Buscar</button><button id="searchClose" class="secondary">Fechar</button></div><div id="searchStatus" class="search-status hidden"></div><div id="pinBar" class="pin-bar hidden"></div><div id="messages" class="messages"><p class="muted">Carregando mensagens...</p></div><div id="typingIndicator" class="typing-indicator"></div><form id="sendForm" class="composer"><div id="attachmentPreview" class="hidden"></div><div id="replyPreview" class="reply-preview hidden"><div class="reply-preview-content"><span id="replyPreviewTitle" class="reply-preview-title">Respondendo</span><span id="replyPreviewText" class="reply-preview-text"></span></div><button id="replyPreviewCancel" class="secondary reply-preview-cancel" type="button" title="Cancelar resposta" aria-label="Cancelar resposta">×</button></div><input id="fileInput" class="hidden" type="file"><details id="composerActionsDropdown" class="composer-actions-dropdown"><summary class="composer-actions-trigger" aria-label="Abrir ferramentas da mensagem" title="Ferramentas da mensagem"><span aria-hidden="true">＋</span></summary><div id="composerActionsMenu" class="composer-actions-menu"><div class="composer-actions-heading">Ferramentas da mensagem</div><button id="attachBtn" class="secondary composer-action" type="button"><span class="composer-action-icon" aria-hidden="true">📎</span><span>Anexar arquivo</span></button><button id="gifBtn" class="secondary composer-action" type="button" aria-label="Abrir biblioteca de imagens PNG"><span class="composer-action-icon" aria-hidden="true">▧</span><span>GIFs e imagens</span></button></div></details><input id="message" maxlength="500" autocomplete="off" placeholder="Escreva uma mensagem..."><button id="sendBtn" type="submit">Enviar</button></form></div></div></div></section><div id="messageMenu" class="message-menu hidden"><button id="replyMessage" type="button">Responder</button><button id="pinMessage">Fixar mensagem</button><button id="unpinMessage" class="hidden">Desafixar mensagem</button><button id="editMessage" class="hidden" type="button">Editar mensagem/enquete</button><button id="deleteMessage" class="hidden">Excluir mensagem</button><button id="addPrivate">Adicionar chat privado</button><div id="viewProfileModal" class="modal-backdrop hidden"><div class="modal-card"><div style="display:flex;align-items:center;gap:14px"><img id="viewProfileAvatar" class="profile-preview" alt="Foto de perfil"><div><h2 id="viewProfileName" style="margin:0 0 4px"></h2><p id="viewProfileUsername" class="muted" style="margin:0;font-size:12px"></p><p style="margin:7px 0 0;font-size:12px"><span id="viewProfileDot" class="status-dot offline"></span> <span id="viewProfileStatus">offline</span></p></div></div><p id="viewProfileTagline" class="muted" style="margin:14px 0 4px;font-size:13px"></p><p id="viewProfileBio" style="line-height:1.5;margin:8px 0 6px"></p><div class="modal-actions"><button id="closeViewProfile" class="secondary" type="button">Fechar</button></div></div></div></div><div id="profileModal" class="modal-backdrop hidden"><div class="modal-card"><h2>Meu perfil</h2><p class="muted" style="font-size:12px">Personalize como as outras pessoas veem você.</p><div style="display:flex;align-items:center;gap:14px;margin:16px 0"><img id="profilePreview" class="profile-preview" alt="Foto de perfil"><div><button id="chooseAvatar" class="secondary" type="button">Escolher foto</button><input id="avatarInput" class="hidden" type="file" accept="image/png,image/jpeg,image/webp"><button id="removeAvatar" class="secondary" type="button" style="display:block;margin-top:7px">Remover foto</button></div></div><div class="field"><label for="profileNickname">Apelido</label><input id="profileNickname" maxlength="24" placeholder="Como quer aparecer no chat?"></div><div class="field"><label for="profileStatusText">Status personalizado</label><input id="profileStatusText" maxlength="40" placeholder="Ex.: Construindo mods de SM64"></div><div class="field"><label for="profileBio">Descrição</label><textarea id="profileBio" maxlength="160" placeholder="Conte algo sobre você (sem dados pessoais)."></textarea></div><div class="field"><label for="profileColor">Cor de destaque</label><select id="profileColor"><option value="#8b7cff">Roxo</option><option value="#4da3ff">Azul</option><option value="#43c99a">Verde</option><option value="#ff9b52">Laranja</option><option value="#ed6b9b">Rosa</option><option value="#e0bd55">Dourado</option><option value="#ef5350">Vermelho</option><option value="#26c6da">Ciano</option><option value="#00a896">Turquesa</option><option value="#5c6bc0">Índigo</option><option value="#ff6f61">Coral</option><option value="#9aa4b2">Cinza</option></select></div><p id="profileError" class="error"></p><div class="modal-actions"><button id="cancelProfile" class="secondary" type="button">Cancelar</button><button id="saveProfile" type="button">Salvar perfil</button></div></div></div>
 </div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -1079,7 +1089,7 @@ function updateHeaderStatus(){
 function profileAvatarData(uid){const p=profileCache.get(uid);return p&&p.avatarData?"data:"+(p.avatarType||"image/jpeg")+";base64,"+p.avatarData:null}
 let stopMentionNotifications=null,mentionNotifications=[],mentionAllowedUids=null,mentionSuggestionItems=[],mentionSuggestionIndex=0,mentionActiveToken=null,mentionSuggestionBox=null,mentionToastRoot=null,mentionToastId=null,pendingMentionJump=null;
 let mode="login",stopMessages=null,stopConversations=null,stopProfiles=null,stopPresence=null,stopPins=null,stopTyping=null,currentName="",activeConversationId=null,activeGroupRoomId=null,pendingPrivateUid=null;
-let currentRoomKey="general",currentMessagesCollection=null,profileCache=new Map(),presenceCache=new Map(),privateListRows=[],allPrivateListRows=[],activePins=[],menuTarget=null,messageEditState=null,pollEditState=null,lastRenderedMessageDocs=[],lastMessageDocs=[],searchModeActive=false,avatarDraft=null,avatarRemoved=false,lastInteraction=Date.now(),lastPresenceWrite=0,lastPresenceState="",presenceInterval=null,typingActive=false,lastTypingWrite=0,typingStopTimer=null,activityListenersStarted=false;
+let currentRoomKey="general",currentMessagesCollection=null,profileCache=new Map(),presenceCache=new Map(),privateListRows=[],allPrivateListRows=[],activePins=[],menuTarget=null,messageEditState=null,pollEditState=null,lastRenderedMessageDocs=[],lastMessageDocs=[],searchModeActive=false,replyTarget=null,avatarDraft=null,avatarRemoved=false,lastInteraction=Date.now(),lastPresenceWrite=0,lastPresenceState="",presenceInterval=null,typingActive=false,lastTypingWrite=0,typingStopTimer=null,activityListenersStarted=false;
 
 let userSettings={theme:"dark",soundEnabled:false,desktopNotificationsEnabled:false,batterySaverEnabled:false};
 let unreadCounts=new Map(),unreadReadAt=new Map(),unreadStops=new Map(),unreadStarting=new Map(),unreadDesiredRoomIds=new Set(),unreadRefreshGeneration=0,stopBanWatch=null,featureModalRoot=null,featureModalContent=null,messageAudio=null,batteryRealtimePaused=false;
@@ -3748,6 +3758,12 @@ function renderMessageDocs(docs){
     const dot=document.createElement("span");dot.className="status-dot";
     meta.append(who,dot);person.appendChild(meta);
     person.addEventListener("click",()=>openUserProfile(d.uid));el.appendChild(person);
+    if(d.replyTo&&typeof d.replyTo==="object"){
+      const quote=document.createElement("div");quote.className="message-reply-quote";quote.title="Ir para mensagem original";
+      const author=document.createElement("span");author.className="message-reply-author";author.textContent="↪ "+String(d.replyTo.username||"Jogador").slice(0,32);
+      const preview=document.createElement("span");preview.className="message-reply-text";preview.textContent=String(d.replyTo.text||"Mensagem").slice(0,180);
+      quote.append(author,preview);quote.addEventListener("click",()=>scrollToRepliedMessage(d.replyTo.messageId));el.appendChild(quote);
+    }
     if(d.text&&!d.pollId)renderMessageBody(el,String(d.text));
     if(d.attachment&&typeof d.attachment.data==="string"){
       const att=document.createElement("div");att.className="attachment-preview";const audioInfo=getAudioAttachmentInfo(d.attachment),mime=d.attachment.type||"application/octet-stream",url="data:"+(audioInfo.isAudio?audioInfo.mime:mime)+";base64,"+d.attachment.data,fileName=d.attachment.name||"arquivo";
@@ -3856,8 +3872,41 @@ function renderPinBar(){
   if(activePins.length>5){const more=document.createElement("span");more.className="muted";more.textContent="+"+(activePins.length-5)+" fixadas";bar.appendChild(more)}
 }
 function canDeleteMessage(data){const channel=communityChannels.get(currentRoomKey);return !!auth.currentUser&&!!data&&(data.uid===auth.currentUser.uid||isModerator(auth.currentUser)||(channel&&communityHasPermission(channel.groupId,"manageMessages",currentRoomKey)))}
+function getReplyPreviewText(data){
+  if(data&&data.pollId)return "Enquete";
+  if(data&&data.text&&String(data.text).trim())return String(data.text).trim().slice(0,180);
+  if(data&&data.attachment)return "Anexo: "+String(data.attachment.name||"arquivo").slice(0,150);
+  return "Mensagem";
+}
+function renderReplyComposerPreview(){
+  const preview=$("replyPreview");if(!preview)return;
+  if(!replyTarget){preview.classList.add("hidden");$("replyPreviewText").textContent="";return}
+  $("replyPreviewTitle").textContent="Respondendo a "+displayName(replyTarget.data.uid,replyTarget.data.username||"Jogador");
+  $("replyPreviewText").textContent=getReplyPreviewText(replyTarget.data);
+  preview.classList.remove("hidden");
+}
+function cancelMessageReply(){
+  replyTarget=null;renderReplyComposerPreview();$("message").focus();
+}
+function startMessageReply(){
+  const target=menuTarget;
+  $("messageMenu").classList.add("hidden");
+  if(!target||!auth.currentUser)return;
+  replyTarget={id:target.id,roomKey:target.roomKey,data:target.data};
+  renderReplyComposerPreview();
+  $("message").focus();
+}
+function scrollToRepliedMessage(messageId){
+  if(!messageId)return;
+  const target=Array.from($("messages").querySelectorAll(".msg")).find(el=>el.dataset.coopMessageId===String(messageId));
+  if(!target)return;
+  target.scrollIntoView({behavior:"smooth",block:"center"});
+  target.classList.add("reply-target-highlight");
+  setTimeout(()=>target.classList.remove("reply-target-highlight"),1500);
+}
 function showMessageMenu(ev,messageId,data){
   pendingPrivateUid=data.uid;menuTarget={id:messageId,data,roomKey:currentRoomKey};
+  $("replyMessage").classList.toggle("hidden",!auth.currentUser||!data.uid||!menuTarget||menuTarget.roomKey!==currentRoomKey);
   const pinned=activePins.some(p=>p.id===currentRoomKey+"_"+messageId);
   $("pinMessage").classList.toggle("hidden",!canPinInRoom(currentRoomKey)||pinned);
   $("unpinMessage").classList.toggle("hidden",!canPinInRoom(currentRoomKey)||!pinned);
@@ -5187,6 +5236,9 @@ $("sendForm").addEventListener("submit",async e=>{
   try{
     const target=getRoomMessagesCollection(currentRoomKey);
     const payload={uid:auth.currentUser.uid,username:currentName,text:text.slice(0,500),createdAt:firebase.firestore.FieldValue.serverTimestamp()};
+    if(replyTarget&&replyTarget.roomKey===currentRoomKey){
+      payload.replyTo={messageId:String(replyTarget.id).slice(0,180),uid:String(replyTarget.data.uid||"").slice(0,128),username:String(replyTarget.data.username||"Jogador").slice(0,32),text:getReplyPreviewText(replyTarget.data)};
+    }
     if(pendingAttachment){
       const file=pendingAttachment;
       if(file.provider){
@@ -5217,10 +5269,12 @@ $("sendForm").addEventListener("submit",async e=>{
     }
     if(stickerIdToRemember)rememberStickerUse(stickerIdToRemember);
     if(pendingAttachment&&pendingAttachment.provider)registerExternalGifShare(pendingAttachment).catch(()=>{});
-    $("message").value="";$("fileInput").value="";pendingAttachment=null;$("attachmentPreview").textContent="";$("attachmentPreview").classList.add("hidden");hideMentionSuggestions();stopTypingIndicator();
+    $("message").value="";$("fileInput").value="";pendingAttachment=null;replyTarget=null;renderReplyComposerPreview();$("attachmentPreview").textContent="";$("attachmentPreview").classList.add("hidden");hideMentionSuggestions();stopTypingIndicator();
   }catch(err){console.error(err);alert("Não foi possível enviar. Publique as novas regras do Firestore e tente novamente.")}
   finally{$("sendBtn").disabled=false;$("attachBtn").disabled=false}
 });
+$("replyMessage").onclick=startMessageReply;
+$("replyPreviewCancel").onclick=cancelMessageReply;
 $("profileBtn").onclick=openProfileEditor;
 $("closeViewProfile").onclick=()=>$("viewProfileModal").classList.add("hidden");
 $("cancelProfile").onclick=()=>$("profileModal").classList.add("hidden");
