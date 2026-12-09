@@ -388,6 +388,30 @@ service cloud.firestore {
       return exists(participantPath) && get(participantPath).data.uid == userId;
     }
 
+    function voiceSlotOwnedAfter(roomId, sessionId, userId) {
+      let slot0 = /databases/$(database)/documents/voiceRooms/$(roomId)/slots/0;
+      let slot1 = /databases/$(database)/documents/voiceRooms/$(roomId)/slots/1;
+      let slot2 = /databases/$(database)/documents/voiceRooms/$(roomId)/slots/2;
+      let slot3 = /databases/$(database)/documents/voiceRooms/$(roomId)/slots/3;
+      return (existsAfter(slot0) && getAfter(slot0).data.uid == userId && getAfter(slot0).data.sessionId == sessionId)
+        || (existsAfter(slot1) && getAfter(slot1).data.uid == userId && getAfter(slot1).data.sessionId == sessionId)
+        || (existsAfter(slot2) && getAfter(slot2).data.uid == userId && getAfter(slot2).data.sessionId == sessionId)
+        || (existsAfter(slot3) && getAfter(slot3).data.uid == userId && getAfter(slot3).data.sessionId == sessionId);
+    }
+
+    function validVoiceSlot(slotId) {
+      let data = request.resource.data;
+      return slotId in ['0', '1', '2', '3']
+        && data.keys().hasOnly(['uid', 'sessionId', 'joinedAt', 'heartbeatAt'])
+        && data.keys().hasAll(['uid', 'sessionId', 'joinedAt', 'heartbeatAt'])
+        && data.uid == request.auth.uid
+        && data.sessionId is string
+        && data.sessionId.size() >= 1
+        && data.sessionId.size() <= 100
+        && data.joinedAt == request.time
+        && data.heartbeatAt == request.time;
+    }
+
     function validVoiceParticipant() {
       let data = request.resource.data;
       return data.keys().hasOnly(['uid', 'displayName', 'muted', 'joinedAt', 'heartbeatAt'])
@@ -909,9 +933,26 @@ service cloud.firestore {
     match /voiceRooms/{roomId} {
       allow read, write: if false;
 
+      match /slots/{slotId} {
+        allow read: if canJoinVoiceRoom(roomId);
+        allow create: if canJoinVoiceRoom(roomId) && validVoiceSlot(slotId);
+        allow update: if canJoinVoiceRoom(roomId) && (
+          (resource.data.uid == request.auth.uid
+            && request.resource.data.uid == resource.data.uid
+            && request.resource.data.sessionId == resource.data.sessionId
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['heartbeatAt'])
+            && request.resource.data.heartbeatAt == request.time)
+          || (resource.data.get('heartbeatAt', request.time) < request.time - duration.value(60, 's')
+            && validVoiceSlot(slotId))
+        );
+        allow delete: if (activeUser() && resource.data.uid == request.auth.uid)
+          || (canJoinVoiceRoom(roomId)
+            && resource.data.get('heartbeatAt', request.time) < request.time - duration.value(60, 's'));
+      }
+
       match /participants/{sessionId} {
         allow read: if canJoinVoiceRoom(roomId);
-        allow create: if canJoinVoiceRoom(roomId) && validVoiceParticipant();
+        allow create: if canJoinVoiceRoom(roomId) && validVoiceParticipant() && voiceSlotOwnedAfter(roomId, sessionId, request.auth.uid);
         allow update: if canJoinVoiceRoom(roomId)
           && resource.data.uid == request.auth.uid
           && request.resource.data.uid == resource.data.uid
