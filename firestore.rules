@@ -36,6 +36,80 @@ service cloud.firestore {
         && !(userId in ['ho5Z7MBHgCMOvj7fMzUAV5Op9u72', 'D9DzVHLcBPZOIDpKVI8gVpCzRNv1']);
     }
 
+    function validExternalGifAttachment(attachment) {
+      return attachment is map
+        && attachment.keys().hasAll(['name', 'type', 'size', 'provider', 'providerId'])
+        && attachment.name is string
+        && attachment.name.size() >= 1
+        && attachment.name.size() <= 120
+        && attachment.type == 'image/gif'
+        && attachment.size is int
+        && attachment.size == 0
+        && attachment.providerId is string
+        && attachment.providerId.size() >= 1
+        && attachment.providerId.size() <= 180
+        && (
+          (
+            attachment.provider in ['giphy', 'klipy']
+            && attachment.keys().hasOnly(['name', 'type', 'size', 'provider', 'providerId'])
+          )
+          || (
+            attachment.provider == 'openverse'
+            && attachment.keys().hasOnly(['name', 'type', 'size', 'provider', 'providerId', 'externalUrl', 'landingUrl', 'creator', 'license', 'licenseUrl', 'attribution'])
+            && attachment.keys().hasAll(['externalUrl', 'landingUrl', 'license'])
+            && attachment.externalUrl is string
+            && attachment.externalUrl.size() >= 9
+            && attachment.externalUrl.size() <= 2048
+            && attachment.externalUrl.matches('https://.*')
+            && attachment.landingUrl is string
+            && attachment.landingUrl.size() <= 2048
+            && (attachment.landingUrl == '' || attachment.landingUrl.matches('https://.*'))
+            && attachment.license is string
+            && attachment.license.size() <= 40
+            && (!('creator' in attachment) || (attachment.creator is string && attachment.creator.size() <= 160))
+            && (!('licenseUrl' in attachment) || (attachment.licenseUrl is string && attachment.licenseUrl.size() <= 500))
+            && (!('attribution' in attachment) || (attachment.attribution is string && attachment.attribution.size() <= 500))
+          )
+        );
+    }
+
+    function validStoredAttachment(attachment) {
+      return validExternalGifAttachment(attachment)
+        || (
+          attachment is map
+          && attachment.keys().hasOnly(['name', 'type', 'size', 'data'])
+          && attachment.name is string
+          && attachment.name.size() >= 1
+          && attachment.name.size() <= 120
+          && attachment.type is string
+          && attachment.type.size() >= 1
+          && attachment.type.size() <= 150
+          && attachment.size is int
+          && attachment.size > 0
+          && attachment.size <= 780000
+          && attachment.data is string
+          && attachment.data.size() <= 1040000
+        );
+    }
+
+    function validEditedAttachment(attachment) {
+      return validExternalGifAttachment(attachment)
+        || (
+          attachment is map
+          && attachment.keys().hasOnly(['name', 'type', 'size', 'data'])
+          && attachment.name is string
+          && attachment.name.size() >= 1
+          && attachment.name.size() <= 120
+          && attachment.type in ['image/png', 'image/jpeg', 'image/webp', 'image/gif']
+          && attachment.size is int
+          && attachment.size > 0
+          && attachment.size <= 780000
+          && attachment.data is string
+          && attachment.data.size() >= 1
+          && attachment.data.size() <= 1040000
+        );
+    }
+
     function validChatMessage() {
       let data = request.resource.data;
       return data.keys().hasOnly(['uid', 'username', 'text', 'createdAt', 'attachment', 'pollId'])
@@ -46,23 +120,8 @@ service cloud.firestore {
         && (data.text.size() >= 1 || 'attachment' in data || 'pollId' in data)
         && (!('pollId' in data) || (data.pollId is string && data.pollId.size() >= 1 && data.pollId.size() <= 180 && data.text.size() >= 1 && !('attachment' in data)))
         && data.createdAt == request.time
-        && (!('attachment' in data) || (
-          data.attachment is map
-          && data.attachment.keys().hasOnly(['name', 'type', 'size', 'data'])
-          && data.attachment.name is string
-          && data.attachment.name.size() >= 1
-          && data.attachment.name.size() <= 120
-          && data.attachment.type is string
-      && data.attachment.type.size() >= 1
-      && data.attachment.type.size() <= 150
-          && data.attachment.size is int
-          && data.attachment.size > 0
-          && data.attachment.size <= 780000
-          && data.attachment.data is string
-          && data.attachment.data.size() <= 1040000
-        ));
+        && (!('attachment' in data) || validStoredAttachment(data.attachment));
     }
-
 
     function validEditedChatMessage() {
       let data = request.resource.data;
@@ -71,21 +130,7 @@ service cloud.firestore {
         && data.text is string
         && data.text.size() <= 500
         && (data.text.size() >= 1 || 'attachment' in data)
-        && (!changed.hasAny(['attachment']) || (
-          'attachment' in data
-          && data.attachment is map
-          && data.attachment.keys().hasOnly(['name', 'type', 'size', 'data'])
-          && data.attachment.name is string
-          && data.attachment.name.size() >= 1
-          && data.attachment.name.size() <= 120
-          && data.attachment.type in ['image/png', 'image/jpeg', 'image/webp', 'image/gif']
-          && data.attachment.size is int
-          && data.attachment.size > 0
-          && data.attachment.size <= 780000
-          && data.attachment.data is string
-          && data.attachment.data.size() >= 1
-          && data.attachment.data.size() <= 1040000
-        ));
+        && (!changed.hasAny(['attachment']) || ('attachment' in data && validEditedAttachment(data.attachment)));
     }
 
     function validPollReference(roomId, messageId) {
@@ -96,6 +141,20 @@ service cloud.firestore {
         && getAfter(/databases/$(database)/documents/polls/$(data.pollId)).data.messageId == messageId
         && getAfter(/databases/$(database)/documents/polls/$(data.pollId)).data.uid == request.auth.uid
       );
+    }
+
+    match /appSettings/{settingId} {
+      allow get: if activeUser() && settingId == 'gifProviders';
+      allow list: if false;
+      allow create, update: if isModerator()
+        && settingId == 'gifProviders'
+        && request.resource.data.keys().hasOnly(['giphyKey', 'klipyAppKey', 'updatedBy', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['updatedBy', 'updatedAt'])
+        && (!('giphyKey' in request.resource.data) || (request.resource.data.giphyKey is string && request.resource.data.giphyKey.size() <= 250))
+        && (!('klipyAppKey' in request.resource.data) || (request.resource.data.klipyAppKey is string && request.resource.data.klipyAppKey.size() <= 250))
+        && request.resource.data.updatedBy == request.auth.uid
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
     }
 
     match /stickers/{stickerId} {
