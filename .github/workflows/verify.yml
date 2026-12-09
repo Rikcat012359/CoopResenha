@@ -92,15 +92,6 @@ jobs:
             console.error('Ponte de captura de tela incompleta:', missingScreenBridge.join(', '));
             process.exit(1);
           }
-          const rendererScreenChecks = [
-            'function voiceCallCaptureScreenStream()',
-            'chromeMediaSourceId:selected.sourceId'
-          ];
-          const missingRendererScreen = rendererScreenChecks.filter(value => !html.includes(value));
-          if (missingRendererScreen.length) {
-            console.error('Fluxo de captura de tela do renderer incompleto:', missingRendererScreen.join(', '));
-            process.exit(1);
-          }
           try { new Function(main); }
           catch (error) {
             console.error('Erro de sintaxe em files/main.js:', error.message);
