@@ -811,7 +811,7 @@ let currentRoomKey="general",currentMessagesCollection=null,profileCache=new Map
 
 let userSettings={theme:"dark",soundEnabled:false,desktopNotificationsEnabled:false,batterySaverEnabled:false};
 let unreadCounts=new Map(),unreadReadAt=new Map(),unreadStops=new Map(),unreadStarting=new Map(),unreadDesiredRoomIds=new Set(),unreadRefreshGeneration=0,stopBanWatch=null,featureModalRoot=null,featureModalContent=null,messageAudio=null,batteryRealtimePaused=false;
-let stopCommunityGroups=null,communityChannelStops=new Map(),communityCategoryStops=new Map(),communityRoleStops=new Map(),communityMemberStops=new Map(),communityGroups=new Map(),communityChannels=new Map(),communityCategories=new Map(),communityRoleDefinitions=new Map(),communityMembers=new Map(),activeCommunityGroupId=null,activeCommunityChannelId=null,collapsedCommunityCategories=new Set(),communityIconDraft=null,communityIconPreviewUrl=null;
+let stopCommunityGroups=null,communityChannelStops=new Map(),communityCategoryStops=new Map(),communityRoleStops=new Map(),communityMemberStops=new Map(),communityGroups=new Map(),communityChannels=new Map(),communityCategories=new Map(),communityRoleDefinitions=new Map(),communityMembers=new Map(),activeCommunityGroupId=null,activeCommunityChannelId=null,collapsedCommunityCategories=new Set(),communityIconDraft=null,communityIconPreviewUrl=null,communityIconRemoved=false;
 
 const COMMUNITY_PERMISSION_GROUPS=[
   {title:"Básico",items:[
@@ -3386,8 +3386,16 @@ async function publishTyping(){
   }
   typingStopTimer=setTimeout(stopTypingIndicator,4500);
 }
+function resetCommunityComposerPermissions(){
+  $("message").disabled=false;$("sendBtn").disabled=false;
+  const attach=$("attachBtn"),gif=$("gifBtn");if(attach)attach.disabled=false;if(gif)gif.disabled=false;
+}
+function showHomeCommunitySidebar(){
+  activeCommunityGroupId=null;activeCommunityChannelId=null;renderCommunityNav();applyCommunityAccent();
+}
 function openGeneral(){
-  stopTypingIndicator();activeConversationId=null;activeGroupRoomId=null;activeCommunityGroupId=null;activeCommunityChannelId=null;currentRoomKey="general";mentionAllowedUids=null;markMentionNotificationsReadForRoom(currentRoomKey);applyCommunityAccent();
+  stopTypingIndicator();activeConversationId=null;activeGroupRoomId=null;showHomeCommunitySidebar();currentRoomKey="general";mentionAllowedUids=null;markMentionNotificationsReadForRoom(currentRoomKey);
+  resetCommunityComposerPermissions();
   $("roomTitle").textContent="# geral";$("generalNav").classList.add("active");
   document.querySelectorAll(".group-link,.private-link").forEach(x=>x.classList.remove("active"));
   $("message").placeholder="Escreva uma mensagem...";
@@ -3395,7 +3403,7 @@ function openGeneral(){
 }
 function openGroup(roomId){
   const names={mods:"# Mods",smwcoopdx:"# SMWCoopDX"};if(!names[roomId])return;
-  stopTypingIndicator();activeConversationId=null;activeGroupRoomId=roomId;activeCommunityGroupId=null;activeCommunityChannelId=null;currentRoomKey=roomId;mentionAllowedUids=null;markMentionNotificationsReadForRoom(currentRoomKey);applyCommunityAccent();
+  stopTypingIndicator();activeConversationId=null;activeGroupRoomId=roomId;showHomeCommunitySidebar();currentRoomKey=roomId;mentionAllowedUids=null;markMentionNotificationsReadForRoom(currentRoomKey);resetCommunityComposerPermissions();
   $("roomTitle").textContent=names[roomId];$("generalNav").classList.remove("active");
   document.querySelectorAll(".group-link").forEach(x=>x.classList.toggle("active",x.dataset.room===roomId));
   document.querySelectorAll(".private-link").forEach(x=>x.classList.remove("active"));
@@ -3403,7 +3411,7 @@ function openGroup(roomId){
   listenToMessages(db.collection("groups").doc(roomId).collection("messages"));listenPins();listenTyping();markRoomRead(roomId);updateHeaderStatus();
 }
 async function openPrivate(conversationId,otherUid,otherName){
-  stopTypingIndicator();activeConversationId=conversationId;activeGroupRoomId=null;activeCommunityGroupId=null;activeCommunityChannelId=null;currentRoomKey=conversationId;applyCommunityAccent();mentionAllowedUids=new Set([auth.currentUser.uid,otherUid]);markMentionNotificationsReadForRoom(currentRoomKey);
+  stopTypingIndicator();activeConversationId=conversationId;activeGroupRoomId=null;showHomeCommunitySidebar();currentRoomKey=conversationId;mentionAllowedUids=new Set([auth.currentUser.uid,otherUid]);markMentionNotificationsReadForRoom(currentRoomKey);resetCommunityComposerPermissions();
   $("roomTitle").textContent="@"+displayName(otherUid,otherName);$("generalNav").classList.remove("active");document.querySelectorAll(".group-link").forEach(x=>x.classList.remove("active"));
   document.querySelectorAll(".private-link").forEach(x=>x.classList.toggle("active",x.dataset.id===conversationId));
   $("message").placeholder="Mensagem privada para "+displayName(otherUid,otherName)+"...";
@@ -3615,6 +3623,7 @@ function addPollOptionRow(value){
 }
 async function publishPoll(){
   if(!auth.currentUser)return;
+  const activeChannel=communityChannels.get(currentRoomKey);if(activeChannel&&!communityHasPermission(activeChannel.groupId,"createPolls",currentRoomKey)){alert("Você não tem permissão para criar enquetes neste canal.");return}
   const question=$("pollQuestionInput").value.trim(),type=$("pollTypeSelect").value;
   if(!question){alert("Escreva a pergunta da enquete.");$("pollQuestionInput").focus();return}
   let options=pollFixedOptions(type);
@@ -3829,6 +3838,9 @@ $("message").addEventListener("blur",()=>{stopTypingIndicator();setTimeout(()=>{
 $("sendForm").addEventListener("submit",async e=>{
   e.preventDefault();const text=$("message").value.trim();
   if((!text&&!pendingAttachment)||!auth.currentUser)return;
+  const activeChannel=communityChannels.get(currentRoomKey);
+  if(activeChannel&&!communityHasPermission(activeChannel.groupId,"sendMessages",currentRoomKey)){alert("Você não tem permissão para enviar mensagens neste canal.");return}
+  if(activeChannel&&pendingAttachment&&!communityHasPermission(activeChannel.groupId,"attachFiles",currentRoomKey)){alert("Você não tem permissão para anexar arquivos neste canal.");return}
   $("sendBtn").disabled=true;$("attachBtn").disabled=true;
   const stickerIdToRemember=pendingAttachment&&pendingAttachment.stickerId;
   try{
