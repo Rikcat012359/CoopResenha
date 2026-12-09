@@ -68,6 +68,26 @@ jobs:
             console.error('Ponte de notificações do Electron incompleta.');
             process.exit(1);
           }
+          const desktopMediaChecks = [
+            'function isTrustedAppMediaRequest(webContents, requestingUrl)',
+            'setPermissionCheckHandler(',
+            'setPermissionRequestHandler(',
+            'permission === "media" || permission === "display-capture"',
+            'setDisplayMediaRequestHandler(',
+            'desktopCapturer.getSources(',
+            'request.userGesture !== true',
+            'dialog.showMessageBox('
+          ];
+          const missingDesktopMedia = desktopMediaChecks.filter(value => !main.includes(value));
+          if (missingDesktopMedia.length) {
+            console.error('Integração de mídia do Electron incompleta:', missingDesktopMedia.join(', '));
+            process.exit(1);
+          }
+          try { new Function(main); }
+          catch (error) {
+            console.error('Erro de sintaxe em files/main.js:', error.message);
+            process.exit(1);
+          }
           const browserFeatures = [
             'firebase-messaging-compat.js',
             'firebase.messaging',
