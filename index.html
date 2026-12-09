@@ -889,11 +889,11 @@ body.light .nav-item.active,body.light .nav-item:hover{
       <button id="generalNav" class="nav-item active" type="button"><span class="text-channel-hash">#</span><span>geral</span></button>
       <div class="sidebar-section-divider" role="separator" aria-label="Separação entre chats e chamadas"></div>
       <div class="nav-section-label voice-section-label">CHAMADAS DE VOZ</div>
-      <button id="callRoomOneNav" class="nav-item voice-channel-link" type="button" title="Call 1">
-        <span class="voice-channel-icon" aria-hidden="true">🎧</span><span>Call 1</span>
+      <button id="callRoomOneNav" class="nav-item voice-channel-link" type="button" title="Geral">
+        <span class="voice-channel-icon" aria-hidden="true">🎧</span><span>Geral</span>
       </button>
-      <button id="callRoomTwoNav" class="nav-item voice-channel-link" type="button" title="Call 2">
-        <span class="voice-channel-icon" aria-hidden="true">🎧</span><span>Call 2</span>
+      <button id="callRoomTwoNav" class="nav-item voice-channel-link" type="button" title="SM64CoopDX">
+        <span class="voice-channel-icon" aria-hidden="true">🎧</span><span>SM64CoopDX</span>
       </button>
     </div>
   </div>
@@ -4227,7 +4227,7 @@ $("searchInput").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDef
 $("pinMessage").onclick=pinSelectedMessage;
 $("unpinMessage").onclick=unpinSelectedMessage;
 $("editMessage").onclick=editSelectedMessage;$("deleteMessage").onclick=deleteSelectedMessage;
-$("logout").onclick=async()=>{try{if(auth.currentUser)await db.collection("presence").doc(auth.currentUser.uid).delete()}catch(err){console.warn("Não foi possível atualizar a presença antes de sair.",err)}await stopTypingIndicator();await auth.signOut()};$("homeRailBtn").onclick=openGeneral;$("createCommunityBtn").onclick=()=>{communityIconDraft=null;communityIconRemoved=false;openCommunityManager(null)};$("exploreCommunitiesBtn").onclick=openExploreCommunities;$("communitySidebarHeader").onclick=()=>openCommunityManager(activeCommunityGroupId);$("communityManageBtn").onclick=()=>openCommunityManager(activeCommunityGroupId);$("communityInviteBtn").onclick=()=>openCommunityInviteDialog(activeCommunityGroupId);$("communityLeaveBtn").onclick=()=>leaveCommunityGroup(activeCommunityGroupId);$("generalNav").onclick=openGeneral;$("callRoomOneNav").onclick=()=>showVoiceCallComingSoon("Call 1");$("callRoomTwoNav").onclick=()=>showVoiceCallComingSoon("Call 2");$("addPrivate").onclick=()=>{const uid=pendingPrivateUid;$("messageMenu").classList.add("hidden");if(uid)startPrivateChat(uid).catch(err=>{console.error(err);alert("Não foi possível criar o chat privado. Verifique as regras do Firestore.")})};document.addEventListener("click",ev=>{if(!ev.target.closest("#messageMenu")&&!ev.target.closest(".msg"))$("messageMenu").classList.add("hidden")});
+$("logout").onclick=async()=>{try{if(auth.currentUser)await db.collection("presence").doc(auth.currentUser.uid).delete()}catch(err){console.warn("Não foi possível atualizar a presença antes de sair.",err)}await stopTypingIndicator();await auth.signOut()};$("homeRailBtn").onclick=openGeneral;$("createCommunityBtn").onclick=()=>{communityIconDraft=null;communityIconRemoved=false;openCommunityManager(null)};$("exploreCommunitiesBtn").onclick=openExploreCommunities;$("communitySidebarHeader").onclick=()=>openCommunityManager(activeCommunityGroupId);$("communityManageBtn").onclick=()=>openCommunityManager(activeCommunityGroupId);$("communityInviteBtn").onclick=()=>openCommunityInviteDialog(activeCommunityGroupId);$("communityLeaveBtn").onclick=()=>leaveCommunityGroup(activeCommunityGroupId);$("generalNav").onclick=openGeneral;$("callRoomOneNav").onclick=()=>showVoiceCallComingSoon("Geral");$("callRoomTwoNav").onclick=()=>showVoiceCallComingSoon("SM64CoopDX");$("addPrivate").onclick=()=>{const uid=pendingPrivateUid;$("messageMenu").classList.add("hidden");if(uid)startPrivateChat(uid).catch(err=>{console.error(err);alert("Não foi possível criar o chat privado. Verifique as regras do Firestore.")})};document.addEventListener("click",ev=>{if(!ev.target.closest("#messageMenu")&&!ev.target.closest(".msg"))$("messageMenu").classList.add("hidden")});
 })().catch(err=>{console.error(err);document.body.insertAdjacentHTML("afterbegin",'<p style="padding:16px;color:#ff9eaa">Não foi possível iniciar o CoopResenha. Verifique a conexão e recarregue a página.</p>')});
 </script>
 </body></html>
