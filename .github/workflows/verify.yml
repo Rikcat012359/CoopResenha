@@ -96,6 +96,8 @@ jobs:
             'video.dataset.previewSrc=mp4Url',
             'img.dataset.coopLazyGifSrc=url',
             'content-visibility:auto;contain-intrinsic-size:auto 150px',
+            'width:{ideal:1280,max:1920},height:{ideal:720,max:1080},frameRate:{ideal:15,max:24}',
+            'width:{ideal:1280,max:1280},height:{ideal:720,max:720},frameRate:{ideal:20,max:24}',
             'videoTrackFailures:[]',
             'peer.videoTrackFailures.push("tela")',
             'peer.videoTrackFailures.length',
