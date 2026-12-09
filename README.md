@@ -14,7 +14,7 @@ Chat em tempo real para a comunidade SM64CoopDX.
 - A cor configurada em cada chat ou chamada também aparece no destaque visual da lista de salas.
 - Configurações do espaço CoopResenha para o canal #geral e as duas chamadas principais: moderadores podem alterar nome, ícone, descrição e limitar o acesso a usuários selecionados.
 - Salas de voz das comunidades usam as permissões de acesso e fala configuradas nos cargos e nas configurações de cada canal.
-- Chamadas de voz com WebRTC: microfone, áudio dos participantes, lista de pessoas conectadas, silenciar e sair da sala. O limite inicial é de seis participantes por chamada.
+- Chamadas com WebRTC: áudio, câmera e compartilhamento de tela, lista de participantes, controles individuais de mídia e limite de quatro participantes por chamada.
 - Cargos personalizados com nome, cor, ordem e permissões. O dono pode atribuir vários cargos a uma mesma pessoa; até três cargos aparecem junto ao nome nas mensagens.
 - Cargos base de dono, administrador, moderador e membro; permissões para ver canais, enviar mensagens, anexar arquivos, incorporar links, criar enquetes, fixar e moderar mensagens, gerenciar canais/participantes e criar convites.
 - Participantes podem sair das comunidades; o dono permanece como proprietário.
@@ -28,17 +28,31 @@ Chat em tempo real para a comunidade SM64CoopDX.
 - Versão desktop para Windows (Electron), que carrega o site publicado.
 
 ## Arquivos principais
-- `index.html`: interface, autenticação e lógica do chat.
+- `index.html`: interface, autenticação, chat e lógica das chamadas.
+- `voice-config.js`: configuração pública da integração TURN da Metered (domínio e API Key limitada à credencial).
 - `firestore.rules`: regras de acesso e validação dos dados.
 - `.github/workflows/verify.yml`: verificações automáticas do site.
 
-## Chamadas de voz
+## Chamadas de voz e configuração TURN
 
-As chamadas usam WebRTC com sinalização pelo Firestore e conexões de áudio entre os participantes. O microfone só é solicitado quando a pessoa entra em uma sala; também é possível entrar apenas para ouvir quando o cargo não permite falar.
+As chamadas usam WebRTC com sinalização pelo Firestore, áudio, câmera e compartilhamento de tela. A chamada suporta até quatro participantes. O navegador tenta estabelecer a conexão direta quando possível e usa TURN quando a rede precisa de retransmissão.
 
-A implementação inicial usa servidores STUN públicos, sem um servidor TURN próprio. Por isso, a conexão funciona em muitas redes, mas redes com NAT/firewall restritivo podem impedir o áudio. Para aumentar a compatibilidade entre diferentes operadoras e redes, será necessário configurar um serviço TURN com credenciais próprias. Vídeo e compartilhamento de tela ainda não fazem parte desta primeira etapa.
+A integração com a Metered é configurada em `voice-config.js`. Para ativá-la:
 
-**Importante:** depois de atualizar firestore.rules, publique as regras no Console do Firebase antes de testar as chamadas. Sem essa publicação, o Firestore bloqueará a presença e a sinalização da chamada.
+1. No painel da Metered, abra **Developers** e copie o domínio da aplicação (o domínio no formato `nome-da-aplicacao.metered.live`).
+2. Na linha da credencial TURN, abra **Get credential** e depois **Show API Key**. Copie a **API Key da credencial**, não a Secret Key geral da conta.
+3. Abra `voice-config.js` no GitHub e preencha `meteredDomain` e `meteredApiKey`.
+4. Salve a alteração. O GitHub Pages publica o arquivo junto com o site; recarregue o CoopResenha antes de testar.
+
+O app consulta `/api/v1/turn/credentials?apiKey=...` e usa a lista ICE retornada pela Metered. A API Key é específica de uma credencial TURN e a Metered documenta que ela pode ser usada no front-end. Ela não é a Secret Key geral da conta. Mesmo assim, quem tiver essa API Key poderá recuperar os dados da credencial correspondente; use uma credencial dedicada ao CoopResenha e revogue/rotacione-a caso seja exposta.
+
+**Nunca coloque a Secret Key geral da Metered em `voice-config.js`, `index.html`, no Firestore ou em arquivos públicos.** O código mantém os servidores STUN atuais como fallback quando a configuração está vazia ou a API Metered falha. Por padrão, `forceRelay` fica desativado para permitir que o WebRTC escolha a rota mais adequada; só ative essa opção para diagnosticar redes que precisam obrigatoriamente de TURN.
+
+Credenciais criadas no painel podem ser permanentes. A rotação automática de credenciais com expiração exige um processo de servidor que use a Secret Key fora do navegador; a Metered recomenda gerar credenciais de 48 horas e renová-las a cada 24 horas em produção. O CoopResenha, nesta integração estática, não faz essa rotação automática.
+
+Uma credencial recém-criada pode levar até dois minutos para se propagar pela rede TURN da Metered. Se a primeira tentativa falhar logo após criar a credencial, aguarde a propagação e tente novamente.
+
+**Importante:** depois de atualizar `firestore.rules`, publique as regras no Console do Firebase antes de testar as chamadas. Sem essa publicação, o Firestore bloqueará a presença e a sinalização.
 
 ## Configuração do Firebase
 1. Em **Authentication > Sign-in method**, ative **Email/Password**.
