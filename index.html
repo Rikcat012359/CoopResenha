@@ -670,6 +670,17 @@ body.light .composer-actions-trigger::after{background:rgba(0,0,0,.045)}
 .community-permission-check{display:flex;align-items:center;gap:8px;padding:6px 1px;font-size:12px;color:var(--profile-theme-cbdccb,#cbdccb)}
 .community-permission-check input{width:16px;height:16px;flex:none}
 .community-role-chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.community-member-row{flex-wrap:wrap}
+.community-member-identity{display:flex;align-items:center;gap:8px;min-width:150px;flex:1}
+.community-member-avatar{width:30px;height:30px;flex:none;object-fit:cover;border-radius:50%;background:var(--profile-theme-253b2c,#253b2c)}
+.community-member-avatar-fallback{display:grid;place-items:center;color:var(--profile-theme-fff,#fff);font-size:12px;font-weight:800}
+.community-member-role-summary{min-width:0;flex:1}
+.community-member-role-picker{display:grid;gap:7px;margin:10px 0 14px}
+.community-member-role-option{display:flex;align-items:center;gap:9px;padding:10px;border:1px solid var(--profile-theme-35463a,#35463a);border-radius:10px;background:var(--profile-theme-12231a,#12231a);font-size:12px}
+.community-member-role-option input{width:17px;height:17px;flex:none}
+.community-member-role-option strong{min-width:0;flex:1}
+.community-member-role-option small{color:var(--profile-theme-a4b7a5,#a4b7a5);font-size:10px}
+.community-explore-card img.community-group-icon{display:block;width:42px;height:42px;object-fit:cover;border-radius:10px;flex:none}
 .community-role-chip{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--profile-theme-35463a,#35463a);border-radius:99px;padding:4px 8px;font-size:10px}
 .community-permission-state{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px}
 .community-permission-state button{padding:7px 4px;font-size:10px}
@@ -1205,6 +1216,7 @@ async function saveCommunityMemberAssignments(groupId,uid,roleIds,baseRole){
   const group=communityGroups.get(groupId);if(!group||!communityCanManageRoles(groupId))throw new Error("Você não tem permissão para atribuir cargos.");
   const validIds=new Set((communityRoleDefinitions.get(groupId)||[]).map(role=>role.id));
   const normalized=Array.from(new Set((roleIds||[]).filter(id=>validIds.has(id))));
+  if(normalized.length>30)throw new Error("Um participante pode receber no máximo 30 cargos personalizados.");
   const nextBase=["member","moderator","admin"].includes(baseRole)?baseRole:communityRole(group,uid);
   const batch=db.batch(),memberRef=db.collection("groups").doc(groupId).collection("members").doc(uid);
   const permissions=communityPermissionSnapshot(groupId,uid,normalized,nextBase);
@@ -1389,6 +1401,64 @@ function refreshRenderedCommunityMessageBadges(groupId){
     });
   });
 }
+function openCommunityMemberRolesEditor(groupId,uid){
+  const group=communityGroups.get(groupId);
+  if(!group||!communityCanManageRoles(groupId)){alert("Somente o dono da comunidade pode atribuir cargos.");return}
+  const profile=profileCache.get(uid)||{};
+  openFeatureModal("Cargos de "+displayName(uid,profile.username||"Jogador"));
+  const host=featureModalContent;
+  const note=document.createElement("p");note.className="muted";note.style.fontSize="12px";
+  note.textContent="Marque todos os cargos que esta pessoa deve receber. As permissões de vários cargos são combinadas automaticamente.";
+  host.appendChild(note);
+  const member=communityMemberRecord(groupId,uid)||{roleIds:[]};
+  const validIds=new Set((communityRoleDefinitions.get(groupId)||[]).map(role=>role.id));
+  const selected=new Set((member.roleIds||[]).filter(id=>validIds.has(id)));
+  const roles=(communityRoleDefinitions.get(groupId)||[]).slice().sort((a,b)=>(Number(b.position)||0)-(Number(a.position)||0));
+  const count=document.createElement("p");count.className="hint";count.setAttribute("aria-live","polite");
+  const list=document.createElement("div");list.className="community-member-role-picker";
+  function refreshCount(){
+    count.textContent=selected.size+" de 30 cargos selecionados";
+    list.querySelectorAll("input[data-community-role]").forEach(input=>{
+      input.disabled=selected.size>=30&&!selected.has(input.dataset.communityRole);
+    });
+  }
+  roles.forEach(role=>{
+    const label=document.createElement("label");label.className="community-member-role-option";
+    const check=document.createElement("input");check.type="checkbox";check.checked=selected.has(role.id);check.dataset.communityRole=role.id;
+    check.addEventListener("change",()=>{
+      if(check.checked){
+        if(selected.size>=30){check.checked=false;alert("O limite de 30 cargos por participante foi atingido.");return}
+        selected.add(role.id);
+      }else selected.delete(role.id);
+      refreshCount();
+    });
+    const swatch=document.createElement("span");swatch.className="community-role-swatch";swatch.style.background=role.color||"#8b7cff";
+    const name=document.createElement("strong");name.textContent=role.name||"Cargo";
+    const permissionCount=Object.values(role.permissions||{}).filter(value=>value===true).length;
+    const detail=document.createElement("small");detail.textContent=permissionCount+" permissões";
+    label.append(check,swatch,name,detail);list.appendChild(label);
+  });
+  if(!roles.length){
+    const empty=document.createElement("p");empty.className="muted";empty.textContent="Esta comunidade ainda não tem cargos personalizados. Crie um cargo na seção Cargos e permissões.";
+    host.appendChild(empty);return;
+  }
+  host.append(count,list);refreshCount();
+  const actions=document.createElement("div");actions.className="modal-actions";
+  const cancel=communityButton("Cancelar",closeFeatureModal,true);
+  const save=communityButton("Salvar cargos",async()=>{
+    save.disabled=true;
+    try{
+      const roleIds=Array.from(selected);
+      await saveCommunityMemberAssignments(groupId,uid,roleIds);
+      const records=communityMembers.get(groupId)||new Map(),previous=records.get(uid)||{uid};
+      records.set(uid,{...previous,uid,roleIds,permissions:communityPermissionSnapshot(groupId,uid,roleIds,communityRole(group,uid))});
+      communityMembers.set(groupId,records);
+      closeFeatureModal();refreshRenderedCommunityMessageBadges(groupId);openCommunityManager(groupId);
+    }catch(error){console.error(error);alert(error.message||"Não foi possível salvar os cargos.")}
+    finally{save.disabled=false}
+  });
+  actions.append(cancel,save);host.appendChild(actions);
+}
 function openCommunityManager(groupId){
   const group=groupId&&communityGroups.get(groupId);
   if(groupId&&(!group||!isCommunityAdmin(groupId))){alert("Somente o dono ou um administrador pode configurar este grupo.");return}
@@ -1504,8 +1574,13 @@ function openCommunityManager(groupId){
   const membersTitle=document.createElement("h3");membersTitle.textContent="Participantes · "+(group.members||[]).length;membersSection.appendChild(membersTitle);
   (group.members||[]).forEach(uid=>{
     const row=document.createElement("div");row.className="community-member-row";
-    const label=document.createElement("span");label.className="community-member-name";const p=profileCache.get(uid)||{};label.textContent=displayName(uid,p.username||"Jogador")+(uid===group.ownerId?" · dono":"");
-    row.appendChild(label);
+    const p=profileCache.get(uid)||{},identity=document.createElement("div");identity.className="community-member-identity";
+    const avatarData=profileAvatarData(uid);
+    let avatar;
+    if(avatarData){avatar=document.createElement("img");avatar.src=avatarData;avatar.alt="";avatar.className="community-member-avatar"}
+    else{avatar=document.createElement("span");avatar.className="community-member-avatar community-member-avatar-fallback";avatar.textContent=String(displayName(uid,p.username||"J").trim().slice(0,1)||"J").toUpperCase()}
+    const label=document.createElement("span");label.className="community-member-name";label.textContent=displayName(uid,p.username||"Jogador")+(uid===group.ownerId?" · dono":"");
+    identity.append(avatar,label);row.appendChild(identity);
     if(uid!==group.ownerId){
       const member=communityMemberRecord(groupId,uid)||{roleIds:[]};let assigned=new Set(member.roleIds||[]);const canAssign=communityCanManageRoles(groupId);
       if(communityIsOwner(groupId)){
@@ -1516,22 +1591,20 @@ function openCommunityManager(groupId){
       }else{
         const base=document.createElement("span");base.className="muted";base.style.fontSize="10px";base.textContent=communityRole(group,uid);row.appendChild(base);
       }
-      const chips=document.createElement("div");chips.className="community-role-chips";
-      (communityRoleDefinitions.get(groupId)||[]).forEach(role=>{
-        const label=document.createElement("label");label.className="community-role-chip";
-        const check=document.createElement("input");check.type="checkbox";check.checked=assigned.has(role.id);check.disabled=!canAssign;
-        check.addEventListener("change",async()=>{
-          const next=new Set(assigned);if(check.checked)next.add(role.id);else next.delete(role.id);
-          check.disabled=true;
-          try{await saveCommunityMemberAssignments(groupId,uid,Array.from(next));assigned=next}
-          catch(error){console.error(error);alert(error.message||"Não foi possível atribuir o cargo.");check.checked=assigned.has(role.id)}
-          finally{check.disabled=!canAssign}
+      const chips=document.createElement("div");chips.className="community-role-chips community-member-role-summary";
+      const assignedRoles=(communityRoleDefinitions.get(groupId)||[]).filter(role=>assigned.has(role.id))
+        .sort((a,b)=>(Number(b.position)||0)-(Number(a.position)||0));
+      if(assignedRoles.length){
+        assignedRoles.slice(0,3).forEach(role=>{
+          const chip=document.createElement("span");chip.className="community-role-chip";
+          const swatch=document.createElement("span");swatch.className="community-role-swatch";swatch.style.background=role.color||"#8b7cff";
+          const text=document.createElement("span");text.textContent=role.name||"Cargo";
+          chip.append(swatch,text);chips.appendChild(chip);
         });
-        const swatch=document.createElement("span");swatch.className="community-role-swatch";swatch.style.background=role.color||"#8b7cff";
-        const text=document.createElement("span");text.textContent=role.name;
-        label.append(check,swatch,text);chips.appendChild(label);
-      });
+        if(assignedRoles.length>3){const more=document.createElement("span");more.className="community-role-chip";more.textContent="+"+(assignedRoles.length-3);more.title=assignedRoles.length+" cargos atribuídos";chips.appendChild(more)}
+      }else{const empty=document.createElement("span");empty.className="muted";empty.style.fontSize="10px";empty.textContent="Sem cargos personalizados";chips.appendChild(empty)}
       row.appendChild(chips);
+      if(canAssign)row.appendChild(communityButton("Editar cargos",()=>openCommunityMemberRolesEditor(groupId,uid),true));
       if(communityHasPermission(groupId,"manageMembers")){
         row.appendChild(communityButton("Remover",async()=>{
           if(!confirm("Remover "+displayName(uid,p.username)+" do grupo?"))return;
@@ -1626,7 +1699,10 @@ async function openExploreCommunities(){
     const snapshot=await db.collection("groups").where("privacy","==","public").limit(50).get();status.textContent=snapshot.empty?"Nenhum grupo público foi encontrado.":"";
     snapshot.docs.filter(doc=>!(doc.data().members||[]).includes(auth.currentUser.uid)).forEach(doc=>{
       const data=doc.data(),card=document.createElement("div");card.className="community-explore-card";
-      const icon=document.createElement("span");icon.className="community-group-icon";icon.textContent=data.icon||"🧩";icon.style.background=data.colorMode==="group"&&data.color?data.color:getCurrentProfileAccent();
+      const icon=document.createElement(data.iconData?"img":"span");icon.className="community-group-icon";
+      if(data.iconData){icon.src="data:"+(data.iconType||"image/jpeg")+";base64,"+data.iconData;icon.alt="";icon.loading="lazy"}
+      else icon.textContent=data.icon||"🧩";
+      icon.style.background=data.colorMode==="group"&&data.color?data.color:getCurrentProfileAccent();
       const details=document.createElement("div");details.className="community-explore-info";const title=document.createElement("strong");title.textContent=data.name||"Grupo";const desc=document.createElement("p");desc.textContent=data.description||"Sem descrição.";details.append(title,desc);
       const join=communityButton("Entrar",async()=>{join.disabled=true;try{await joinCommunityGroup(doc.id,null);closeFeatureModal()}catch(error){alert(error.message||"Não foi possível entrar.");join.disabled=false}});
       card.append(icon,details,join);host.appendChild(card);
