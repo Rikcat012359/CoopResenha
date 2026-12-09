@@ -764,46 +764,65 @@ service cloud.firestore {
       }
     }
 
+    function isTextGroupChannel(channelId) {
+      let path = /databases/$(database)/documents/groupChannels/$(channelId);
+      return exists(path) && get(path).data.get('type', 'text') == 'text';
+    }
+
     match /groupChannels/{channelId} {
       allow read: if isCommunityMember(resource.data.groupId);
       allow create: if communityHasPermission(request.resource.data.groupId, 'manageChannels')
-        && request.resource.data.keys().hasOnly(['groupId', 'name', 'categoryId', 'position', 'permissionOverrides', 'createdBy', 'createdAt'])
-        && request.resource.data.keys().hasAll(['groupId', 'name', 'categoryId', 'position', 'createdBy', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['groupId', 'name', 'categoryId', 'type', 'icon', 'description', 'color', 'position', 'permissionOverrides', 'createdBy', 'createdAt'])
+        && request.resource.data.keys().hasAll(['groupId', 'name', 'type', 'icon', 'description', 'color', 'position', 'createdBy', 'createdAt'])
         && request.resource.data.name is string
         && request.resource.data.name.size() >= 1
         && request.resource.data.name.size() <= 40
-        && request.resource.data.categoryId is string
-        && request.resource.data.categoryId.size() <= 100
+        && (!('categoryId' in request.resource.data) || (request.resource.data.categoryId is string && request.resource.data.categoryId.size() <= 100))
+        && request.resource.data.type in ['text', 'voice']
+        && request.resource.data.icon is string
+        && request.resource.data.icon.size() >= 1
+        && request.resource.data.icon.size() <= 8
+        && request.resource.data.description is string
+        && request.resource.data.description.size() <= 180
+        && request.resource.data.color is string
+        && request.resource.data.color.matches('^#[0-9a-fA-F]{6}$')
         && request.resource.data.position is int
         && (!('permissionOverrides' in request.resource.data) || validCommunityPermissionOverrides(request.resource.data.permissionOverrides))
         && request.resource.data.createdBy == request.auth.uid
         && request.resource.data.createdAt == request.time;
       allow update: if communityHasPermission(resource.data.groupId, 'manageChannels')
         && request.resource.data.groupId == resource.data.groupId
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'categoryId', 'position', 'permissionOverrides', 'updatedAt'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'categoryId', 'type', 'icon', 'description', 'color', 'position', 'permissionOverrides', 'updatedAt'])
         && request.resource.data.name is string
         && request.resource.data.name.size() >= 1
         && request.resource.data.name.size() <= 40
-        && request.resource.data.categoryId is string
-        && request.resource.data.categoryId.size() <= 100
+        && (!('categoryId' in request.resource.data) || (request.resource.data.categoryId is string && request.resource.data.categoryId.size() <= 100))
+        && (!('type' in request.resource.data) || request.resource.data.type in ['text', 'voice'])
+        && (!('icon' in request.resource.data) || (request.resource.data.icon is string && request.resource.data.icon.size() >= 1 && request.resource.data.icon.size() <= 8))
+        && (!('description' in request.resource.data) || (request.resource.data.description is string && request.resource.data.description.size() <= 180))
+        && (!('color' in request.resource.data) || (request.resource.data.color is string && request.resource.data.color.matches('^#[0-9a-fA-F]{6}$')))
         && (!('permissionOverrides' in request.resource.data) || validCommunityPermissionOverrides(request.resource.data.permissionOverrides))
         && (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt == request.time);
       allow delete: if communityHasPermission(resource.data.groupId, 'manageChannels');
 
       match /messages/{messageId} {
-        allow read: if isGroupChannelMember(channelId)
+        allow read: if isTextGroupChannel(channelId)
+          && isGroupChannelMember(channelId)
           && communityChannelPermission(channelId, 'viewChannels');
-        allow create: if isGroupChannelMember(channelId)
+        allow create: if isTextGroupChannel(channelId)
+          && isGroupChannelMember(channelId)
           && communityChannelPermission(channelId, 'sendMessages')
           && (!('attachment' in request.resource.data) || communityChannelPermission(channelId, 'attachFiles'))
           && validChatMessage()
           && validPollReference(channelId, messageId);
-        allow update: if isGroupChannelMember(channelId)
+        allow update: if isTextGroupChannel(channelId)
+          && isGroupChannelMember(channelId)
           && communityChannelPermission(channelId, 'sendMessages')
           && resource.data.uid == request.auth.uid
           && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['attachment']) || communityChannelPermission(channelId, 'attachFiles'))
           && validEditedChatMessage();
-        allow delete: if isGroupChannelMember(channelId)
+        allow delete: if isTextGroupChannel(channelId)
+          && isGroupChannelMember(channelId)
           && (resource.data.uid == request.auth.uid
             || communityChannelPermission(channelId, 'manageMessages'));
       }
