@@ -677,7 +677,8 @@ service cloud.firestore {
         allow read: if isCommunityMember(groupId)
           && (request.auth.uid == userId
             || communityHasPermission(groupId, 'viewMembers')
-            || communityHasPermission(groupId, 'manageRoles'));
+            || communityHasPermission(groupId, 'manageRoles')
+            || communityHasPermission(groupId, 'manageMembers'));
         allow create: if isCommunityMemberAfter(groupId, userId)
           && request.auth.uid == userId
           && validCommunityMemberRecord(userId)
