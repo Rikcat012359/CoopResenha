@@ -167,7 +167,6 @@ input:focus{border-color:var(--profile-theme-3bb875,#463bb8);box-shadow:0 0 0 3p
 .sticker-choice:hover{background:transparent}
 .sticker-choice img{height:104px}
 .sticker-choice img.sticker-gif-static-preview{background:var(--profile-theme-12231a,#141223)}
-#messages>.msg{content-visibility:auto;contain-intrinsic-size:auto 150px}
 .sticker-card-actions{display:flex;gap:5px;min-width:0}
 .sticker-card-actions button{flex:1;min-width:0;padding:6px 5px!important;font-size:10px!important;border-radius:8px}
 .sticker-card-actions .sticker-recent-remove{flex:0 0 30px;font-size:15px!important}
@@ -2621,9 +2620,29 @@ function matchesStickerFilter(sticker,filter){
 const stickerGifPosterCache=new Map();
 let stickerGifPosterQueue=Promise.resolve();
 const stickerGifPlaceholder="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="240" height="160" viewBox="0 0 240 160"><rect width="240" height="160" rx="12" fill="#17231d"/><rect x="82" y="57" width="76" height="46" rx="9" fill="#334c3d"/><text x="120" y="86" text-anchor="middle" font-family="Arial,sans-serif" font-size="20" font-weight="700" fill="#dcebe0">GIF</text></svg>');
+function preserveCoopMediaLayout(media,naturalWidth,naturalHeight){
+  const rect=media.getBoundingClientRect(),width=Number(naturalWidth),height=Number(naturalHeight);
+  if(!(width>0&&height>0&&rect.width>0&&rect.height>0))return false;
+  media.style.width=Math.round(rect.width)+"px";
+  media.style.height="auto";
+  media.style.aspectRatio=width+" / "+height;
+  media.style.maxWidth="100%";
+  media.style.maxHeight=Math.round(rect.height)+"px";
+  media.dataset.coopReservedMediaLayout="1";
+  media.style.visibility="hidden";
+  return true;
+}
+function revealCoopMediaLayout(media){
+  if(media&&media.dataset.coopReservedMediaLayout==="1")media.style.visibility="";
+}
 const coopLazyGifObservers=new WeakMap();
 function observeCoopLazyGif(image,root){
   if(!image||!root||!image.dataset.coopLazyGifSrc)return;
+  if(!image.__coopLazyGifEventsBound){
+    image.__coopLazyGifEventsBound=true;
+    image.addEventListener("load",()=>{image.classList.add("is-loaded");revealCoopMediaLayout(image)});
+    image.addEventListener("error",()=>{image.classList.add("is-loaded");revealCoopMediaLayout(image)});
+  }
   if(typeof IntersectionObserver==="undefined"){
     image.src=image.dataset.coopLazyGifSrc;
     return;
@@ -2635,8 +2654,12 @@ function observeCoopLazyGif(image,root){
         const target=entry.target,source=target.dataset.coopLazyGifSrc;
         if(!source)return;
         if(entry.isIntersecting){
-          if(!target.getAttribute("src"))target.src=source;
+          if(!target.getAttribute("src")){
+            if(target.dataset.coopReservedMediaLayout==="1")target.style.visibility="hidden";
+            target.src=source;
+          }
         }else if(target.hasAttribute("src")){
+          if(!preserveCoopMediaLayout(target,target.naturalWidth,target.naturalHeight))return;
           target.removeAttribute("src");
           target.classList.remove("is-loaded");
         }
@@ -2794,6 +2817,8 @@ function serializeGifAttachment(attachment){
 let externalGifPlaybackObserver=null;
 function observeExternalGifVideo(video){
   if(!video||!video.dataset.giphyMp4)return;
+  video.addEventListener("loadeddata",()=>revealCoopMediaLayout(video));
+  video.addEventListener("error",()=>revealCoopMediaLayout(video));
   if(typeof IntersectionObserver==="undefined"||!$("messages")){
     video.src=video.dataset.giphyMp4;video.load();
     const playback=video.play();if(playback&&typeof playback.catch==="function")playback.catch(()=>{});
@@ -2804,11 +2829,17 @@ function observeExternalGifVideo(video){
       entries.forEach(entry=>{
         const target=entry.target;
         if(entry.isIntersecting){
-          if(!target.src){target.src=target.dataset.giphyMp4;target.load()}
+          if(!target.src){
+            if(target.dataset.coopReservedMediaLayout==="1")target.style.visibility="hidden";
+            target.src=target.dataset.giphyMp4;target.load();
+          }
           const playback=target.play();if(playback&&typeof playback.catch==="function")playback.catch(()=>{});
         }else{
           target.pause();
-          if(target.hasAttribute("src")){target.removeAttribute("src");target.load()}
+          if(target.hasAttribute("src")){
+            if(!preserveCoopMediaLayout(target,target.videoWidth,target.videoHeight))return;
+            target.removeAttribute("src");target.load();
+          }
         }
       });
     },{root:$("messages"),rootMargin:"120px 0px",threshold:.01});
