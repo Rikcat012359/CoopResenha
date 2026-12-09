@@ -661,7 +661,8 @@ let mode="login",stopMessages=null,stopConversations=null,stopProfiles=null,stop
 let currentRoomKey="general",currentMessagesCollection=null,profileCache=new Map(),presenceCache=new Map(),privateListRows=[],allPrivateListRows=[],activePins=[],menuTarget=null,messageEditState=null,pollEditState=null,lastRenderedMessageDocs=[],lastMessageDocs=[],searchModeActive=false,avatarDraft=null,avatarRemoved=false,lastInteraction=Date.now(),lastPresenceWrite=0,lastPresenceState="",presenceInterval=null,typingActive=false,lastTypingWrite=0,typingStopTimer=null,activityListenersStarted=false;
 
 let userSettings={theme:"dark",soundEnabled:false,desktopNotificationsEnabled:false,batterySaverEnabled:false};
-let unreadCounts=new Map(),unreadReadAt=new Map(),unreadStops=new Map(),unreadStarting=new Map(),unreadDesiredRoomIds=new Set(),unreadRefreshGeneration=0,stopBanWatch=null,featureModalRoot=null,featureModalContent=null,messageAudio=null,batteryRealtimePaused=false;\nlet stopCommunityGroups=null,communityChannelStops=new Map(),communityCategoryStops=new Map(),communityGroups=new Map(),communityChannels=new Map(),communityCategories=new Map(),activeCommunityGroupId=null,activeCommunityChannelId=null,collapsedCommunityCategories=new Set();
+let unreadCounts=new Map(),unreadReadAt=new Map(),unreadStops=new Map(),unreadStarting=new Map(),unreadDesiredRoomIds=new Set(),unreadRefreshGeneration=0,stopBanWatch=null,featureModalRoot=null,featureModalContent=null,messageAudio=null,batteryRealtimePaused=false;
+let stopCommunityGroups=null,communityChannelStops=new Map(),communityCategoryStops=new Map(),communityGroups=new Map(),communityChannels=new Map(),communityCategories=new Map(),activeCommunityGroupId=null,activeCommunityChannelId=null,collapsedCommunityCategories=new Set();
 
 function communityRole(group,uid){
   const id=uid||auth.currentUser&&auth.currentUser.uid;
