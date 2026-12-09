@@ -33,6 +33,19 @@ jobs:
           const fs = require('fs');
           const html = fs.readFileSync('index.html', 'utf8');
           const rules = fs.readFileSync('firestore.rules', 'utf8');
+          const communityDeletionChecks = [
+            'function deleteCommunityGroup(groupId,button,progress)',
+            'function deleteCommunityQueryDocuments(query,batchSize=200)',
+            'function deleteCommunityPollsForRoom(roomId)',
+            'communityButton("Excluir grupo"',
+            'typed.trim()!==expectedName',
+            'collection("groupInvites").where("groupId","==",groupId)'
+          ];
+          const missingDeletion = communityDeletionChecks.filter(value => !html.includes(value));
+          if (missingDeletion.length) {
+            console.error('Exclusão de grupos incompleta:', missingDeletion.join(', '));
+            process.exit(1);
+          }
           const required = [
             'coopresenha-1aee8.firebaseapp.com',
             '1:745350586091:web:d2b3e60bfecfe5ffa5a8ae',
@@ -61,6 +74,16 @@ jobs:
           }
           if (!rules.includes('service cloud.firestore')) {
             console.error('As regras do Firestore não foram encontradas.');
+            process.exit(1);
+          }
+          const communityDeletionRules = [
+            'function isCommunityOwnerForRoom(roomId)',
+            'allow list: if activeUser() && isCommunityOwner(resource.data.groupId);',
+            'isCommunityOwnerForRoom(resource.data.roomId)'
+          ];
+          const missingDeletionRules = communityDeletionRules.filter(value => !rules.includes(value));
+          if (missingDeletionRules.length) {
+            console.error('Regras de exclusão de grupos incompletas:', missingDeletionRules.join(', '));
             process.exit(1);
           }
           const communityRules = [
