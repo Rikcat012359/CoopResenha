@@ -1903,13 +1903,15 @@ async function deleteCommunityPollsForRoom(roomId){
 }
 function canClearCurrentChat(){
   if(!auth.currentUser||!currentMessagesCollection||activeConversationId||searchModeActive||activeVoiceCall)return false;
-  if(isModerator(auth.currentUser))return true;
   const channel=communityChannels.get(currentRoomKey);
-  if(!channel||channel.type==="voice")return false;
-  if(communityIsOwner(channel.groupId))return true;
-  return ["manageMessages","managePolls","pinMessages"].every(permission=>
-    communityHasPermission(channel.groupId,permission,currentRoomKey)
-  );
+  if(channel){
+    if(channel.type==="voice")return false;
+    if(communityIsOwner(channel.groupId))return true;
+    return ["manageMessages","managePolls","pinMessages"].every(permission=>
+      communityHasPermission(channel.groupId,permission,currentRoomKey)
+    );
+  }
+  return isModerator(auth.currentUser)&&["general","mods","smwcoopdx"].includes(currentRoomKey);
 }
 function openClearCurrentChatDialog(){
   if(!canClearCurrentChat()){
