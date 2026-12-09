@@ -38,12 +38,13 @@ service cloud.firestore {
 
     function validChatMessage() {
       let data = request.resource.data;
-      return data.keys().hasOnly(['uid', 'username', 'text', 'createdAt', 'attachment'])
+      return data.keys().hasOnly(['uid', 'username', 'text', 'createdAt', 'attachment', 'pollId'])
         && data.uid == request.auth.uid
         && data.username == get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.username
         && data.text is string
         && data.text.size() <= 500
-        && (data.text.size() >= 1 || 'attachment' in data)
+        && (data.text.size() >= 1 || 'attachment' in data || 'pollId' in data)
+        && (!('pollId' in data) || (data.pollId is string && data.pollId.size() >= 1 && data.pollId.size() <= 180 && data.text.size() >= 1 && !('attachment' in data)))
         && data.createdAt == request.time
         && (!('attachment' in data) || (
           data.attachment is map
@@ -60,6 +61,17 @@ service cloud.firestore {
           && data.attachment.data is string
           && data.attachment.data.size() <= 1040000
         ));
+    }
+
+
+    function validPollReference(roomId, messageId) {
+      let data = request.resource.data;
+      return !('pollId' in data) || (
+        existsAfter(/databases/$(database)/documents/polls/$(data.pollId))
+        && getAfter(/databases/$(database)/documents/polls/$(data.pollId)).data.roomId == roomId
+        && getAfter(/databases/$(database)/documents/polls/$(data.pollId)).data.messageId == messageId
+        && getAfter(/databases/$(database)/documents/polls/$(data.pollId)).data.uid == request.auth.uid
+      );
     }
 
     match /stickers/{stickerId} {
@@ -132,7 +144,7 @@ service cloud.firestore {
 
     match /messages/{messageId} {
       allow read: if activeUser();
-      allow create: if activeUser() && validChatMessage();
+      allow create: if activeUser() && validChatMessage() && validPollReference('general', messageId);
       allow update: if false;
       allow delete: if activeUser()
         && (resource.data.uid == request.auth.uid || isModerator());
@@ -140,7 +152,7 @@ service cloud.firestore {
 
     match /groups/{groupId}/messages/{messageId} {
       allow read: if activeUser() && groupId in ['mods', 'smwcoopdx'];
-      allow create: if activeUser() && groupId in ['mods', 'smwcoopdx'] && validChatMessage();
+      allow create: if activeUser() && groupId in ['mods', 'smwcoopdx'] && validChatMessage() && validPollReference(groupId, messageId);
       allow update: if false;
       allow delete: if activeUser() && groupId in ['mods', 'smwcoopdx']
         && (resource.data.uid == request.auth.uid || isModerator());
@@ -163,6 +175,108 @@ service cloud.firestore {
       return isPublicGroup(roomId) ? isModerator() : isConversationParticipant(roomId);
     }
 
+
+
+    function pollMessageMatches(roomId, messageId, pollId, userId) {
+      return (
+        roomId == 'general'
+        && existsAfter(/databases/$(database)/documents/messages/$(messageId))
+        && getAfter(/databases/$(database)/documents/messages/$(messageId)).data.pollId == pollId
+        && getAfter(/databases/$(database)/documents/messages/$(messageId)).data.uid == userId
+      ) || (
+        roomId in ['mods', 'smwcoopdx']
+        && existsAfter(/databases/$(database)/documents/groups/$(roomId)/messages/$(messageId))
+        && getAfter(/databases/$(database)/documents/groups/$(roomId)/messages/$(messageId)).data.pollId == pollId
+        && getAfter(/databases/$(database)/documents/groups/$(roomId)/messages/$(messageId)).data.uid == userId
+      ) || (
+        !(roomId in ['general', 'mods', 'smwcoopdx'])
+        && isConversationParticipant(roomId)
+        && existsAfter(/databases/$(database)/documents/conversations/$(roomId)/messages/$(messageId))
+        && getAfter(/databases/$(database)/documents/conversations/$(roomId)/messages/$(messageId)).data.pollId == pollId
+        && getAfter(/databases/$(database)/documents/conversations/$(roomId)/messages/$(messageId)).data.uid == userId
+      );
+    }
+
+    function validPollVote(pollId) {
+      let poll = get(/databases/$(database)/documents/polls/$(pollId)).data;
+      let indexes = request.resource.data.optionIndexes;
+      return poll.closed == false
+        && canAccessRoom(poll.roomId)
+        && request.resource.data.keys().hasOnly(['uid', 'optionIndexes', 'votedAt'])
+        && request.resource.data.keys().hasAll(['uid', 'optionIndexes', 'votedAt'])
+        && request.resource.data.uid == request.auth.uid
+        && indexes is list
+        && indexes.size() >= 1
+        && indexes.size() <= poll.options.size()
+        && indexes.toSet().size() == indexes.size()
+        && (
+          (poll.options.size() == 2 && indexes.hasOnly([0, 1]))
+          || (poll.options.size() == 3 && indexes.hasOnly([0, 1, 2]))
+          || (poll.options.size() == 4 && indexes.hasOnly([0, 1, 2, 3]))
+          || (poll.options.size() == 5 && indexes.hasOnly([0, 1, 2, 3, 4]))
+          || (poll.options.size() == 6 && indexes.hasOnly([0, 1, 2, 3, 4, 5]))
+          || (poll.options.size() == 7 && indexes.hasOnly([0, 1, 2, 3, 4, 5, 6]))
+          || (poll.options.size() == 8 && indexes.hasOnly([0, 1, 2, 3, 4, 5, 6, 7]))
+        )
+        && (poll.type == 'multiple' || indexes.size() == 1)
+        && request.resource.data.votedAt == request.time;
+    }
+
+    match /polls/{pollId} {
+      allow read: if activeUser() && canAccessRoom(resource.data.roomId);
+      allow create: if activeUser()
+        && request.resource.data.keys().hasOnly(['roomId', 'messageId', 'uid', 'username', 'type', 'question', 'options', 'closed', 'createdAt'])
+        && request.resource.data.keys().hasAll(['roomId', 'messageId', 'uid', 'username', 'type', 'question', 'options', 'closed', 'createdAt'])
+        && request.resource.data.roomId is string
+        && request.resource.data.roomId.size() >= 1
+        && request.resource.data.roomId.size() <= 100
+        && canAccessRoom(request.resource.data.roomId)
+        && request.resource.data.messageId is string
+        && request.resource.data.messageId.size() >= 1
+        && request.resource.data.messageId.size() <= 100
+        && pollId == request.resource.data.roomId + '_' + request.resource.data.messageId
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.username == get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.username
+        && request.resource.data.type in ['single', 'multiple', 'yesno', 'rating']
+        && request.resource.data.question is string
+        && request.resource.data.question.size() >= 1
+        && request.resource.data.question.size() <= 180
+        && request.resource.data.options is list
+        && request.resource.data.options.size() >= 2
+        && request.resource.data.options.size() <= 8
+        && request.resource.data.options.toSet().size() == request.resource.data.options.size()
+        && (
+          (request.resource.data.type in ['single', 'multiple'] && request.resource.data.options.size() >= 2)
+          || (request.resource.data.type == 'yesno' && request.resource.data.options == ['Sim', 'Não', 'Talvez'])
+          || (request.resource.data.type == 'rating' && request.resource.data.options == ['⭐', '⭐⭐', '⭐⭐⭐', '⭐⭐⭐⭐', '⭐⭐⭐⭐⭐'])
+        )
+        && request.resource.data.closed == false
+        && request.resource.data.createdAt == request.time
+        && pollMessageMatches(request.resource.data.roomId, request.resource.data.messageId, pollId, request.auth.uid);
+      allow update: if activeUser()
+        && resource.data.uid == request.auth.uid
+        && canAccessRoom(resource.data.roomId)
+        && resource.data.closed == false
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['closed'])
+        && request.resource.data.closed == true;
+      allow delete: if activeUser()
+        && canAccessRoom(resource.data.roomId)
+        && (resource.data.uid == request.auth.uid || isModerator());
+
+      match /votes/{userId} {
+        allow read: if activeUser()
+          && canAccessRoom(get(/databases/$(database)/documents/polls/$(pollId)).data.roomId);
+        allow create: if activeUser()
+          && userId == request.auth.uid
+          && validPollVote(pollId);
+        allow update: if activeUser()
+          && userId == request.auth.uid
+          && resource.data.uid == request.auth.uid
+          && validPollVote(pollId);
+        allow delete: if activeUser()
+          && (get(/databases/$(database)/documents/polls/$(pollId)).data.uid == request.auth.uid || isModerator());
+      }
+    }
 
     match /notifications/{notificationId} {
       allow get, list: if activeUser() && resource.data.toUid == request.auth.uid;
@@ -340,7 +454,7 @@ service cloud.firestore {
 
       match /messages/{messageId} {
         allow read: if isConversationParticipant(conversationId);
-        allow create: if isConversationParticipant(conversationId) && validChatMessage();
+        allow create: if isConversationParticipant(conversationId) && validChatMessage() && validPollReference(conversationId, messageId);
         allow update: if false;
         allow delete: if activeUser()
           && (resource.data.uid == request.auth.uid || isModerator());
