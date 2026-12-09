@@ -54,7 +54,7 @@ input:focus{border-color:var(--profile-theme-3bb875,#463bb8);box-shadow:0 0 0 3p
 .chat-tools{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
 .account-name{font-size:13px;font-weight:700;color:var(--profile-theme-c9dacb,#c9cdda);padding:0 7px}
 .chat-tools button{padding:9px 12px;font-size:12px}
-.messages{flex:1;min-height:0;overflow:auto;padding:22px;display:flex;flex-direction:column;gap:14px;scroll-behavior:auto}
+.messages{flex:1;overflow:auto;padding:22px;display:flex;flex-direction:column;gap:14px;scroll-behavior:smooth}
 .msg{max-width:min(78%,620px);align-self:flex-start;background:var(--profile-theme-1c3826,#1c1d38);border:1px solid var(--profile-theme-315039,#313550);padding:12px 15px;border-radius:5px 15px 15px 15px;overflow-wrap:anywhere;line-height:1.45}
 .msg.mine{align-self:flex-end;background:var(--profile-theme-28543c,#2b2854);border-color:var(--profile-theme-3b8058,#3e3b80);border-radius:15px 5px 15px 15px}
 .msg:has(.audio-attachment){max-width:min(98%,1400px)}
@@ -908,22 +908,7 @@ body.light .nav-item.active,body.light .nav-item:hover{
   box-shadow:none!important;
 }
 
-/* Barras de rolagem próprias do CoopResenha; movimento continua nativo e leve. */
-:root,*{
-  scrollbar-width:thin;
-  scrollbar-color:var(--profile-theme-3a5942,#3a5942) transparent;
-}
-*::-webkit-scrollbar{width:10px;height:10px}
-*::-webkit-scrollbar-track{background:transparent;border-radius:999px}
-*::-webkit-scrollbar-thumb{
-  min-height:30px;border:3px solid transparent;border-radius:999px;
-  background-color:var(--profile-theme-3a5942,#3a5942);background-clip:padding-box;
-}
-*::-webkit-scrollbar-thumb:hover{
-  border-width:2px;background-color:var(--navigation-accent,var(--profile-theme-248c57,#8b7cff));
-}
-*::-webkit-scrollbar-corner{background:transparent}
-*::-webkit-scrollbar-button{display:none}
+
 
 </style>
 
