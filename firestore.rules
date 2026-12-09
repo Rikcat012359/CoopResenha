@@ -302,6 +302,22 @@ service cloud.firestore {
         && isCommunityMember(get(/databases/$(database)/documents/groupChannels/$(channelId)).data.groupId);
     }
 
+    function validCommunityGroupLeave(groupId) {
+      let oldMembers = resource.data.members;
+      let newMembers = request.resource.data.members;
+      let oldRoles = resource.data.get('roles', {});
+      let newRoles = request.resource.data.get('roles', {});
+      return activeUser()
+        && resource.data.ownerId != request.auth.uid
+        && request.auth.uid in oldMembers
+        && !(request.auth.uid in newMembers)
+        && newMembers.size() == oldMembers.size() - 1
+        && oldMembers.hasAll(newMembers)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'roles'])
+        && newRoles.diff(oldRoles).affectedKeys().hasOnly([request.auth.uid])
+        && newRoles.get(request.auth.uid, '') == '';
+    }
+
     function validCommunityGroupJoin(groupId) {
       let oldMembers = resource.data.members;
       let newMembers = request.resource.data.members;
@@ -432,7 +448,9 @@ service cloud.firestore {
         && request.resource.data.roles is map
         && request.resource.data.roles.get(request.auth.uid, '') == 'owner'
         && request.resource.data.createdAt == request.time;
-      allow update: if validCommunityGroupAdminUpdate(groupId) || validCommunityGroupJoin(groupId);
+      allow update: if validCommunityGroupAdminUpdate(groupId)
+        || validCommunityGroupJoin(groupId)
+        || validCommunityGroupLeave(groupId);
       allow delete: if activeUser() && resource.data.ownerId == request.auth.uid;
 
       match /categories/{categoryId} {
