@@ -1744,8 +1744,22 @@ function openCommunityManager(groupId){
     const danger=document.createElement("section");danger.className="community-danger-section";
     const dangerTitle=document.createElement("h3");dangerTitle.textContent="Zona de perigo";danger.appendChild(dangerTitle);
     const warning=document.createElement("p");warning.textContent="Excluir este grupo remove seus canais, mensagens, enquetes, votos, cargos, participantes e convites. Esta ação é permanente e não pode ser desfeita.";danger.appendChild(warning);
-    const progress=document.createElement("p");progress.className="hint";danger.appendChild(progress);
-    const remove=communityButton("Excluir grupo",()=>deleteCommunityGroup(groupId,remove,progress),false);remove.classList.add("community-danger-button");danger.appendChild(remove);
+    const progress=document.createElement("p");progress.className="hint community-delete-status";danger.appendChild(progress);
+    const confirmPanel=document.createElement("div");confirmPanel.className="community-delete-confirm hidden";
+    const confirmText=document.createElement("p");confirmText.textContent="Para confirmar, digite exatamente o nome do grupo: "+String(group.name||"").trim();confirmPanel.appendChild(confirmText);
+    const confirmInput=communityInput("text","",40);confirmInput.autocomplete="off";confirmInput.spellcheck=false;confirmInput.placeholder="Nome do grupo";confirmPanel.appendChild(confirmInput);
+    const confirmActions=document.createElement("div");confirmActions.className="community-delete-actions";
+    const confirmRemove=communityButton("Excluir permanentemente",()=>deleteCommunityGroup(groupId,confirmRemove,progress,confirmInput.value),false);
+    confirmRemove.classList.add("community-danger-button");confirmRemove.disabled=true;
+    confirmInput.addEventListener("input",()=>{confirmRemove.disabled=confirmInput.value.trim()!==String(group.name||"").trim()});
+    const cancel=communityButton("Cancelar",()=>{confirmPanel.classList.add("hidden");confirmInput.value="";confirmRemove.disabled=true;progress.textContent=""},true);
+    confirmActions.append(confirmRemove,cancel);confirmPanel.appendChild(confirmActions);danger.appendChild(confirmPanel);
+    const remove=communityButton("Excluir grupo",()=>{
+      confirmPanel.classList.remove("hidden");
+      progress.textContent="Confirme a exclusão digitando o nome do grupo.";
+      confirmInput.value="";confirmRemove.disabled=true;confirmInput.focus();
+    },false);
+    remove.classList.add("community-danger-button");danger.appendChild(remove);
     host.appendChild(danger);
   }
 }
@@ -1789,16 +1803,13 @@ async function deleteCommunityPollsForRoom(roomId){
   }
   return removed;
 }
-async function deleteCommunityGroup(groupId,button,progress){
-  const group=communityGroups.get(groupId),uid=auth.currentUser&&auth.currentUser.uid;
-  if(!group||!uid||group.ownerId!==uid){alert("Somente o dono do grupo pode excluí-lo.");return}
-  const expectedName=String(group.name||"").trim();
-  const typed=prompt("Esta ação é permanente. Para confirmar, digite exatamente o nome do grupo:\n\n"+expectedName);
-  if(typed===null)return;
-  if(typed.trim()!==expectedName){alert("O nome digitado não corresponde. A comunidade não foi excluída.");return}
-  if(!confirm("Excluir permanentemente \""+expectedName+"\" e todo o conteúdo vinculado?"))return;
-  if(button)button.disabled=true;
+async function deleteCommunityGroup(groupId,button,progress,typedName){
   const updateProgress=message=>{if(progress)progress.textContent=message};
+  const group=communityGroups.get(groupId),uid=auth.currentUser&&auth.currentUser.uid;
+  if(!group||!uid||group.ownerId!==uid){updateProgress("Somente o dono deste grupo pode excluí-lo.");return}
+  const expectedName=String(group.name||"").trim();
+  if(String(typedName||"").trim()!==expectedName){updateProgress("O nome digitado não corresponde. O grupo continua intacto.");return}
+  if(button)button.disabled=true;
   try{
     updateProgress("Preparando a exclusão...");
     if(activeCommunityGroupId===groupId)openGeneral();
@@ -1831,11 +1842,12 @@ async function deleteCommunityGroup(groupId,button,progress){
     Array.from(communityChannels.entries()).forEach(([id,channel])=>{if(channel.groupId===groupId)communityChannels.delete(id)});
     if(activeCommunityGroupId===groupId){activeCommunityGroupId=null;activeCommunityChannelId=null;openGeneral()}
     closeFeatureModal();renderCommunityNav();refreshUnreadListeners();
-    alert("A comunidade \""+expectedName+"\" foi excluída.");
+    console.info("Comunidade excluída com sucesso:",groupId);
   }catch(error){
     console.error("Falha ao excluir a comunidade:",error);
-    updateProgress("A exclusão parou por um erro. Confira as regras publicadas no Firebase e tente novamente.");
-    alert("Não foi possível concluir a exclusão. Parte dos dados pode já ter sido removida; publique as regras atualizadas do Firestore e tente novamente. Detalhes no console.");
+    const code=error&&error.code?String(error.code):"erro desconhecido";
+    const detail=error&&error.message?String(error.message):"sem detalhes fornecidos pelo Firestore";
+    updateProgress("Falha ("+code+"): "+detail+". Verifique as regras do Firestore; depois tente novamente.");
     if(button)button.disabled=false;
   }
 }
