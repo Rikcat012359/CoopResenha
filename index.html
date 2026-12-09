@@ -656,7 +656,7 @@ removeLegacyBrowserPush();
 function displayName(uid,fallback){const p=profileCache.get(uid);return p&&p.nickname&&p.nickname.trim()?p.nickname.trim():(p&&p.username)||fallback||"Jogador"}
 function getPresenceStatus(uid){const p=presenceCache.get(uid);if(!p||!p.lastSeen||!p.lastSeen.toMillis)return "offline";const age=Date.now()-p.lastSeen.toMillis();if(age>180000)return "offline";return p.state==="away"?"away":"online"}
 function statusLabel(state){return state==="online"?"online":state==="away"?"ausente":"offline"}
-function updateHeaderStatus(){const count=[...presenceCache.keys()].filter(uid=>getPresenceStatus(uid)==="online").length;const sub=$("roomSubtitle");if(sub)sub.textContent=count+" online · sala de conversa"}
+function updateHeaderStatus(){const count=[...presenceCache.keys()].filter(uid=>getPresenceStatus(uid)==="online").length;const sub=$("roomSubtitle");if(!sub)return;const context=activeCommunityChannelId?communityChannelLabel(currentRoomKey):(activeConversationId?"conversa privada":currentRoomKey==="general"?"sala de conversa":currentRoomKey==="mods"?"Mods":"SMWCoopDX");sub.textContent=count+" online · "+context}
 function profileAvatarData(uid){const p=profileCache.get(uid);return p&&p.avatarData?"data:"+(p.avatarType||"image/jpeg")+";base64,"+p.avatarData:null}
 let stopMentionNotifications=null,mentionNotifications=[],mentionAllowedUids=null,mentionSuggestionItems=[],mentionSuggestionIndex=0,mentionActiveToken=null,mentionSuggestionBox=null,mentionToastRoot=null,mentionToastId=null,pendingMentionJump=null;
 let mode="login",stopMessages=null,stopConversations=null,stopProfiles=null,stopPresence=null,stopPins=null,stopTyping=null,currentName="",activeConversationId=null,activeGroupRoomId=null,pendingPrivateUid=null;
