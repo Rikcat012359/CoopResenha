@@ -4,7 +4,7 @@
 window.COOPRESENHA_VOICE_CONFIG = {
   // Copie o domínio exibido em Metered > Developers, sem caminho.
   // Exemplo de formato: "sua-aplicacao.metered.live"
-  meteredDomain: "",
+  meteredDomain: "coopresenha.metered.live",
 
   // Copie a API Key da credencial em Get credential > Show API Key.
   // Não use Username, Password nem a Secret Key geral da conta.
