@@ -1183,6 +1183,180 @@ async function createCommunityGroup(values){
   closeFeatureModal();
   if(communityChannels.has(channelRef.id))openCommunityChannel(channelRef.id);
 }
+function communityPermissionSnapshot(groupId,uid,roleIds,baseRole){
+  const group=communityGroups.get(groupId),role=baseRole||communityRole(group,uid),permissions={...COMMUNITY_DEFAULT_PERMISSIONS};
+  if(role==="owner"||role==="admin")Object.assign(permissions,COMMUNITY_ALL_PERMISSIONS);
+  else if(role==="moderator")Object.assign(permissions,{manageMessages:true,pinMessages:true,managePolls:true});
+  const assigned=new Set(Array.isArray(roleIds)?roleIds:[]);
+  (communityRoleDefinitions.get(groupId)||[]).forEach(definition=>{
+    if(!assigned.has(definition.id)||!definition.permissions)return;
+    Object.entries(definition.permissions).forEach(([key,value])=>{if(value===true)permissions[key]=true});
+  });
+  return permissions;
+}
+async function saveCommunityMemberAssignments(groupId,uid,roleIds,baseRole){
+  const group=communityGroups.get(groupId);if(!group||!communityCanManageRoles(groupId))throw new Error("Você não tem permissão para atribuir cargos.");
+  const validIds=new Set((communityRoleDefinitions.get(groupId)||[]).map(role=>role.id));
+  const normalized=Array.from(new Set((roleIds||[]).filter(id=>validIds.has(id))));
+  const nextBase=["member","moderator","admin"].includes(baseRole)?baseRole:communityRole(group,uid);
+  const batch=db.batch(),memberRef=db.collection("groups").doc(groupId).collection("members").doc(uid);
+  const permissions=communityPermissionSnapshot(groupId,uid,normalized,nextBase);
+  batch.set(memberRef,{uid,roleIds:normalized,permissions,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+  if(nextBase!==communityRole(group,uid))batch.update(db.collection("groups").doc(groupId),{["roles."+uid]:nextBase,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+  await batch.commit();
+}
+async function refreshCommunityMemberPermissions(groupId){
+  const snapshot=await db.collection("groups").doc(groupId).collection("members").get();
+  for(let start=0;start<snapshot.docs.length;start+=400){
+    const batch=db.batch();
+    snapshot.docs.slice(start,start+400).forEach(doc=>{
+      const data=doc.data(),baseRole=communityRole(communityGroups.get(groupId),doc.id);
+      batch.update(doc.ref,{permissions:communityPermissionSnapshot(groupId,doc.id,data.roleIds||[],baseRole),updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+    });
+    await batch.commit();
+  }
+}
+function buildCommunityPermissionControls(host,selected){
+  const inputs=new Map();
+  COMMUNITY_PERMISSION_GROUPS.forEach(group=>{
+    const section=document.createElement("section");section.className="community-permission-group";
+    const title=document.createElement("h4");title.textContent=group.title;section.appendChild(title);
+    group.items.forEach(([key,label])=>{
+      const row=document.createElement("label");row.className="community-permission-check";
+      const input=document.createElement("input");input.type="checkbox";input.checked=!!(selected&&selected[key]);input.dataset.permission=key;
+      const name=document.createElement("span");name.textContent=label;row.append(input,name);section.appendChild(row);inputs.set(key,input);
+    });
+    host.appendChild(section);
+  });
+  return ()=>Object.fromEntries(Array.from(inputs.entries()).map(([key,input])=>[key,input.checked]));
+}
+async function saveCommunityRole(groupId,roleId,values,permissionGetter){
+  const name=String(values.name||"").trim().slice(0,28);
+  if(name.length<2)throw new Error("O nome do cargo precisa ter pelo menos 2 caracteres.");
+  const color=/^#[0-9a-f]{6}$/i.test(values.color||"")?values.color:"#8b7cff";
+  const permissions=permissionGetter();
+  const groupRef=db.collection("groups").doc(groupId);
+  if(roleId){
+    await groupRef.collection("roles").doc(roleId).update({name,color,permissions,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+  }else{
+    const existing=communityRoleDefinitions.get(groupId)||[];
+    await groupRef.collection("roles").add({name,color,position:existing.length+1,permissions,createdBy:auth.currentUser.uid,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+  }
+  await refreshCommunityMemberPermissions(groupId);
+}
+function openCommunityRoleManager(host,groupId){
+  const section=document.createElement("section");section.className="community-manager-section";
+  const title=document.createElement("h3");title.textContent="Cargos e permissões";section.appendChild(title);
+  const note=document.createElement("p");note.className="muted";note.style.fontSize="11px";note.textContent="Crie cargos com cores e permissões próprias. Um participante pode receber vários cargos ao mesmo tempo; as permissões concedidas são combinadas.";section.appendChild(note);
+  const createDetails=document.createElement("details");createDetails.className="community-role-create";
+  const summary=document.createElement("summary");summary.textContent="＋ Criar novo cargo";createDetails.appendChild(summary);
+  const name=communityInput("text","",28);name.placeholder="Nome do cargo";
+  const color=communityInput("color","#8b7cff");
+  const nameField=communityField(createDetails,"Nome",name),colorField=communityField(createDetails,"Cor",color);
+  const permissionsHost=document.createElement("div");const getPermissions=buildCommunityPermissionControls(permissionsHost,{});
+  createDetails.appendChild(permissionsHost);
+  const save=communityButton("Criar cargo",async()=>{
+    save.disabled=true;try{await saveCommunityRole(groupId,null,{name:name.value,color:color.value},getPermissions);createDetails.open=false;name.value="";renderCommunityNav()}
+    catch(error){console.error(error);alert(error.message||"Não foi possível criar o cargo.")}
+    finally{save.disabled=false}
+  });
+  createDetails.appendChild(save);section.appendChild(createDetails);
+  const roles=(communityRoleDefinitions.get(groupId)||[]).slice().sort((a,b)=>(Number(b.position)||0)-(Number(a.position)||0));
+  if(!roles.length){const empty=document.createElement("p");empty.className="muted";empty.style.fontSize="11px";empty.textContent="Nenhum cargo personalizado foi criado ainda.";section.appendChild(empty)}
+  roles.forEach(role=>{
+    const details=document.createElement("details");details.className="community-role-editor";
+    const head=document.createElement("summary");head.className="community-role-row";
+    const swatch=document.createElement("span");swatch.className="community-role-swatch";swatch.style.background=role.color||"#8b7cff";
+    const roleName=document.createElement("strong");roleName.textContent=role.name||"Cargo";
+    head.append(swatch,roleName);details.appendChild(head);
+    const editName=communityInput("text",role.name,28),editColor=communityInput("color",role.color||"#8b7cff");
+    communityField(details,"Nome",editName);communityField(details,"Cor",editColor);
+    const editPermissions=document.createElement("div");const getEditPermissions=buildCommunityPermissionControls(editPermissions,role.permissions||{});
+    details.appendChild(editPermissions);
+    const actions=document.createElement("div");actions.className="modal-actions";
+    actions.append(
+      communityButton("Excluir cargo",async()=>{
+        const assigned=await db.collection("groups").doc(groupId).collection("members").where("roleIds","array-contains",role.id).limit(1).get();
+        if(!assigned.empty){alert("Remova este cargo de todos os participantes antes de excluí-lo.");return}
+        if(!confirm("Excluir o cargo "+role.name+"?"))return;
+        try{await db.collection("groups").doc(groupId).collection("roles").doc(role.id).delete()}
+        catch(error){console.error(error);alert("Não foi possível excluir o cargo.")}
+      },true),
+      communityButton("Salvar cargo",async()=>{
+        try{await saveCommunityRole(groupId,role.id,{name:editName.value,color:editColor.value},getEditPermissions);alert("Cargo atualizado.")}
+        catch(error){console.error(error);alert(error.message||"Não foi possível salvar o cargo.")}
+      })
+    );
+    details.appendChild(actions);section.appendChild(details);
+  });
+  host.appendChild(section);
+}
+const COMMUNITY_CHANNEL_PERMISSIONS=[
+  ["viewChannels","Ver canal"],["sendMessages","Enviar mensagens"],["readHistory","Ler histórico"],["attachFiles","Anexar arquivos"],["embedLinks","Incorporar links"],["addReactions","Adicionar reações"],["createPolls","Criar enquetes"],["pinMessages","Fixar mensagens"],["manageMessages","Gerenciar mensagens"],["managePolls","Gerenciar enquetes"]
+];
+function openCommunityPermissionEditor(groupId,scope,documentId){
+  const group=communityGroups.get(groupId);if(!group)return;
+  const isCategory=scope==="category",targetCategory=isCategory?(communityCategories.get(groupId)||[]).find(item=>item.id===documentId):null;
+  const targetChannel=!isCategory?communityChannels.get(documentId):null;
+  const allowed=isCategory?communityHasPermission(groupId,"manageCategories"):communityHasPermission(groupId,"manageChannels");
+  if(!allowed||(!targetCategory&&!targetChannel)){alert("Você não tem permissão para editar este espaço.");return}
+  const targetName=isCategory?targetCategory.name:targetChannel.name;
+  openFeatureModal((isCategory?"Permissões da categoria":"Permissões do canal")+" · "+targetName);
+  const host=featureModalContent;
+  const intro=document.createElement("p");intro.className="muted";intro.style.fontSize="11px";
+  intro.textContent="Defina permissões que substituem as permissões gerais do cargo. Herdado mantém o comportamento normal; permitir ou negar vale apenas neste "+(isCategory?"categoria.":"canal.");host.appendChild(intro);
+  const targets=[["@everyone","Todos os membros"],["builtin:member","Membros"],["builtin:moderator","Moderadores"],["builtin:admin","Administradores"],...(communityRoleDefinitions.get(groupId)||[]).map(role=>[role.id,role.name])];
+  const targetSelect=communitySelect(targets,targets[0][0]);communityField(host,"Aplicar permissões a",targetSelect);
+  const permissionHost=document.createElement("div");host.appendChild(permissionHost);
+  const states=new Map();
+  function renderStates(){
+    permissionHost.textContent="";
+    const targetId=targetSelect.value;
+    COMMUNITY_CHANNEL_PERMISSIONS.forEach(([key,label])=>{
+      const override=(isCategory?targetCategory:targetChannel).permissionOverrides&&((isCategory?targetCategory:targetChannel).permissionOverrides[key])||{};
+      const allow=Array.isArray(override.allowRoles)?override.allowRoles:[];
+      const deny=Array.isArray(override.denyRoles)?override.denyRoles:[];
+      const initial=allow.includes(targetId)?"allow":deny.includes(targetId)?"deny":"inherit";
+      const row=document.createElement("div");row.className="community-permission-row";
+      const name=document.createElement("span");name.textContent=label;
+      const state=communitySelect([["Herdar","inherit"],["Permitir","allow"],["Negar","deny"]],states.has(key)?states.get(key):initial);
+      state.addEventListener("change",()=>states.set(key,state.value));
+      const wrap=document.createElement("div");wrap.className="community-permission-state";wrap.append(communityButton("Herdar",()=>{state.value="inherit";states.set(key,"inherit")},true),communityButton("Permitir",()=>{state.value="allow";states.set(key,"allow")},true),communityButton("Negar",()=>{state.value="deny";states.set(key,"deny")},true));
+      wrap.querySelectorAll("button").forEach(button=>{const val=button.textContent==="Permitir"?"allow":button.textContent==="Negar"?"deny":"inherit";button.classList.toggle("active",state.value===val)});
+      state.className="hidden";row.append(name,wrap);permissionHost.appendChild(row);
+      states.set(key,state.value);
+    });
+  }
+  targetSelect.addEventListener("change",()=>{states.clear();renderStates()});
+  renderStates();
+  const save=communityButton("Salvar permissões",async()=>{
+    save.disabled=true;
+    try{
+      const target=isCategory?targetCategory:targetChannel,overrides={...(target.permissionOverrides||{})};
+      COMMUNITY_CHANNEL_PERMISSIONS.forEach(([key])=>{
+        const entry={...(overrides[key]||{})};
+        const allow=new Set(Array.isArray(entry.allowRoles)?entry.allowRoles:[]),deny=new Set(Array.isArray(entry.denyRoles)?entry.denyRoles:[]);
+        allow.delete(targetSelect.value);deny.delete(targetSelect.value);
+        const value=states.get(key);
+        if(value==="allow")allow.add(targetSelect.value);else if(value==="deny")deny.add(targetSelect.value);
+        entry.allowRoles=Array.from(allow);entry.denyRoles=Array.from(deny);overrides[key]=entry;
+      });
+      const ref=isCategory?db.collection("groups").doc(groupId).collection("categories").doc(documentId):db.collection("groupChannels").doc(documentId);
+      await ref.update({permissionOverrides:overrides,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+      closeFeatureModal();
+    }catch(error){console.error(error);alert("Não foi possível salvar as permissões. Confira as regras atualizadas do Firestore.")}
+    finally{save.disabled=false}
+  });
+  host.appendChild(save);
+}
+function refreshRenderedCommunityMessageBadges(groupId){
+  if(activeCommunityGroupId!==groupId)return;
+  const box=$("messages");
+  box.querySelectorAll(".msg").forEach(element=>{
+    const uid=element.dataset.coopSenderUid;
+    if(uid){const badgeHost=element.querySelector(".person-meta");if(!badgeHost)return;const old=badgeHost.querySelector(".community-role-badge");if(old)old.remove();const member=communityMemberRecord(groupId,uid),roleIds=member&&member.roleIds||[],role=(communityRoleDefinitions.get(groupId)||[]).filter(item=>roleIds.includes(item.id)).sort((a,b)=>(Number(b.position)||0)-(Number(a.position)||0))[0];if(role){const badge=document.createElement("span");badge.className="community-role-badge";badge.textContent=role.name;badge.style.backgroundColor=role.color||"#5865b2";badge.style.color="#fff";badgeHost.appendChild(badge)}}
+  });
+}
 function openCommunityManager(groupId){
   const group=groupId&&communityGroups.get(groupId);
   if(groupId&&(!group||!isCommunityAdmin(groupId))){alert("Somente o dono ou um administrador pode configurar este grupo.");return}
