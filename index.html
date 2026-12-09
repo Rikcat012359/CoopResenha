@@ -812,6 +812,59 @@ body.light .nav-item.active,body.light .nav-item:hover{
   background:var(--navigation-active-bg,var(--profile-theme-234b38,#29234b));
   color:var(--navigation-accent,var(--profile-theme-fff,#fff));
 }
+
+/* Separação visual entre canais de texto e salas de voz do CoopResenha */
+.nav-section-label{
+  padding:3px 10px 7px;
+  color:var(--profile-theme-8ba08d,#8b91a0);
+  font-size:9px;
+  font-weight:850;
+  letter-spacing:.11em;
+}
+.text-channel-hash{
+  flex:none;
+  color:var(--navigation-accent,#8b7cff);
+  font-size:16px;
+  font-weight:900;
+  line-height:1;
+}
+.sidebar-section-divider{
+  height:1px;
+  margin:10px 7px 9px;
+  background:var(--navigation-active-bg,var(--profile-theme-28372c,#28372c));
+}
+.voice-section-label{padding-bottom:5px}
+.voice-channel-link{
+  display:flex;
+  align-items:center;
+  gap:9px;
+  width:100%;
+  text-align:left;
+  background:transparent;
+  color:var(--profile-theme-cbdccb,#cbd1dc);
+  padding:9px 12px;
+  border-radius:9px;
+  margin:2px 0;
+}
+.voice-channel-link:hover{
+  background:var(--navigation-active-bg,var(--profile-theme-234b38,#29234b));
+  color:var(--navigation-accent,var(--profile-theme-fff,#fff));
+}
+.voice-channel-icon{
+  display:grid;
+  place-items:center;
+  flex:none;
+  width:20px;
+  height:20px;
+  font-size:15px;
+  line-height:1;
+}
+@media(max-width:640px){
+  .nav-section-label{padding:2px 5px 4px;font-size:8px}
+  .sidebar-section-divider{margin:5px 5px 6px}
+  .voice-channel-link{display:inline-flex;width:auto;margin:0 4px 4px 0;padding:7px 9px;font-size:12px}
+  .voice-channel-icon{width:17px;height:17px;font-size:13px}
+}
 </style>
 </head>
 <body>
@@ -832,9 +885,15 @@ body.light .nav-item.active,body.light .nav-item:hover{
   <div id="homeSidebar">
     <div class="side-section primary-server-section">
       <div class="side-title">CoopResenha</div>
-      <button id="generalNav" class="nav-item active" type="button"><span># geral</span></button>
-      <button id="callsNav" class="nav-item calls-nav-link" type="button" title="Chamadas ainda não disponíveis" aria-label="Calls, recurso em desenvolvimento">
-        <span># calls</span><span class="calls-coming-soon">EM BREVE</span>
+      <div class="nav-section-label">CANAIS DE TEXTO</div>
+      <button id="generalNav" class="nav-item active" type="button"><span class="text-channel-hash">#</span><span>geral</span></button>
+      <div class="sidebar-section-divider" role="separator" aria-label="Separação entre chats e chamadas"></div>
+      <div class="nav-section-label voice-section-label">CHAMADAS DE VOZ</div>
+      <button id="callRoomOneNav" class="nav-item voice-channel-link" type="button" title="Call 1">
+        <span class="voice-channel-icon" aria-hidden="true">🎧</span><span>Call 1</span>
+      </button>
+      <button id="callRoomTwoNav" class="nav-item voice-channel-link" type="button" title="Call 2">
+        <span class="voice-channel-icon" aria-hidden="true">🎧</span><span>Call 2</span>
       </button>
     </div>
   </div>
@@ -3661,11 +3720,11 @@ function resetCommunityComposerPermissions(){
 function showHomeCommunitySidebar(){
   activeCommunityGroupId=null;activeCommunityChannelId=null;renderCommunityNav();applyCommunityAccent();
 }
-function showCallsComingSoon(){
-  openFeatureModal("Calls · Em desenvolvimento");
+function showVoiceCallComingSoon(callName){
+  openFeatureModal(callName+" · Em desenvolvimento");
   const notice=document.createElement("p");notice.className="muted";notice.style.fontSize="13px";notice.style.lineHeight="1.6";
-  notice.textContent="As chamadas de voz ainda não estão disponíveis no CoopResenha. Esse recurso está em desenvolvimento; aguarde novidades. Por enquanto, os chats de texto continuam funcionando normalmente.";
-  const label=document.createElement("p");label.className="hint";label.textContent="Nenhuma chamada será iniciada ao clicar aqui.";
+  notice.textContent="A sala "+callName+" já aparece na lista de chamadas do CoopResenha, mas a conexão de voz ainda está em desenvolvimento.";
+  const label=document.createElement("p");label.className="hint";label.textContent="Nenhuma chamada será iniciada até o recurso de voz ficar pronto.";
   featureModalContent.append(notice,label);
 }
 function openGeneral(){
@@ -4168,7 +4227,7 @@ $("searchInput").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDef
 $("pinMessage").onclick=pinSelectedMessage;
 $("unpinMessage").onclick=unpinSelectedMessage;
 $("editMessage").onclick=editSelectedMessage;$("deleteMessage").onclick=deleteSelectedMessage;
-$("logout").onclick=async()=>{try{if(auth.currentUser)await db.collection("presence").doc(auth.currentUser.uid).delete()}catch(err){console.warn("Não foi possível atualizar a presença antes de sair.",err)}await stopTypingIndicator();await auth.signOut()};$("homeRailBtn").onclick=openGeneral;$("createCommunityBtn").onclick=()=>{communityIconDraft=null;communityIconRemoved=false;openCommunityManager(null)};$("exploreCommunitiesBtn").onclick=openExploreCommunities;$("communitySidebarHeader").onclick=()=>openCommunityManager(activeCommunityGroupId);$("communityManageBtn").onclick=()=>openCommunityManager(activeCommunityGroupId);$("communityInviteBtn").onclick=()=>openCommunityInviteDialog(activeCommunityGroupId);$("communityLeaveBtn").onclick=()=>leaveCommunityGroup(activeCommunityGroupId);$("generalNav").onclick=openGeneral;$("callsNav").onclick=showCallsComingSoon;$("addPrivate").onclick=()=>{const uid=pendingPrivateUid;$("messageMenu").classList.add("hidden");if(uid)startPrivateChat(uid).catch(err=>{console.error(err);alert("Não foi possível criar o chat privado. Verifique as regras do Firestore.")})};document.addEventListener("click",ev=>{if(!ev.target.closest("#messageMenu")&&!ev.target.closest(".msg"))$("messageMenu").classList.add("hidden")});
+$("logout").onclick=async()=>{try{if(auth.currentUser)await db.collection("presence").doc(auth.currentUser.uid).delete()}catch(err){console.warn("Não foi possível atualizar a presença antes de sair.",err)}await stopTypingIndicator();await auth.signOut()};$("homeRailBtn").onclick=openGeneral;$("createCommunityBtn").onclick=()=>{communityIconDraft=null;communityIconRemoved=false;openCommunityManager(null)};$("exploreCommunitiesBtn").onclick=openExploreCommunities;$("communitySidebarHeader").onclick=()=>openCommunityManager(activeCommunityGroupId);$("communityManageBtn").onclick=()=>openCommunityManager(activeCommunityGroupId);$("communityInviteBtn").onclick=()=>openCommunityInviteDialog(activeCommunityGroupId);$("communityLeaveBtn").onclick=()=>leaveCommunityGroup(activeCommunityGroupId);$("generalNav").onclick=openGeneral;$("callRoomOneNav").onclick=()=>showVoiceCallComingSoon("Call 1");$("callRoomTwoNav").onclick=()=>showVoiceCallComingSoon("Call 2");$("addPrivate").onclick=()=>{const uid=pendingPrivateUid;$("messageMenu").classList.add("hidden");if(uid)startPrivateChat(uid).catch(err=>{console.error(err);alert("Não foi possível criar o chat privado. Verifique as regras do Firestore.")})};document.addEventListener("click",ev=>{if(!ev.target.closest("#messageMenu")&&!ev.target.closest(".msg"))$("messageMenu").classList.add("hidden")});
 })().catch(err=>{console.error(err);document.body.insertAdjacentHTML("afterbegin",'<p style="padding:16px;color:#ff9eaa">Não foi possível iniciar o CoopResenha. Verifique a conexão e recarregue a página.</p>')});
 </script>
 </body></html>
