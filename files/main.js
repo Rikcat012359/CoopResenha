@@ -1,4 +1,4 @@
-const { app, BrowserWindow, shell, ipcMain, Notification } = require("electron");
+const { app, BrowserWindow, shell, ipcMain, Notification, desktopCapturer, dialog, session } = require("electron");
 const path = require("node:path");
 
 const APP_URL = "https://rikcat012359.github.io/CoopResenha/";
@@ -61,8 +61,48 @@ ipcMain.handle("coopresenha:notify", async (event, payload = {}) => {
   }
 });
 
+function configureScreenCapture() {
+  session.defaultSession.setDisplayMediaRequestHandler(async (request, callback) => {
+    try {
+      if (request.securityOrigin !== new URL(APP_URL).origin || request.userGesture !== true) {
+        callback(null);
+        return;
+      }
+      const sources = await desktopCapturer.getSources({
+        types: ["screen", "window"],
+        thumbnailSize: { width: 0, height: 0 }
+      });
+      if (!sources.length) {
+        callback(null);
+        return;
+      }
+      const buttons = sources.map((source, index) => `${index + 1}. ${String(source.name || "Janela").slice(0, 55)}`);
+      const cancelId = buttons.length;
+      buttons.push("Cancelar");
+      const choice = await dialog.showMessageBox({
+        type: "question",
+        title: "Compartilhar tela",
+        message: "Escolha a tela ou janela que deseja compartilhar.",
+        detail: "A captura só começa depois que você selecionar uma opção.",
+        buttons,
+        defaultId: cancelId,
+        cancelId
+      });
+      if (choice.response < 0 || choice.response >= sources.length) {
+        callback(null);
+        return;
+      }
+      callback({ video: sources[choice.response] });
+    } catch (error) {
+      console.error("Falha ao selecionar uma tela para compartilhar:", error);
+      callback(null);
+    }
+  });
+}
+
 app.whenReady().then(() => {
   if (process.platform === "win32") app.setAppUserModelId(APP_ID);
+  configureScreenCapture();
   createWindow();
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
