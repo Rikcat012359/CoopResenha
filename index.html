@@ -2271,7 +2271,6 @@ async function publishPoll(){
     type!==editState.originalType
     || JSON.stringify(options)!==JSON.stringify(editState.originalOptions)
   );
-  if(structureChanged&&!confirm("Alterar o modo ou as alternativas vai reiniciar a votação e apagar todos os votos atuais desta enquete. A pergunta e a enquete continuarão publicadas. Deseja continuar?"))return;
   const button=$("pollSendBtn");button.disabled=true;button.textContent=editing?"Salvando...":"Publicando...";
   let pollRef=null,pollLocked=false,votesMayHaveBeenCleared=false;
   try{
@@ -2284,13 +2283,21 @@ async function publishPoll(){
         pollLocked=true;
       }
       if(structureChanged){
-        while(true){
-          const voteSnapshot=await pollRef.collection("votes").limit(450).get();
-          if(voteSnapshot.empty)break;
-          const deleteBatch=db.batch();
-          voteSnapshot.docs.forEach(voteDoc=>deleteBatch.delete(voteDoc.ref));
-          await deleteBatch.commit();
-          votesMayHaveBeenCleared=true;
+        const firstVoteSnapshot=await pollRef.collection("votes").limit(1).get();
+        if(!firstVoteSnapshot.empty&&!confirm("Alterar o modo ou as alternativas vai reiniciar a votação e apagar todos os votos atuais desta enquete. A pergunta e a enquete continuarão publicadas. Deseja continuar?")){
+          await pollRef.update({editing:false});
+          pollLocked=false;
+          return;
+        }
+        if(!firstVoteSnapshot.empty){
+          while(true){
+            const voteSnapshot=await pollRef.collection("votes").limit(450).get();
+            if(voteSnapshot.empty)break;
+            const deleteBatch=db.batch();
+            voteSnapshot.docs.forEach(voteDoc=>deleteBatch.delete(voteDoc.ref));
+            await deleteBatch.commit();
+            votesMayHaveBeenCleared=true;
+          }
         }
       }
       const updateBatch=db.batch();
