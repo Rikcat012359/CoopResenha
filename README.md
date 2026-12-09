@@ -5,7 +5,7 @@ Chat em tempo real para a comunidade SM64CoopDX.
 ## Recursos
 - Cadastro e login com nome de usuário e senha.
 - Espaço principal **CoopResenha** com o canal de texto **#geral**.
-- Canal **#calls** reservado para chamadas de voz, exibido como "em breve" até o recurso ser implementado.
+- Salas de voz **Geral** e **SM64CoopDX** em uma seção separada dos canais de texto; conexão de voz ainda em desenvolvimento.
 - Conversas privadas reunidas na mesma barra lateral, com foto de perfil, presença e contador de mensagens não lidas.
 
 - Navegação de comunidades inspirada no Discord: coluna lateral de servidores com ícones/imagens, cabeçalho da comunidade e lista direta de canais.
