@@ -1409,7 +1409,7 @@ function createExternalGifChoice(provider,item,previewUrl,searchQuery){
         attachment={
           name:String(item.title||"GIF do Openverse").slice(0,120),type:"image/gif",size:0,
           provider:"openverse",providerId:String(item.id),externalUrl:String(item.url),
-          landingUrl:String(item.foreign_landing_url||""),creator:String(item.creator||"").slice(0,160),
+          landingUrl:typeof item.foreign_landing_url==="string"&&/^https:\/\//i.test(item.foreign_landing_url)?item.foreign_landing_url:"",creator:String(item.creator||"").slice(0,160),
           license:String(item.license||"").slice(0,40),licenseUrl:String(item.license_url||"").slice(0,500),
           attribution:String(item.attribution||"").slice(0,500),previewUrl:String(item.thumbnail||item.url)
         };
@@ -1498,7 +1498,7 @@ async function searchGifProvider(provider,query,page,settings){
   try{
     const response=await fetch(url.toString(),{signal:controller.signal,cache:"no-store"});
     if(!response.ok)throw new Error(response.status===429?"Limite de pesquisa do Openverse atingido.":"Openverse respondeu "+response.status+".");
-    const json=await response.json(),items=(Array.isArray(json.results)?json.results:[]).filter(item=>item&&item.url&&item.id);
+    const json=await response.json(),items=(Array.isArray(json.results)?json.results:[]).filter(item=>item&&item.id&&typeof item.url==="string"&&/^https:\/\//i.test(item.url));
     return {items,hasMore:Number(json.page_count||0)>page};
   }catch(error){
     if(error&&error.name==="AbortError")throw new Error("Openverse demorou demais para responder. Tente novamente mais tarde.");
@@ -2327,8 +2327,14 @@ function renderMessageEditAttachment(){
   const label=document.createElement("span");label.className="message-edit-attachment-label";label.textContent="GIF selecionado · "+source;
   host.appendChild(label);
   const previewUrl=attachment.previewUrl||attachment.externalUrl||(attachment.data?"data:"+(attachment.type||"image/png")+";base64,"+attachment.data:"");
-  if(previewUrl){
-    const image=document.createElement("img");image.className="message-edit-image-preview";image.alt="Prévia do GIF";image.src=previewUrl;host.appendChild(image);
+  if(previewUrl||attachment.provider==="giphy"||attachment.provider==="klipy"){
+    const image=document.createElement("img");image.className="message-edit-image-preview";image.alt="Prévia do GIF";image.decoding="async";
+    image.addEventListener("error",()=>{image.alt="Prévia do GIF indisponível"},{once:true});
+    if(previewUrl)image.src=previewUrl;
+    host.appendChild(image);
+    if(!previewUrl&&(attachment.provider==="giphy"||attachment.provider==="klipy")){
+      hydrateExternalGifAttachments([{image,attachment}]).catch(error=>console.warn("Não foi possível carregar a prévia do GIF editado.",error));
+    }
   }
 }
 function closeMessageEditModal(){
