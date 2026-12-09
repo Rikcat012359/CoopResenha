@@ -645,21 +645,7 @@ service cloud.firestore {
           && request.resource.data.position is int
           && validCommunityRolePermissions(request.resource.data.permissions)
           && request.resource.data.createdBy == request.auth.uid
-          && request.resource.data.createdAt == request.time
-          || (
-            communityHasPermission(groupId, 'manageRoles')
-            && request.resource.data.keys().hasOnly(['name', 'color', 'position', 'permissions', 'createdBy', 'createdAt'])
-            && request.resource.data.keys().hasAll(['name', 'color', 'position', 'permissions', 'createdBy', 'createdAt'])
-            && request.resource.data.name is string
-            && request.resource.data.name.size() >= 2
-            && request.resource.data.name.size() <= 28
-            && request.resource.data.color is string
-            && request.resource.data.color.matches('^#[0-9a-fA-F]{6}$')
-            && request.resource.data.position is int
-            && validAssignableCommunityRolePermissions(request.resource.data.permissions)
-            && request.resource.data.createdBy == request.auth.uid
-            && request.resource.data.createdAt == request.time
-          );
+          && request.resource.data.createdAt == request.time;
         allow update: if isCommunityOwner(groupId)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'color', 'position', 'permissions', 'updatedAt'])
           && request.resource.data.name is string
