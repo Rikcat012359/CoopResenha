@@ -77,14 +77,28 @@ jobs:
             'desktopCapturer.getSources(',
             'request.userGesture !== true',
             'dialog.showMessageBox(',
-            'coopresenha:select-screen-source',
-            'selectScreenSource: () => ipcRenderer.invoke("coopresenha:select-screen-source")',
-            'chromeMediaSourceId:selected.sourceId',
-            'function voiceCallCaptureScreenStream()'
+            'coopresenha:select-screen-source'
           ];
           const missingDesktopMedia = desktopMediaChecks.filter(value => !main.includes(value));
           if (missingDesktopMedia.length) {
             console.error('Integração de mídia do Electron incompleta:', missingDesktopMedia.join(', '));
+            process.exit(1);
+          }
+          const screenBridgeChecks = [
+            'selectScreenSource: () => ipcRenderer.invoke("coopresenha:select-screen-source")'
+          ];
+          const missingScreenBridge = screenBridgeChecks.filter(value => !preload.includes(value));
+          if (missingScreenBridge.length) {
+            console.error('Ponte de captura de tela incompleta:', missingScreenBridge.join(', '));
+            process.exit(1);
+          }
+          const rendererScreenChecks = [
+            'function voiceCallCaptureScreenStream()',
+            'chromeMediaSourceId:selected.sourceId'
+          ];
+          const missingRendererScreen = rendererScreenChecks.filter(value => !html.includes(value));
+          if (missingRendererScreen.length) {
+            console.error('Fluxo de captura de tela do renderer incompleto:', missingRendererScreen.join(', '));
             process.exit(1);
           }
           try { new Function(main); }
