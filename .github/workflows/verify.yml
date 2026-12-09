@@ -95,7 +95,7 @@ jobs:
             'video.autoplay=false;video.loop=true;video.muted=true;video.playsInline=true;video.preload="none"',
             'video.dataset.previewSrc=mp4Url',
             'img.dataset.coopLazyGifSrc=url',
-            'content-visibility:auto;contain-intrinsic-size:auto 150px',
+            'function preserveCoopMediaLayout(media,naturalWidth,naturalHeight)',
             'width:{ideal:1280,max:1920},height:{ideal:720,max:1080},frameRate:{ideal:15,max:24}',
             'width:{ideal:1280,max:1280},height:{ideal:720,max:720},frameRate:{ideal:20,max:24}',
             'videoTrackFailures:[]',
@@ -125,6 +125,16 @@ jobs:
           const missing = required.filter(value => !html.includes(value));
           if (missing.length) {
             console.error('Itens ausentes em index.html:', missing.join(', '));
+            process.exit(1);
+          }
+          const scrollLayoutChecks = [
+            'preserveCoopMediaLayout(target,target.naturalWidth,target.naturalHeight)',
+            'preserveCoopMediaLayout(target,target.videoWidth,target.videoHeight)',
+            'media.dataset.coopReservedMediaLayout="1"'
+          ];
+          const missingScrollLayout = scrollLayoutChecks.filter(value => !html.includes(value));
+          if (missingScrollLayout.length || html.includes('#messages>.msg{content-visibility:auto;contain-intrinsic-size:auto 150px}')) {
+            console.error('Proteção contra saltos de rolagem incompleta:', missingScrollLayout.join(', '));
             process.exit(1);
           }
           if (!rules.includes('service cloud.firestore')) {
