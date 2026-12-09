@@ -915,6 +915,11 @@ body.light .nav-item.active,body.light .nav-item:hover{
 .voice-call-description{margin:5px 0 0;color:#aebdb1;font-size:12px;line-height:1.45}
 .voice-call-status{margin:12px 0;padding:9px 11px;border-radius:9px;background:rgba(255,255,255,.06);color:#d4e1d6;font-size:12px}
 .voice-call-count{margin:15px 0 8px;font-size:11px;font-weight:850;letter-spacing:.08em;color:#a8b9ac}
+.voice-call-video-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px;margin:12px 0}
+.voice-call-video-grid.hidden{display:none!important}
+.voice-call-video-tile{min-width:0;overflow:hidden;border:1px solid rgba(255,255,255,.1);border-radius:11px;background:#0a100c}
+.voice-call-video-tile video{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#080d09}
+.voice-call-video-label{display:block;padding:7px 9px;color:#e8f0e9;font-size:11px;font-weight:750;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .voice-call-roster{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px}
 .voice-call-person{display:flex;align-items:center;gap:9px;min-width:0;padding:10px;border-radius:10px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.06)}
 .voice-call-avatar{width:34px;height:34px;display:grid;place-items:center;flex:none;border-radius:50%;background:#2d4434;color:#eff8f0;font-size:13px;font-weight:850}
@@ -1338,7 +1343,7 @@ function openCommunityVoiceRoom(channelId){
   const channel=communityChannels.get(channelId),group=channel&&communityGroups.get(channel.groupId);
   if(!channel||!group||channel.type!=="voice"||!communityHasPermission(group.id,"viewChannels",channelId)||!communityHasPermission(group.id,"connectToVoice",channelId)){alert("Você não tem permissão para acessar esta chamada.");return}
   activeCommunityGroupId=group.id;activeCommunityChannelId=channelId;renderCommunityNav();applyCommunityAccent();
-  startVoiceCall(channelId,channel.name||"Chamada",channel.description||"",communityHasPermission(group.id,"speak",channelId));
+  startVoiceCall(channelId,channel.name||"Chamada",channel.description||"",communityHasPermission(group.id,"speak",channelId),communityHasPermission(group.id,"useVideo",channelId),communityHasPermission(group.id,"shareScreen",channelId));
 }
 function communityField(host,title,control){
   const wrap=document.createElement("div");wrap.className="field";
@@ -3884,11 +3889,14 @@ function openBaseRoomSettings(roomKey){
   host.appendChild(save);
 }
 
+const VOICE_CALL_RUNTIME_CONFIG=window.COOPRESENHA_VOICE_CONFIG&&typeof window.COOPRESENHA_VOICE_CONFIG==="object"?window.COOPRESENHA_VOICE_CONFIG:{};
 const VOICE_CALL_ICE_SERVERS=[
   {urls:"stun:stun.l.google.com:19302"},
-  {urls:"stun:stun1.l.google.com:19302"}
+  {urls:"stun:stun1.l.google.com:19302"},
+  ...(Array.isArray(VOICE_CALL_RUNTIME_CONFIG.iceServers)?VOICE_CALL_RUNTIME_CONFIG.iceServers:[])
 ];
-const VOICE_CALL_MAX_PARTICIPANTS=6;
+const VOICE_CALL_ICE_POLICY=VOICE_CALL_RUNTIME_CONFIG.forceRelay===true?"relay":"all";
+const VOICE_CALL_MAX_PARTICIPANTS=4;
 const VOICE_CALL_HEARTBEAT_MS=15000;
 const VOICE_CALL_STALE_MS=65000;
 function voiceCallTimestampMs(value){
@@ -3908,7 +3916,7 @@ function voiceCallCreateButton(label,className,handler){
   button.textContent=label;button.addEventListener("click",handler);
   return button;
 }
-function voiceCallShowError(roomId,roomName,message,roomDescription,permissionCanSpeak,allowListenOnly){
+function voiceCallShowError(roomId,roomName,message,roomDescription,permissionCanSpeak,allowListenOnly,permissionCanUseVideo,permissionCanShareScreen){
   if(voiceCallRoot)voiceCallRoot.remove();
   const overlay=document.createElement("div");overlay.className="voice-call-overlay";
   const card=document.createElement("section");card.className="voice-call-card";card.setAttribute("role","alertdialog");card.setAttribute("aria-modal","true");
@@ -3921,10 +3929,10 @@ function voiceCallShowError(roomId,roomName,message,roomDescription,permissionCa
   close.onclick=()=>{overlay.remove();if(voiceCallRoot===overlay)voiceCallRoot=null};
   header.append(heading,close);card.appendChild(header);
   const controls=document.createElement("div");controls.className="voice-call-controls";
-  const retry=voiceCallCreateButton("Tentar novamente","primary",()=>{overlay.remove();if(voiceCallRoot===overlay)voiceCallRoot=null;startVoiceCall(roomId,roomName,roomDescription,permissionCanSpeak)});
+  const retry=voiceCallCreateButton("Tentar novamente","primary",()=>{overlay.remove();if(voiceCallRoot===overlay)voiceCallRoot=null;startVoiceCall(roomId,roomName,roomDescription,permissionCanSpeak,permissionCanUseVideo,permissionCanShareScreen)});
   controls.appendChild(retry);
   if(allowListenOnly){
-    const listen=voiceCallCreateButton("Entrar apenas ouvindo","",()=>{overlay.remove();if(voiceCallRoot===overlay)voiceCallRoot=null;startVoiceCall(roomId,roomName,roomDescription,false)});
+    const listen=voiceCallCreateButton("Entrar apenas ouvindo","",()=>{overlay.remove();if(voiceCallRoot===overlay)voiceCallRoot=null;startVoiceCall(roomId,roomName,roomDescription,false,false,false)});
     controls.appendChild(listen);
   }
   const cancel=voiceCallCreateButton("Fechar","",()=>close.click());
@@ -3963,6 +3971,79 @@ function voiceCallUpdateMicButton(){
   session.micButton.disabled=!session.permissionCanSpeak;
   session.micButton.textContent=!session.permissionCanSpeak?"Fala bloqueada pelo cargo":(session.muted?"Ativar microfone":"Silenciar microfone");
 }
+function voiceCallUpdateMediaButtons(){
+  const session=activeVoiceCall;if(!session)return;
+  if(session.cameraButton){session.cameraButton.disabled=!session.permissionCanUseVideo;session.cameraButton.textContent=!session.permissionCanUseVideo?"Câmera bloqueada pelo cargo":(session.cameraStream?"Desligar câmera":"Ligar câmera")}
+  if(session.screenButton){session.screenButton.disabled=!session.permissionCanShareScreen;session.screenButton.textContent=!session.permissionCanShareScreen?"Tela bloqueada pelo cargo":(session.screenStream?"Parar compartilhamento":"Compartilhar tela")}
+}
+function voiceCallRemoveVideoTile(session,key){
+  if(!session||!session.videoTiles)return;
+  const entry=session.videoTiles.get(key);if(!entry)return;
+  try{entry.video.pause();entry.video.srcObject=null}catch(error){}
+  entry.tile.remove();session.videoTiles.delete(key);
+  if(session.videoStageNode&&!session.videoTiles.size)session.videoStageNode.classList.add("hidden");
+}
+function voiceCallShowVideoTile(session,key,label,kind,stream,muted){
+  if(!session||!session.videoStageNode||!stream)return;
+  let entry=session.videoTiles.get(key);
+  if(!entry){
+    const tile=document.createElement("div");tile.className="voice-call-video-tile";
+    const video=document.createElement("video");video.autoplay=true;video.playsInline=true;video.setAttribute("playsinline","");video.muted=!!muted;
+    const caption=document.createElement("span");caption.className="voice-call-video-label";
+    tile.append(video,caption);session.videoStageNode.appendChild(tile);entry={tile,video,caption};session.videoTiles.set(key,entry);
+  }
+  entry.caption.textContent=label+" · "+(kind==="camera"?"câmera":"tela");
+  if(entry.video.srcObject!==stream)entry.video.srcObject=stream;
+  entry.video.play().catch(()=>{});
+  session.videoStageNode.classList.remove("hidden");
+}
+async function voiceCallReplaceVideoTrack(session,kind,track){
+  const property=kind==="camera"?"cameraTransceiver":"screenTransceiver";
+  for(const peer of session.peers.values()){
+    const transceiver=peer[property];
+    if(transceiver&&transceiver.sender)try{await transceiver.sender.replaceTrack(track||null)}catch(error){console.warn("Não foi possível atualizar a faixa de vídeo.",error)}
+  }
+}
+async function voiceCallStopVideoSource(session,kind){
+  if(!session)return;
+  const property=kind==="camera"?"cameraStream":"screenStream",stream=session[property];
+  if(!stream)return;
+  session[property]=null;
+  stream.getTracks().forEach(track=>{track.onended=null;try{track.stop()}catch(error){}});
+  await voiceCallReplaceVideoTrack(session,kind,null);
+  voiceCallRemoveVideoTile(session,"self:"+kind);
+  if(activeVoiceCall===session)voiceCallUpdateMediaButtons();
+}
+async function voiceCallToggleCamera(){
+  const session=activeVoiceCall;if(!session||!session.permissionCanUseVideo)return;
+  if(session.cameraStream){await voiceCallStopVideoSource(session,"camera");return}
+  try{
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error("Este navegador não oferece acesso à câmera. Abra o CoopResenha em HTTPS e use um navegador compatível.");
+    const stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{width:{ideal:1280},height:{ideal:720},frameRate:{ideal:24,max:30}}});
+    if(activeVoiceCall!==session){stream.getTracks().forEach(track=>track.stop());return}
+    const track=stream.getVideoTracks()[0];if(!track)throw new Error("A câmera não forneceu uma faixa de vídeo.");
+    session.cameraStream=stream;
+    await voiceCallReplaceVideoTrack(session,"camera",track);
+    voiceCallShowVideoTile(session,"self:camera","Você","camera",stream,true);
+    track.onended=()=>{if(activeVoiceCall===session&&session.cameraStream===stream)voiceCallStopVideoSource(session,"camera")};
+    voiceCallUpdateMediaButtons();voiceCallSetStatus("Câmera ligada · áudio continua funcionando.");
+  }catch(error){console.error("Falha ao ativar a câmera.",error);voiceCallSetStatus(error&&error.name==="NotAllowedError"?"Permissão da câmera negada. Libere o acesso nas permissões do navegador ou do sistema.":(error&&error.message||"Não foi possível ligar a câmera."))}
+}
+async function voiceCallToggleScreenShare(){
+  const session=activeVoiceCall;if(!session||!session.permissionCanShareScreen)return;
+  if(session.screenStream){await voiceCallStopVideoSource(session,"screen");return}
+  try{
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia)throw new Error("Este ambiente não oferece compartilhamento de tela. Use o CoopResenha em HTTPS em um navegador compatível.");
+    const stream=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:30,max:30},width:{max:1920}},audio:false});
+    if(activeVoiceCall!==session){stream.getTracks().forEach(track=>track.stop());return}
+    const track=stream.getVideoTracks()[0];if(!track)throw new Error("Nenhuma imagem de tela foi disponibilizada.");
+    session.screenStream=stream;
+    await voiceCallReplaceVideoTrack(session,"screen",track);
+    voiceCallShowVideoTile(session,"self:screen","Você","screen",stream,true);
+    track.onended=()=>{if(activeVoiceCall===session&&session.screenStream===stream)voiceCallStopVideoSource(session,"screen")};
+    voiceCallUpdateMediaButtons();voiceCallSetStatus("Compartilhamento de tela ativo.");
+  }catch(error){console.error("Falha ao compartilhar a tela.",error);voiceCallSetStatus(error&&error.name==="NotAllowedError"?"Compartilhamento cancelado ou permissão negada.":(error&&error.message||"Não foi possível compartilhar a tela."))}
+}
 function voiceCallRefreshStatus(){
   const session=activeVoiceCall;if(!session)return;
   const peers=Array.from(session.peers.values());
@@ -3975,25 +4056,29 @@ function voiceCallRefreshStatus(){
 function voiceCallBuildUi(session){
   if(voiceCallRoot)voiceCallRoot.remove();
   const overlay=document.createElement("div");overlay.className="voice-call-overlay";
-  const card=document.createElement("section");card.className="voice-call-card";card.setAttribute("role","dialog");card.setAttribute("aria-modal","true");card.setAttribute("aria-label","Chamada de voz");
+  const card=document.createElement("section");card.className="voice-call-card";card.setAttribute("role","dialog");card.setAttribute("aria-modal","true");card.setAttribute("aria-label","Chamada");
   const header=document.createElement("div");header.className="voice-call-header";
   const heading=document.createElement("div");
   const title=document.createElement("h2");title.className="voice-call-title";title.textContent="🎧 "+session.roomName;
-  const description=document.createElement("p");description.className="voice-call-description";description.textContent=session.description||"Chamada de voz do CoopResenha.";
+  const description=document.createElement("p");description.className="voice-call-description";description.textContent=session.description||"Chamada do CoopResenha · até 4 participantes.";
   heading.append(title,description);
   const close=document.createElement("button");close.type="button";close.className="voice-call-close";close.textContent="×";close.setAttribute("aria-label","Sair da chamada");close.onclick=()=>leaveVoiceCall();
   header.append(heading,close);card.appendChild(header);
   const status=document.createElement("div");status.className="voice-call-status";status.textContent="Entrando na chamada...";
   const count=document.createElement("div");count.className="voice-call-count";count.textContent="0 participantes";
+  const videoStage=document.createElement("div");videoStage.className="voice-call-video-grid hidden";
   const roster=document.createElement("div");roster.className="voice-call-roster";
   const controls=document.createElement("div");controls.className="voice-call-controls";
   const mic=voiceCallCreateButton("Silenciar microfone","primary",()=>voiceCallToggleMute());
+  const camera=voiceCallCreateButton("Ligar câmera","",()=>voiceCallToggleCamera());
+  const screen=voiceCallCreateButton("Compartilhar tela","",()=>voiceCallToggleScreenShare());
   const leave=voiceCallCreateButton("Sair da chamada","danger",()=>leaveVoiceCall());
   const audioHelp=voiceCallCreateButton("Ativar áudio recebido","",()=>voiceCallActivateAudio());audioHelp.classList.add("hidden");
-  controls.append(mic,audioHelp,leave);
-  const note=document.createElement("p");note.className="voice-call-note";note.textContent="O áudio é transmitido entre os participantes pela conexão WebRTC. Sua chamada termina quando você sai desta sala.";
-  card.append(status,count,roster,controls,note);overlay.appendChild(card);document.body.appendChild(overlay);
-  session.root=overlay;session.statusNode=status;session.countNode=count;session.rosterNode=roster;session.micButton=mic;session.audioHelpButton=audioHelp;voiceCallRoot=overlay;
+  controls.append(mic,camera,screen,audioHelp,leave);
+  const note=document.createElement("p");note.className="voice-call-note";note.textContent="Áudio, câmera e compartilhamento de tela são transmitidos por WebRTC. Câmera e tela dependem das permissões da sala e do navegador.";
+  card.append(status,count,videoStage,roster,controls,note);overlay.appendChild(card);document.body.appendChild(overlay);
+  session.root=overlay;session.statusNode=status;session.countNode=count;session.videoStageNode=videoStage;session.videoTiles=new Map();session.rosterNode=roster;session.micButton=mic;session.cameraButton=camera;session.screenButton=screen;session.audioHelpButton=audioHelp;voiceCallRoot=overlay;
+  voiceCallUpdateMediaButtons();
 }
 async function voiceCallToggleMute(){
   const session=activeVoiceCall;if(!session||!session.permissionCanSpeak)return;
@@ -4027,12 +4112,18 @@ async function voiceCallFlushCandidates(peer){
 async function voiceCallEnsurePeer(remote){
   const session=activeVoiceCall;if(!session||!remote||remote.sessionId===session.sessionId)return null;
   if(session.peers.has(remote.sessionId))return session.peers.get(remote.sessionId);
-  const pc=new RTCPeerConnection({iceServers:VOICE_CALL_ICE_SERVERS});
-  const peer={remote,pc,audio:null,pendingCandidates:[],stopAnswer:null,offerId:null,handledOfferId:null};
+  const pc=new RTCPeerConnection({iceServers:VOICE_CALL_ICE_SERVERS,iceTransportPolicy:VOICE_CALL_ICE_POLICY});
+  const cameraTransceiver=pc.addTransceiver("video",{direction:session.permissionCanUseVideo?"sendrecv":"recvonly"});
+  const screenTransceiver=pc.addTransceiver("video",{direction:session.permissionCanShareScreen?"sendrecv":"recvonly"});
+  const peer={remote,pc,audio:null,cameraTransceiver,screenTransceiver,pendingCandidates:[],stopAnswer:null,offerId:null,handledOfferId:null};
   session.peers.set(remote.sessionId,peer);
   const tracks=session.localStream?session.localStream.getAudioTracks():[];
   if(tracks.length)tracks.forEach(track=>pc.addTrack(track,session.localStream));
   else pc.addTransceiver("audio",{direction:"recvonly"});
+  const cameraTrack=session.cameraStream&&session.cameraStream.getVideoTracks()[0];
+  const screenTrack=session.screenStream&&session.screenStream.getVideoTracks()[0];
+  if(cameraTrack)await cameraTransceiver.sender.replaceTrack(cameraTrack);
+  if(screenTrack)await screenTransceiver.sender.replaceTrack(screenTrack);
   pc.onicecandidate=event=>{
     if(!event.candidate||!event.candidate.candidate||activeVoiceCall!==session)return;
     session.roomRef.collection("candidates").add({
@@ -4043,6 +4134,13 @@ async function voiceCallEnsurePeer(remote){
   pc.ontrack=event=>{
     if(activeVoiceCall!==session)return;
     const stream=event.streams&&event.streams[0]?event.streams[0]:new MediaStream([event.track]);
+    if(event.track.kind==="video"){
+      const kind=event.transceiver===peer.cameraTransceiver?"camera":"screen";
+      const tileKey=peer.remote.sessionId+":"+kind;
+      voiceCallShowVideoTile(session,tileKey,peer.remote.displayName||"Participante",kind,stream,false);
+      event.track.onended=()=>voiceCallRemoveVideoTile(session,tileKey);
+      return;
+    }
     if(!peer.audio){
       const audio=document.createElement("audio");audio.className="voice-call-audio";audio.autoplay=true;audio.playsInline=true;audio.setAttribute("playsinline","");audio.srcObject=stream;session.root.appendChild(audio);peer.audio=audio;
     }else peer.audio.srcObject=stream;
@@ -4127,6 +4225,7 @@ async function voiceCallSyncPeers(){
       if(!activeIds.has(sessionId)){
         if(peer.stopAnswer)peer.stopAnswer();
         if(peer.audio){peer.audio.pause();peer.audio.srcObject=null;peer.audio.remove()}
+        voiceCallRemoveVideoTile(session,sessionId+":camera");voiceCallRemoveVideoTile(session,sessionId+":screen");
         peer.pc.close();session.peers.delete(sessionId);
       }
     }
@@ -4168,11 +4267,13 @@ async function leaveVoiceCall(){
   }
   session.peers.clear();
   if(session.localStream)session.localStream.getTracks().forEach(track=>track.stop());
+  if(session.cameraStream)session.cameraStream.getTracks().forEach(track=>track.stop());
+  if(session.screenStream)session.screenStream.getTracks().forEach(track=>track.stop());
   if(voiceCallRoot){voiceCallRoot.remove();voiceCallRoot=null}
   try{await session.participantRef.delete()}catch(error){console.warn("Não foi possível remover sua presença da chamada.",error)}
   await voiceCallCleanupSignals(session);
 }
-async function startVoiceCall(roomId,roomName,description,permissionCanSpeak){
+async function startVoiceCall(roomId,roomName,description,permissionCanSpeak,permissionCanUseVideo,permissionCanShareScreen){
   if(!auth.currentUser)return;
   if(activeVoiceCall&&activeVoiceCall.roomId===roomId){if(voiceCallRoot)voiceCallRoot.classList.remove("hidden");return}
   if(activeVoiceCall)await leaveVoiceCall();
@@ -4184,11 +4285,11 @@ async function startVoiceCall(roomId,roomName,description,permissionCanSpeak){
     const live=current.docs.filter(doc=>voiceCallIsFresh(doc.data())).length;
     current.docs.filter(doc=>!voiceCallIsFresh(doc.data())).forEach(doc=>doc.ref.delete().catch(()=>{}));
     if(live>=VOICE_CALL_MAX_PARTICIPANTS){
-      voiceCallShowError(roomId,roomName,"Esta chamada atingiu o limite inicial de "+VOICE_CALL_MAX_PARTICIPANTS+" participantes.",description,permissionCanSpeak,false);return;
+      voiceCallShowError(roomId,roomName,"Esta chamada atingiu o limite de "+VOICE_CALL_MAX_PARTICIPANTS+" participantes.",description,permissionCanSpeak,false,permissionCanUseVideo,permissionCanShareScreen);return;
     }
   }catch(error){
     console.warn("Não foi possível verificar os participantes da chamada.",error);
-    voiceCallShowError(roomId,roomName,"O Firestore não autorizou a entrada. Publique as novas regras de voz do arquivo firestore.rules no Console do Firebase e tente novamente.",description,permissionCanSpeak,false);return;
+    voiceCallShowError(roomId,roomName,"O Firestore não autorizou a entrada. Publique as regras de voz do arquivo firestore.rules no Console do Firebase e tente novamente.",description,permissionCanSpeak,false,permissionCanUseVideo,permissionCanShareScreen);return;
   }
   let stream;
   try{
@@ -4198,14 +4299,15 @@ async function startVoiceCall(roomId,roomName,description,permissionCanSpeak){
     }else stream=new MediaStream();
   }catch(error){
     const message=error&&error.name==="NotAllowedError"?"A permissão do microfone foi negada. Libere o microfone para o CoopResenha nas permissões do navegador ou do Windows e tente novamente.":(error&&error.message||"Não foi possível acessar o microfone.");
-    voiceCallShowError(roomId,roomName,message,description,permissionCanSpeak,true);return;
+    voiceCallShowError(roomId,roomName,message,description,permissionCanSpeak,true,permissionCanUseVideo,permissionCanShareScreen);return;
   }
   const sessionId=participantsRef.doc().id;
   const participantRef=participantsRef.doc(sessionId);
   const session={
     roomId,roomName,description:description||"",roomRef,participantsRef,participantRef,sessionId,uid,
     displayName:displayName(uid,currentName),localStream:stream,permissionCanSpeak:permissionCanSpeak!==false,
-    muted:permissionCanSpeak===false,participants:new Map(),peers:new Map(),syncingPeers:false,
+    permissionCanUseVideo:permissionCanUseVideo!==false,permissionCanShareScreen:permissionCanShareScreen!==false,
+    cameraStream:null,screenStream:null,muted:permissionCanSpeak===false,participants:new Map(),peers:new Map(),syncingPeers:false,
     heartbeatTimer:null,stopParticipants:null,stopOffers:null,stopCandidates:null
   };
   activeVoiceCall=session;
@@ -4220,7 +4322,7 @@ async function startVoiceCall(roomId,roomName,description,permissionCanSpeak){
   }catch(error){
     console.error("Não foi possível criar a sessão da chamada.",error);
     await leaveVoiceCall();
-    voiceCallShowError(roomId,roomName,"A entrada na chamada foi bloqueada pelo Firestore. Publique as novas regras de voz do arquivo firestore.rules no Console do Firebase. Detalhe: "+(error&&error.code||error&&error.message||"erro desconhecido"),description,permissionCanSpeak,false);
+    voiceCallShowError(roomId,roomName,"A entrada na chamada foi bloqueada pelo Firestore. Publique as regras de voz do arquivo firestore.rules no Console do Firebase. Detalhe: "+(error&&error.code||error&&error.message||"erro desconhecido"),description,permissionCanSpeak,false,permissionCanUseVideo,permissionCanShareScreen);
     return;
   }
   session.participants.set(sessionId,{sessionId,uid,displayName:session.displayName,muted:session.muted});
@@ -4252,7 +4354,7 @@ async function startVoiceCall(roomId,roomName,description,permissionCanSpeak){
 function openBaseVoiceRoom(roomKey){
   if(!baseRoomHasAccess(roomKey)){alert("Você não tem permissão para acessar esta chamada.");return}
   const room=baseRoomSettings[roomKey];
-  startVoiceCall(roomKey,room.name,room.description,true);
+  startVoiceCall(roomKey,room.name,room.description,true,true,true);
 }
 
 function openGeneral(){
