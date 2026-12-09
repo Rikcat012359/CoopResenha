@@ -119,7 +119,9 @@ jobs:
             'function openClearCurrentChatDialog()',
             'function getReplyPreviewText(data)',
             'payload.replyTo={messageId:String(replyTarget.id).slice(0,180),uid:String(replyTarget.data.uid||"").slice(0,128),username:String(replyTarget.data.username||"Jogador").slice(0,32),text:getReplyPreviewText(replyTarget.data)}',
-            "data.replyTo.keys().hasOnly(['messageId', 'uid', 'username', 'text'])",
+            'id="replyMessage"',
+            'id="replyPreview"',
+            'message-reply-quote',
             'deleteCommunityPollsForRoom(roomKey)',
             'deleteCommunityQueryDocuments(messagesRef)',
             'Digite LIMPAR para confirmar',
@@ -138,6 +140,16 @@ jobs:
           const missingScrollLayout = scrollLayoutChecks.filter(value => !html.includes(value));
           if (missingScrollLayout.length || html.includes('#messages>.msg{content-visibility:auto;contain-intrinsic-size:auto 150px}')) {
             console.error('Proteção contra saltos de rolagem incompleta:', missingScrollLayout.join(', '));
+            process.exit(1);
+          }
+          const replyRuleChecks = [
+            "data.keys().hasOnly(['uid', 'username', 'text', 'createdAt', 'attachment', 'pollId', 'replyTo'])",
+            "data.replyTo.keys().hasOnly(['messageId', 'uid', 'username', 'text'])",
+            "data.replyTo.keys().hasAll(['messageId', 'uid', 'username', 'text'])"
+          ];
+          const missingReplyRules = replyRuleChecks.filter(value => !rules.includes(value));
+          if (missingReplyRules.length) {
+            console.error('Regras de respostas incompletas:', missingReplyRules.join(', '));
             process.exit(1);
           }
           if (!rules.includes('service cloud.firestore')) {
