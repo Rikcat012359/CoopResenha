@@ -486,6 +486,7 @@ button:focus-visible,.tools-trigger:focus-visible,a:focus-visible,input:focus-vi
 .poll-result-fill{height:100%;border-radius:99px;background:var(--poll-author-accent);transition:width .25s ease}
 .poll-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:11px}
 .poll-total{font-size:11px;color:var(--poll-author-muted)}
+.poll-editing-note{margin:9px 0 2px;padding:10px;border:1px dashed var(--poll-author-border);border-radius:9px;color:var(--poll-author-muted);font-size:12px;text-align:center}
 .poll-actions{display:flex;gap:6px;flex-wrap:wrap}
 .poll-actions button{font-size:11px;padding:7px 10px;border-color:var(--poll-author-border)}
 .poll-actions button.secondary{background:var(--poll-action-secondary);border-color:var(--poll-author-border);color:inherit}
@@ -1914,9 +1915,16 @@ async function openPollEditor(target){
   if(poll.uid!==auth.currentUser.uid){alert("Somente quem criou a enquete pode editá-la.");return}
   if(poll.closed){alert("Enquetes encerradas não podem ser editadas.");return}
   const votes=await pollRef.collection("votes").limit(1).get();
-  pollEditState={target,pollId:String(target.data.pollId),data:poll,hasVotes:!votes.empty};
+  pollEditState={
+    target,pollId:String(target.data.pollId),data:poll,hasVotes:!votes.empty,
+    originalType:poll.type,originalOptions:Array.isArray(poll.options)?poll.options.slice():[]
+  };
   $("pollComposerTitle").textContent="Editar enquete";
-  $("pollComposerDescription").textContent=pollEditState.hasVotes?"A enquete já recebeu votos. Você ainda pode editar a pergunta; o tipo e as alternativas ficam bloqueados para preservar os resultados.":"Edite a pergunta, o formato e as alternativas da enquete.";
+  $("pollComposerDescription").textContent=pollEditState.hasVotes
+    ?"Você pode alterar tudo. Ao mudar o formato ou as alternativas, será necessário reiniciar a votação e apagar os votos existentes."
+    :(poll.editing===true
+      ?"Esta enquete ficou marcada como atualização pendente. Salve as alterações para concluir a edição."
+      :"Edite a pergunta, o formato e todas as alternativas.");
   $("pollSendBtn").textContent="Salvar alterações";
   $("pollQuestionInput").value=String(poll.question||target.data.text||"");
   $("pollTypeSelect").value=["single","multiple","yesno","rating"].includes(poll.type)?poll.type:"single";
@@ -1924,9 +1932,6 @@ async function openPollEditor(target){
   if(!pollFixedOptions($("pollTypeSelect").value)){
     const list=$("pollOptionRows");list.textContent="";
     (Array.isArray(poll.options)?poll.options:[]).forEach(option=>addPollOptionRow(String(option)));
-    if(pollEditState.hasVotes)Array.from(list.querySelectorAll("input,button")).forEach(control=>control.disabled=true);
-    const add=$("pollAddOptionBtn");if(add&&pollEditState.hasVotes)add.disabled=true;
-    if(pollEditState.hasVotes){const help=$("pollOptionsEditor").querySelector(".poll-editor-help");if(help)help.textContent="Esta enquete já recebeu votos. O tipo e as alternativas ficam bloqueados para preservar os resultados."}
   }
   $("pollComposerModal").classList.remove("hidden");
   setTimeout(()=>$("pollQuestionInput").focus(),30);
@@ -2221,15 +2226,15 @@ function closePollComposer(){
   pollEditState=null;
 }
 function renderPollOptionEditor(){
-  const type=$("pollTypeSelect").value,host=$("pollOptionsEditor"),locked=!!(pollEditState&&pollEditState.hasVotes);
-  $("pollTypeSelect").disabled=locked;
+  const type=$("pollTypeSelect").value,host=$("pollOptionsEditor");
+  $("pollTypeSelect").disabled=false;
   host.textContent="";
   const fixed=pollFixedOptions(type);
   if(fixed){
     const wrap=document.createElement("div");wrap.className="poll-fixed-options";
     fixed.forEach(value=>{const item=document.createElement("span");item.className="poll-fixed-option";item.textContent=value;wrap.appendChild(item)});
     host.appendChild(wrap);
-    const help=document.createElement("p");help.className="poll-editor-help";help.textContent=locked?"Esta enquete já recebeu votos. O tipo e as alternativas ficam bloqueados para preservar os resultados.":(type==="rating"?"Os participantes escolhem uma nota de uma a cinco estrelas.":"As opções são fixas para este formato.");
+    const help=document.createElement("p");help.className="poll-editor-help";help.textContent=type==="rating"?"Os participantes escolhem uma nota de uma a cinco estrelas.":"As opções são fixas para este formato.";
     host.appendChild(help);
     return;
   }
@@ -2239,9 +2244,8 @@ function renderPollOptionEditor(){
   const add=document.createElement("button");add.id="pollAddOptionBtn";add.type="button";add.className="secondary";add.textContent="+ Adicionar opção";add.style.marginTop="8px";
   add.addEventListener("click",()=>{if(list.children.length>=8)return;addPollOptionRow("");if(list.children.length>=8)add.disabled=true});
   host.appendChild(add);
-  const help=document.createElement("p");help.className="poll-editor-help";help.textContent=locked?"Esta enquete já recebeu votos. O tipo e as alternativas ficam bloqueados para preservar os resultados.":"Use de 2 a 8 alternativas. Cada uma pode ter até 50 caracteres.";
+  const help=document.createElement("p");help.className="poll-editor-help";help.textContent="Use de 2 a 8 alternativas. Cada uma pode ter até 50 caracteres.";
   host.appendChild(help);
-  if(locked){Array.from(list.querySelectorAll("input,button")).forEach(control=>control.disabled=true);add.disabled=true}
 }
 function addPollOptionRow(value){
   const list=$("pollOptionRows");if(!list||list.children.length>=8)return;
@@ -2263,18 +2267,43 @@ async function publishPoll(){
     if(new Set(options.map(value=>value.toLocaleLowerCase("pt-BR"))).size!==options.length){alert("As alternativas não podem ser repetidas.");return}
   }
   const editing=!!pollEditState,editState=pollEditState;
+  const structureChanged=editing&&(
+    type!==editState.originalType
+    || JSON.stringify(options)!==JSON.stringify(editState.originalOptions)
+  );
+  if(structureChanged&&!confirm("Alterar o modo ou as alternativas vai reiniciar a votação e apagar todos os votos atuais desta enquete. A pergunta e a enquete continuarão publicadas. Deseja continuar?"))return;
   const button=$("pollSendBtn");button.disabled=true;button.textContent=editing?"Salvando...":"Publicando...";
+  let pollRef=null,pollLocked=false,votesMayHaveBeenCleared=false;
   try{
     if(editing){
-      const batch=db.batch();
-      batch.update(getMessageDocumentRef(editState.target),{text:question});
-      batch.update(db.collection("polls").doc(editState.pollId),{question,type,options});
-      await batch.commit();
+      pollRef=db.collection("polls").doc(editState.pollId);
+      if(editState.data.editing!==true){
+        await pollRef.update({editing:true});
+        pollLocked=true;
+      }else{
+        pollLocked=true;
+      }
+      if(structureChanged){
+        while(true){
+          const voteSnapshot=await pollRef.collection("votes").limit(450).get();
+          if(voteSnapshot.empty)break;
+          const deleteBatch=db.batch();
+          voteSnapshot.docs.forEach(voteDoc=>deleteBatch.delete(voteDoc.ref));
+          await deleteBatch.commit();
+          votesMayHaveBeenCleared=true;
+        }
+      }
+      const updateBatch=db.batch();
+      updateBatch.update(getMessageDocumentRef(editState.target),{text:question});
+      updateBatch.update(pollRef,{question,type,options,editing:false});
+      await updateBatch.commit();
+      pollLocked=false;
       closePollComposer();
       return;
     }
     const target=activeConversationId?db.collection("conversations").doc(activeConversationId).collection("messages"):(activeGroupRoomId?db.collection("groups").doc(activeGroupRoomId).collection("messages"):db.collection("messages"));
-    const messageRef=target.doc(),pollId=currentRoomKey+"_"+messageRef.id,pollRef=db.collection("polls").doc(pollId);
+    const messageRef=target.doc(),pollId=currentRoomKey+"_"+messageRef.id;
+    pollRef=db.collection("polls").doc(pollId);
     const payload={uid:auth.currentUser.uid,username:currentName,text:question,createdAt:firebase.firestore.FieldValue.serverTimestamp(),pollId};
     const pollData={roomId:currentRoomKey,messageId:messageRef.id,uid:auth.currentUser.uid,username:currentName,type,question,options,closed:false,createdAt:firebase.firestore.FieldValue.serverTimestamp()};
     const recipients=getMentionRecipients(question),batch=db.batch();
@@ -2292,7 +2321,14 @@ async function publishPoll(){
     closePollComposer();
   }catch(error){
     console.error(editing?"Não foi possível editar a enquete:":"Não foi possível publicar a enquete:",error);
-    alert(editing?"Não foi possível salvar a enquete. Confira se as regras atualizadas do Firestore já foram publicadas.":"Não foi possível publicar a enquete. Atualize as regras do Firestore e tente novamente.");
+    if(editing&&pollLocked&&pollRef){
+      try{await pollRef.update({editing:false});pollLocked=false}
+      catch(unlockError){console.error("Não foi possível liberar a enquete após a falha:",unlockError)}
+    }
+    const partialWarning=votesMayHaveBeenCleared?" A exclusão dos votos pode ter sido iniciada; confira a enquete antes de tentar novamente.":"";
+    alert(editing
+      ?"Não foi possível salvar a enquete. Confira se as regras atualizadas do Firestore já foram publicadas."+partialWarning
+      :"Não foi possível publicar a enquete. Atualize as regras do Firestore e tente novamente.");
   }finally{button.disabled=false;button.textContent=editing?"Salvar alterações":"Publicar enquete"}
 }
 function cleanupMessagePoll(messageElement){
@@ -2332,6 +2368,9 @@ function attachPollCard(messageElement,pollId){
     card.textContent="";
     if(!pollData){const loading=document.createElement("p");loading.className="muted";loading.textContent="Carregando enquete...";card.appendChild(loading);return}
     applyPollCardAppearance(card,pollData.uid);
+    if(pollData.editing===true){
+      const note=document.createElement("p");note.className="poll-editing-note";note.textContent="Esta enquete está sendo atualizada pelo autor.";card.appendChild(note);return;
+    }
     const type=pollData.type,options=Array.isArray(pollData.options)?pollData.options:[],mine=votes.find(v=>v.uid===auth.currentUser.uid)||null;
     const hasVoted=!!mine,showResults=pollData.closed||(hasVoted&&!editingVote);
     const head=document.createElement("div");head.className="poll-head";
