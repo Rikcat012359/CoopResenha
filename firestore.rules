@@ -794,6 +794,7 @@ service cloud.firestore {
         && getAfter(/databases/$(database)/documents/groupChannels/$(roomId)/messages/$(messageId)).data.uid == userId
       ) || (
         !(roomId in ['general', 'mods', 'smwcoopdx'])
+        && !isConfiguredBaseTextRoom(roomId)
         && !isGroupChannelMember(roomId)
         && isConversationParticipant(roomId)
         && existsAfter(/databases/$(database)/documents/conversations/$(roomId)/messages/$(messageId))
@@ -1286,7 +1287,8 @@ service cloud.firestore {
           resource.data.toUid == request.auth.uid
           || isCommunityOwnerForRoom(resource.data.roomId)
           || (isModerator() && isPublicGroup(resource.data.roomId))
-          || conversationClearApproved(resource.data.roomId)
+          || (conversationClearApproved(resource.data.roomId)
+            && !isPermanentConversationMessage(resource.data.roomId, resource.data.messageId))
         );
     }
 
@@ -1444,7 +1446,7 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['clearRequest'])
           && request.resource.data.participants == resource.data.participants
           && request.resource.data.hiddenFor == resource.data.hiddenFor
-          && previous.get('status', '') != 'pending'
+          && previous.get('status', '') in ['', 'rejected', 'completed']
           && next is map
           && next.keys().hasOnly(['id', 'requesterUid', 'requesterName', 'status', 'requestedAt'])
           && next.keys().hasAll(['id', 'requesterUid', 'requesterName', 'status', 'requestedAt'])
@@ -1533,7 +1535,9 @@ service cloud.firestore {
           && !conversationClearBlocked(conversationId)
           && resource.data.uid == request.auth.uid
           && validEditedChatMessage();
-        allow update: if isConversationParticipant(conversationId) && canTogglePermanentMessage();
+        allow update: if isConversationParticipant(conversationId)
+          && !conversationClearBlocked(conversationId)
+          && canTogglePermanentMessage();
         allow delete: if activeUser()
           && (isModerator()
             || (!resource.data.get('isPermanent', false)
