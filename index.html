@@ -919,6 +919,28 @@ body.light .nav-item.active,body.light .nav-item:hover{
 
 
 
+
+/* CoopResenha · grupo principal único e recursos de histórico */
+.server-rail,#communitySidebar,#legacyCommunityActionsSection{display:none!important}
+#homeSidebar{display:block!important}
+.nav-section-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.base-text-room-add{width:26px;height:26px;min-height:26px;padding:0;border-radius:7px;background:transparent;color:var(--navigation-accent,#8b7cff);font-size:19px;line-height:1}
+.base-text-room-add:hover{background:var(--navigation-active-bg,#29234b)}
+.extra-text-room-nav{display:grid;gap:2px;margin:2px 0 5px}
+.base-text-room-row{display:flex;align-items:center;gap:4px;min-width:0}
+.base-text-room-row>.nav-item{min-width:0;flex:1;margin:0}
+.base-text-room-row>.nav-item.active,.base-text-room-row>.nav-item:hover{background:var(--navigation-active-bg,#29234b);color:var(--navigation-accent,#8b7cff);box-shadow:inset 3px 0 0 var(--navigation-accent,#8b7cff)}
+.base-text-room-remove{width:25px;height:25px;min-height:25px;flex:none;padding:0;border:0;border-radius:7px;background:transparent;color:var(--muted,#9aa4b2);font-size:16px}
+.base-text-room-remove:hover{background:rgba(220,70,70,.14);color:#e36b6b}
+.private-clear-request-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:8px 12px 0;padding:11px 13px;border:1px solid var(--navigation-accent,#8b7cff);border-left:4px solid var(--navigation-accent,#8b7cff);border-radius:10px;background:var(--navigation-soft-bg,rgba(139,124,255,.12));color:inherit}
+.private-clear-request-copy{display:grid;gap:3px;min-width:0;flex:1}
+.private-clear-request-title{font-size:12px;font-weight:850;color:var(--navigation-accent,#8b7cff)}
+.private-clear-request-text{font-size:12px;line-height:1.45;overflow-wrap:anywhere}
+.private-clear-request-actions{display:flex;gap:7px;flex-wrap:wrap}
+.private-clear-request-actions button{min-height:32px;padding:6px 10px;font-size:11px}
+.private-clear-request-actions .private-clear-refuse{background:transparent;border:1px solid var(--navigation-accent,#8b7cff);color:inherit}
+.message-permanent-badge{display:inline-flex;align-items:center;margin-left:7px;padding:2px 6px;border-radius:5px;background:var(--navigation-soft-bg,rgba(139,124,255,.14));color:var(--navigation-accent,#8b7cff);font-size:9px;font-weight:900;letter-spacing:.05em;vertical-align:middle}
+@media(max-width:520px){.private-clear-request-banner{margin:6px 7px 0;padding:9px}.private-clear-request-actions{width:100%}.private-clear-request-actions button{flex:1}}
 </style>
 
 <style id="coopresenha-voice-call-styles">
@@ -974,8 +996,9 @@ body.light .voice-call-close{background:#e4ece5;color:#263c2b}
   <div id="homeSidebar">
     <div class="side-section primary-server-section">
       <div class="side-title">CoopResenha</div>
-      <div class="nav-section-label">CANAIS DE TEXTO</div>
+      <div class="nav-section-heading"><div class="nav-section-label">CANAIS DE TEXTO</div><button id="addBaseTextRoomBtn" class="base-text-room-add hidden" type="button" title="Adicionar chat" aria-label="Adicionar chat">＋</button></div>
       <div class="home-room-row"><button id="generalNav" class="nav-item active" type="button"><span id="generalNavIcon" class="text-channel-hash">#</span><span id="generalNavName">geral</span></button><button id="generalSettingsBtn" class="home-room-settings hidden" type="button" title="Configurar #geral" aria-label="Configurar #geral">⚙</button></div>
+      <div id="extraTextRoomNav" class="extra-text-room-nav"></div>
       <div class="sidebar-section-divider" role="separator" aria-label="Separação entre chats e chamadas"></div>
       <div class="nav-section-label voice-section-label">CHAMADAS DE VOZ</div>
       <div class="home-room-row"><button id="callRoomOneNav" class="nav-item voice-channel-link" type="button" title="Geral"><span id="callRoomOneIcon" class="voice-channel-icon" aria-hidden="true">🎧</span><span id="callRoomOneName">Geral</span></button><button id="callRoomOneSettings" class="home-room-settings hidden" type="button" title="Configurar chamada Geral" aria-label="Configurar chamada Geral">⚙</button></div>
@@ -1040,7 +1063,7 @@ body.light .voice-call-close{background:#e4ece5;color:#263c2b}
       </div>
     </details>
   </div>
-</header><div id="searchPanel" class="search-panel hidden"><input id="searchInput" maxlength="80" placeholder="Pesquisar nesta conversa..."><button id="searchBtn">Buscar</button><button id="searchClose" class="secondary">Fechar</button></div><div id="searchStatus" class="search-status hidden"></div><div id="pinBar" class="pin-bar hidden"></div><div id="messages" class="messages"><p class="muted">Carregando mensagens...</p></div><div id="typingIndicator" class="typing-indicator"></div><form id="sendForm" class="composer"><div id="attachmentPreview" class="hidden"></div><div id="replyPreview" class="reply-preview hidden"><div class="reply-preview-content"><span id="replyPreviewTitle" class="reply-preview-title">Respondendo</span><span id="replyPreviewText" class="reply-preview-text"></span></div><button id="replyPreviewCancel" class="secondary reply-preview-cancel" type="button" title="Cancelar resposta" aria-label="Cancelar resposta">×</button></div><input id="fileInput" class="hidden" type="file"><details id="composerActionsDropdown" class="composer-actions-dropdown"><summary class="composer-actions-trigger" aria-label="Abrir ferramentas da mensagem" title="Ferramentas da mensagem"><span aria-hidden="true">＋</span></summary><div id="composerActionsMenu" class="composer-actions-menu"><div class="composer-actions-heading">Ferramentas da mensagem</div><button id="attachBtn" class="secondary composer-action" type="button"><span class="composer-action-icon" aria-hidden="true">📎</span><span>Anexar arquivo</span></button><button id="gifBtn" class="secondary composer-action" type="button" aria-label="Abrir biblioteca de imagens PNG"><span class="composer-action-icon" aria-hidden="true">▧</span><span>GIFs e imagens</span></button></div></details><input id="message" maxlength="500" autocomplete="off" placeholder="Escreva uma mensagem..."><button id="sendBtn" type="submit">Enviar</button></form></div></div></div></section><div id="messageMenu" class="message-menu hidden"><button id="replyMessage" type="button">Responder</button><button id="pinMessage">Fixar mensagem</button><button id="unpinMessage" class="hidden">Desafixar mensagem</button><button id="editMessage" class="hidden" type="button">Editar mensagem/enquete</button><button id="deleteMessage" class="hidden">Excluir mensagem</button><button id="addPrivate">Adicionar chat privado</button><div id="viewProfileModal" class="modal-backdrop hidden"><div class="modal-card"><div style="display:flex;align-items:center;gap:14px"><img id="viewProfileAvatar" class="profile-preview" alt="Foto de perfil"><div><h2 id="viewProfileName" style="margin:0 0 4px"></h2><p id="viewProfileUsername" class="muted" style="margin:0;font-size:12px"></p><p style="margin:7px 0 0;font-size:12px"><span id="viewProfileDot" class="status-dot offline"></span> <span id="viewProfileStatus">offline</span></p></div></div><p id="viewProfileTagline" class="muted" style="margin:14px 0 4px;font-size:13px"></p><p id="viewProfileBio" style="line-height:1.5;margin:8px 0 6px"></p><div class="modal-actions"><button id="closeViewProfile" class="secondary" type="button">Fechar</button></div></div></div></div><div id="profileModal" class="modal-backdrop hidden"><div class="modal-card"><h2>Meu perfil</h2><p class="muted" style="font-size:12px">Personalize como as outras pessoas veem você.</p><div style="display:flex;align-items:center;gap:14px;margin:16px 0"><img id="profilePreview" class="profile-preview" alt="Foto de perfil"><div><button id="chooseAvatar" class="secondary" type="button">Escolher foto</button><input id="avatarInput" class="hidden" type="file" accept="image/png,image/jpeg,image/webp"><button id="removeAvatar" class="secondary" type="button" style="display:block;margin-top:7px">Remover foto</button></div></div><div class="field"><label for="profileNickname">Apelido</label><input id="profileNickname" maxlength="24" placeholder="Como quer aparecer no chat?"></div><div class="field"><label for="profileStatusText">Status personalizado</label><input id="profileStatusText" maxlength="40" placeholder="Ex.: Construindo mods de SM64"></div><div class="field"><label for="profileBio">Descrição</label><textarea id="profileBio" maxlength="160" placeholder="Conte algo sobre você (sem dados pessoais)."></textarea></div><div class="field"><label for="profileColor">Cor de destaque</label><select id="profileColor"><option value="#8b7cff">Roxo</option><option value="#4da3ff">Azul</option><option value="#43c99a">Verde</option><option value="#ff9b52">Laranja</option><option value="#ed6b9b">Rosa</option><option value="#e0bd55">Dourado</option><option value="#ef5350">Vermelho</option><option value="#26c6da">Ciano</option><option value="#00a896">Turquesa</option><option value="#5c6bc0">Índigo</option><option value="#ff6f61">Coral</option><option value="#9aa4b2">Cinza</option></select></div><p id="profileError" class="error"></p><div class="modal-actions"><button id="cancelProfile" class="secondary" type="button">Cancelar</button><button id="saveProfile" type="button">Salvar perfil</button></div></div></div>
+</header><div id="searchPanel" class="search-panel hidden"><input id="searchInput" maxlength="80" placeholder="Pesquisar nesta conversa..."><button id="searchBtn">Buscar</button><button id="searchClose" class="secondary">Fechar</button></div><div id="searchStatus" class="search-status hidden"></div><div id="pinBar" class="pin-bar hidden"></div><div id="privateClearRequestBanner" class="private-clear-request-banner hidden" aria-live="polite"></div><div id="messages" class="messages"><p class="muted">Carregando mensagens...</p></div><div id="typingIndicator" class="typing-indicator"></div><form id="sendForm" class="composer"><div id="attachmentPreview" class="hidden"></div><div id="replyPreview" class="reply-preview hidden"><div class="reply-preview-content"><span id="replyPreviewTitle" class="reply-preview-title">Respondendo</span><span id="replyPreviewText" class="reply-preview-text"></span></div><button id="replyPreviewCancel" class="secondary reply-preview-cancel" type="button" title="Cancelar resposta" aria-label="Cancelar resposta">×</button></div><input id="fileInput" class="hidden" type="file"><details id="composerActionsDropdown" class="composer-actions-dropdown"><summary class="composer-actions-trigger" aria-label="Abrir ferramentas da mensagem" title="Ferramentas da mensagem"><span aria-hidden="true">＋</span></summary><div id="composerActionsMenu" class="composer-actions-menu"><div class="composer-actions-heading">Ferramentas da mensagem</div><button id="attachBtn" class="secondary composer-action" type="button"><span class="composer-action-icon" aria-hidden="true">📎</span><span>Anexar arquivo</span></button><button id="gifBtn" class="secondary composer-action" type="button" aria-label="Abrir biblioteca de imagens PNG"><span class="composer-action-icon" aria-hidden="true">▧</span><span>GIFs e imagens</span></button></div></details><input id="message" maxlength="500" autocomplete="off" placeholder="Escreva uma mensagem..."><button id="sendBtn" type="submit">Enviar</button></form></div></div></div></section><div id="messageMenu" class="message-menu hidden"><button id="replyMessage" type="button">Responder</button><button id="pinMessage">Fixar mensagem</button><button id="unpinMessage" class="hidden">Desafixar mensagem</button><button id="editMessage" class="hidden" type="button">Editar mensagem/enquete</button><button id="deleteMessage" class="hidden">Excluir mensagem</button><button id="togglePermanentMessage" class="hidden" type="button">Marcar como permanente</button><button id="addPrivate">Adicionar chat privado</button><div id="viewProfileModal" class="modal-backdrop hidden"><div class="modal-card"><div style="display:flex;align-items:center;gap:14px"><img id="viewProfileAvatar" class="profile-preview" alt="Foto de perfil"><div><h2 id="viewProfileName" style="margin:0 0 4px"></h2><p id="viewProfileUsername" class="muted" style="margin:0;font-size:12px"></p><p style="margin:7px 0 0;font-size:12px"><span id="viewProfileDot" class="status-dot offline"></span> <span id="viewProfileStatus">offline</span></p></div></div><p id="viewProfileTagline" class="muted" style="margin:14px 0 4px;font-size:13px"></p><p id="viewProfileBio" style="line-height:1.5;margin:8px 0 6px"></p><div class="modal-actions"><button id="closeViewProfile" class="secondary" type="button">Fechar</button></div></div></div></div><div id="profileModal" class="modal-backdrop hidden"><div class="modal-card"><h2>Meu perfil</h2><p class="muted" style="font-size:12px">Personalize como as outras pessoas veem você.</p><div style="display:flex;align-items:center;gap:14px;margin:16px 0"><img id="profilePreview" class="profile-preview" alt="Foto de perfil"><div><button id="chooseAvatar" class="secondary" type="button">Escolher foto</button><input id="avatarInput" class="hidden" type="file" accept="image/png,image/jpeg,image/webp"><button id="removeAvatar" class="secondary" type="button" style="display:block;margin-top:7px">Remover foto</button></div></div><div class="field"><label for="profileNickname">Apelido</label><input id="profileNickname" maxlength="24" placeholder="Como quer aparecer no chat?"></div><div class="field"><label for="profileStatusText">Status personalizado</label><input id="profileStatusText" maxlength="40" placeholder="Ex.: Construindo mods de SM64"></div><div class="field"><label for="profileBio">Descrição</label><textarea id="profileBio" maxlength="160" placeholder="Conte algo sobre você (sem dados pessoais)."></textarea></div><div class="field"><label for="profileColor">Cor de destaque</label><select id="profileColor"><option value="#8b7cff">Roxo</option><option value="#4da3ff">Azul</option><option value="#43c99a">Verde</option><option value="#ff9b52">Laranja</option><option value="#ed6b9b">Rosa</option><option value="#e0bd55">Dourado</option><option value="#ef5350">Vermelho</option><option value="#26c6da">Ciano</option><option value="#00a896">Turquesa</option><option value="#5c6bc0">Índigo</option><option value="#ff6f61">Coral</option><option value="#9aa4b2">Cinza</option></select></div><p id="profileError" class="error"></p><div class="modal-actions"><button id="cancelProfile" class="secondary" type="button">Cancelar</button><button id="saveProfile" type="button">Salvar perfil</button></div></div></div>
 </div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -1084,11 +1107,11 @@ function updateHeaderStatus(){
     sub.textContent=count+" online · "+context;
   }
   const clearButton=$("clearChatBtn");
-  if(clearButton)clearButton.classList.toggle("hidden",!canClearCurrentChat());
+  if(clearButton){clearButton.classList.toggle("hidden",!canClearCurrentChat());const label=clearButton.querySelector("span:last-child");if(label)label.textContent=activeConversationId?"Solicitar limpeza":"Limpar conversa";}
 }
 function profileAvatarData(uid){const p=profileCache.get(uid);return p&&p.avatarData?"data:"+(p.avatarType||"image/jpeg")+";base64,"+p.avatarData:null}
 let stopMentionNotifications=null,mentionNotifications=[],mentionAllowedUids=null,mentionSuggestionItems=[],mentionSuggestionIndex=0,mentionActiveToken=null,mentionSuggestionBox=null,mentionToastRoot=null,mentionToastId=null,pendingMentionJump=null;
-let mode="login",stopMessages=null,stopConversations=null,stopProfiles=null,stopPresence=null,stopPins=null,stopTyping=null,currentName="",activeConversationId=null,activeGroupRoomId=null,pendingPrivateUid=null;
+let mode="login",stopMessages=null,stopConversations=null,stopActiveConversation=null,activeConversationData=null,stopProfiles=null,stopPresence=null,stopPins=null,stopTyping=null,currentName="",activeConversationId=null,activeGroupRoomId=null,pendingPrivateUid=null;
 let currentRoomKey="general",currentMessagesCollection=null,profileCache=new Map(),presenceCache=new Map(),privateListRows=[],allPrivateListRows=[],activePins=[],menuTarget=null,messageEditState=null,pollEditState=null,lastRenderedMessageDocs=[],lastMessageDocs=[],searchModeActive=false,replyTarget=null,avatarDraft=null,avatarRemoved=false,lastInteraction=Date.now(),lastPresenceWrite=0,lastPresenceState="",presenceInterval=null,typingActive=false,lastTypingWrite=0,typingStopTimer=null,activityListenersStarted=false;
 
 let userSettings={theme:"dark",soundEnabled:false,desktopNotificationsEnabled:false,batterySaverEnabled:false};
@@ -1171,6 +1194,7 @@ function applyCommunityAccent(){
 function getRoomMessagesCollection(roomId){
   if(roomId==="general")return db.collection("messages");
   if(roomId==="mods"||roomId==="smwcoopdx")return db.collection("groups").doc(roomId).collection("messages");
+  if(baseRoomSettings.textChannels&&baseRoomSettings.textChannels[roomId])return db.collection("groups").doc(roomId).collection("messages");
   if(communityChannels.has(roomId))return db.collection("groupChannels").doc(roomId).collection("messages");
   return db.collection("conversations").doc(roomId).collection("messages");
 }
@@ -1350,6 +1374,7 @@ function applyCommunityComposerPermissions(channelId){
   if(attach)attach.disabled=!canAttach;if(gif)gif.disabled=!canAttach;
 }
 function openCommunityChannel(channelId){
+  stopActivePrivateConversation();
   const channel=communityChannels.get(channelId),group=channel&&communityGroups.get(channel.groupId);
   if(channel&&channel.type==="voice"){openCommunityVoiceRoom(channelId);return}
   if(!channel||!group||!(group.members||[]).includes(auth.currentUser&&auth.currentUser.uid)||!communityHasPermission(group.id,"viewChannels",channelId)){
@@ -1365,6 +1390,7 @@ function openCommunityChannel(channelId){
   listenToMessages(getRoomMessagesCollection(channelId));listenPins();listenTyping();markRoomRead(channelId);updateHeaderStatus();
 }
 function openCommunityVoiceRoom(channelId){
+  stopActivePrivateConversation();
   const channel=communityChannels.get(channelId),group=channel&&communityGroups.get(channel.groupId);
   if(!channel||!group||channel.type!=="voice"||!communityHasPermission(group.id,"viewChannels",channelId)||!communityHasPermission(group.id,"connectToVoice",channelId)){alert("Você não tem permissão para acessar esta chamada.");return}
   activeCommunityGroupId=group.id;activeCommunityChannelId=channelId;renderCommunityNav();applyCommunityAccent();
@@ -3292,7 +3318,7 @@ async function refreshUnreadListeners(){
   const uid=auth.currentUser?.uid;
   if(!uid)return;
   const generation=unreadRefreshGeneration;
-  const rooms=(baseRoomHasAccess("general")?[{id:"general",ref:db.collection("messages")}]:[]).concat(Array.from(communityChannels.values()).filter(channel=>channel.type!=="voice"&&communityHasPermission(channel.groupId,"viewChannels",channel.id)).map(channel=>({id:channel.id,ref:getRoomMessagesCollection(channel.id)})),privateListRows.map(row=>({id:row.id,ref:db.collection("conversations").doc(row.id).collection("messages")})));
+  const rooms=(baseRoomHasAccess("general")?[{id:"general",ref:db.collection("messages")}]:[]).concat(Object.keys(baseRoomSettings.textChannels||{}).filter(id=>baseRoomHasAccess(id)).map(id=>({id,ref:getRoomMessagesCollection(id)})),Array.from(communityChannels.values()).filter(channel=>channel.type!=="voice"&&communityHasPermission(channel.groupId,"viewChannels",channel.id)).map(channel=>({id:channel.id,ref:getRoomMessagesCollection(channel.id)})),privateListRows.map(row=>({id:row.id,ref:db.collection("conversations").doc(row.id).collection("messages")})));
   const desiredIds=new Set(rooms.map(room=>room.id));
   unreadDesiredRoomIds=desiredIds;
   unreadStops.forEach((stop,id)=>{
@@ -3358,7 +3384,7 @@ function pauseRealtimeForBattery(){
 function resumeRealtimeAfterBatteryPause(){
   if(!auth.currentUser||!batteryRealtimePaused||shouldPauseRealtimeForBattery())return;
   batteryRealtimePaused=false;
-  listenProfiles();listenPresence();listenToConversations();listenCommunityGroups();startPresence();
+  listenProfiles();listenPresence();listenToConversations();startPresence();
   if(currentMessagesCollection)listenToMessages(currentMessagesCollection);
   listenPins();listenTyping();refreshUnreadListeners();
 }
@@ -3784,7 +3810,9 @@ function renderMessageDocs(docs){
     const meta=document.createElement("div");meta.className="person-meta";
     const who=document.createElement("div");who.className="who";
     const dot=document.createElement("span");dot.className="status-dot";
-    meta.append(who,dot);person.appendChild(meta);
+    meta.append(who,dot);
+    if(d.isPermanent){const permanent=document.createElement("span");permanent.className="message-permanent-badge";permanent.textContent="PERMANENTE";permanent.title="Mensagem protegida da limpeza do histórico";meta.appendChild(permanent)}
+    person.appendChild(meta);
     person.addEventListener("click",()=>openUserProfile(d.uid));el.appendChild(person);
     if(d.replyTo&&typeof d.replyTo==="object"){
       const quote=document.createElement("div");quote.className="message-reply-quote";quote.title="Ir para mensagem original";applyReplyAuthorAccent(quote,d.replyTo.uid);
@@ -3899,7 +3927,7 @@ function renderPinBar(){
   });
   if(activePins.length>5){const more=document.createElement("span");more.className="muted";more.textContent="+"+(activePins.length-5)+" fixadas";bar.appendChild(more)}
 }
-function canDeleteMessage(data){const channel=communityChannels.get(currentRoomKey);return !!auth.currentUser&&!!data&&(data.uid===auth.currentUser.uid||isModerator(auth.currentUser)||(channel&&communityHasPermission(channel.groupId,"manageMessages",currentRoomKey)))}
+function canDeleteMessage(data){const channel=communityChannels.get(currentRoomKey);if(!auth.currentUser||!data||(data.isPermanent&&!isModerator(auth.currentUser)))return false;return data.uid===auth.currentUser.uid||isModerator(auth.currentUser)||(channel&&communityHasPermission(channel.groupId,"manageMessages",currentRoomKey))}
 function getReplyPreviewText(data){
   if(data&&data.pollId)return "Enquete";
   if(data&&data.text&&String(data.text).trim())return String(data.text).trim().slice(0,180);
@@ -3948,6 +3976,7 @@ function showMessageMenu(ev,messageId,data){
   pendingPrivateUid=data.uid;menuTarget={id:messageId,data,roomKey:currentRoomKey};
   $("replyMessage").classList.toggle("hidden",!auth.currentUser||!data.uid||!menuTarget||menuTarget.roomKey!==currentRoomKey);
   const pinned=activePins.some(p=>p.id===currentRoomKey+"_"+messageId);
+  const permanentButton=$("togglePermanentMessage");permanentButton.classList.toggle("hidden",!isModerator(auth.currentUser));permanentButton.textContent=data.isPermanent?"Remover permanência":"Marcar como permanente";
   $("pinMessage").classList.toggle("hidden",!canPinInRoom(currentRoomKey)||pinned);
   $("unpinMessage").classList.toggle("hidden",!canPinInRoom(currentRoomKey)||!pinned);
   const isPollMessage=!!data.pollId;
@@ -3965,6 +3994,16 @@ function showMessageMenu(ev,messageId,data){
   menu.classList.remove("hidden");
   const x=Math.min(ev.clientX,window.innerWidth-menu.offsetWidth-4),y=Math.min(ev.clientY,window.innerHeight-menu.offsetHeight-4);
   menu.style.left=Math.max(4,x)+"px";menu.style.top=Math.max(4,y)+"px";
+}
+async function togglePermanentSelectedMessage(){
+  const target=menuTarget;if(!target||!isModerator(auth.currentUser))return;
+  const next=!target.data.isPermanent;
+  try{
+    await getMessageDocumentRef(target).update({isPermanent:next});
+    target.data={...target.data,isPermanent:next};
+    $("togglePermanentMessage").textContent=next?"Remover permanência":"Marcar como permanente";
+    $("messageMenu").classList.add("hidden");menuTarget=null;
+  }catch(error){console.error("Não foi possível alterar a permanência da mensagem.",error);alert("Não foi possível alterar a mensagem permanente. Verifique as regras atualizadas do Firestore.")}
 }
 function getMessageDocumentRef(target){return getRoomMessagesCollection(target.roomKey).doc(target.id)}
 function isImageMessageAttachment(attachment){
@@ -4158,27 +4197,81 @@ function resetCommunityComposerPermissions(){
   const attach=$("attachBtn"),gif=$("gifBtn");if(attach)attach.disabled=false;if(gif)gif.disabled=false;
 }
 function showHomeCommunitySidebar(){
-  activeCommunityGroupId=null;activeCommunityChannelId=null;renderCommunityNav();applyCommunityAccent();
+  activeCommunityGroupId=null;activeCommunityChannelId=null;
+  const home=$("homeSidebar"),community=$("communitySidebar");
+  if(home)home.classList.remove("hidden");if(community)community.classList.add("hidden");
+  applyCommunityAccent();
 }
 function defaultBaseRoomSettings(){
-  return {general:{name:"geral",icon:"#",description:"Chat principal do CoopResenha.",color:"#8b7cff",allowedUserIds:[]},voiceGeneral:{name:"Geral",icon:"🎧",description:"Sala de voz Geral.",color:"#8b7cff",allowedUserIds:[]},voiceSm64:{name:"SM64CoopDX",icon:"🎧",description:"Sala de voz SM64CoopDX.",color:"#8b7cff",allowedUserIds:[]}};
+  const accent=typeof getCurrentProfileAccent==="function"?getCurrentProfileAccent():"#8b7cff";
+  return {general:{name:"geral",icon:"#",description:"Chat principal do CoopResenha.",color:accent,allowedUserIds:[]},voiceGeneral:{name:"Geral",icon:"🎧",description:"Sala de voz Geral.",color:accent,allowedUserIds:[]},voiceSm64:{name:"SM64CoopDX",icon:"🎧",description:"Sala de voz SM64CoopDX.",color:accent,allowedUserIds:[]},textChannels:{}};
 }
 function normalizeBaseRoomSettings(data){
   const defaults=defaultBaseRoomSettings(),source=data&&data.rooms&&typeof data.rooms==="object"?data.rooms:{};
-  Object.keys(defaults).forEach(key=>{const room=source[key]&&typeof source[key]==="object"?source[key]:{};defaults[key]={name:String(room.name||defaults[key].name).slice(0,40),icon:String(room.icon||defaults[key].icon).slice(0,8),description:String(room.description!==undefined?room.description:defaults[key].description).slice(0,180),color:/^#[0-9a-f]{6}$/i.test(room.color||"")?room.color:defaults[key].color,allowedUserIds:Array.isArray(room.allowedUserIds)?room.allowedUserIds.slice(0,100):[]}});
+  ["general","voiceGeneral","voiceSm64"].forEach(key=>{
+    const room=source[key]&&typeof source[key]==="object"?source[key]:{};
+    defaults[key]={name:String(room.name||defaults[key].name).slice(0,40),icon:String(room.icon||defaults[key].icon).slice(0,8),description:String(room.description!==undefined?room.description:defaults[key].description).slice(0,180),color:/^#[0-9a-f]{6}$/i.test(room.color||"")?room.color:defaults[key].color,allowedUserIds:Array.isArray(room.allowedUserIds)?room.allowedUserIds.filter(uid=>typeof uid==="string").slice(0,100):[]};
+  });
+  const channels=source.textChannels&&typeof source.textChannels==="object"&&!Array.isArray(source.textChannels)?source.textChannels:{};
+  defaults.textChannels={};
+  Object.entries(channels).slice(0,30).forEach(([id,room])=>{
+    if(!/^home-[a-f0-9-]{12,80}$/i.test(id)||!room||typeof room!=="object")return;
+    defaults.textChannels[id]={name:String(room.name||"novo-chat").slice(0,40),icon:String(room.icon||"#").slice(0,8),description:String(room.description||"").slice(0,180),color:/^#[0-9a-f]{6}$/i.test(room.color||"")?room.color:defaults.general.color,allowedUserIds:Array.isArray(room.allowedUserIds)?room.allowedUserIds.filter(uid=>typeof uid==="string").slice(0,100):[]};
+  });
   return defaults;
 }
 function baseRoomHasAccess(roomKey){
-  const room=baseRoomSettings[roomKey]||defaultBaseRoomSettings()[roomKey],uid=auth.currentUser&&auth.currentUser.uid;
-  return !!uid&&(isModerator(auth.currentUser)||!room.allowedUserIds.length||room.allowedUserIds.includes(uid));
+  const room=baseRoomSettings[roomKey]||baseRoomSettings.textChannels&&baseRoomSettings.textChannels[roomKey]||null,uid=auth.currentUser&&auth.currentUser.uid;
+  return !!uid&&!!room&&(isModerator(auth.currentUser)||!room.allowedUserIds.length||room.allowedUserIds.includes(uid));
 }
 function renderBaseRoomNav(){
-  const general=baseRoomSettings.general,voiceGeneral=baseRoomSettings.voiceGeneral,voiceSm64=baseRoomSettings.voiceSm64;
-  $("generalNavIcon").textContent=general.icon||"#";$("generalNavName").textContent=general.name||"geral";$("generalNav").style.setProperty("--room-accent",general.color||"#8b7cff");
-  $("callRoomOneIcon").textContent=voiceGeneral.icon||"🎧";$("callRoomOneName").textContent=voiceGeneral.name||"Geral";$("callRoomOneNav").style.setProperty("--room-accent",voiceGeneral.color||"#8b7cff");
-  $("callRoomTwoIcon").textContent=voiceSm64.icon||"🎧";$("callRoomTwoName").textContent=voiceSm64.name||"SM64CoopDX";$("callRoomTwoNav").style.setProperty("--room-accent",voiceSm64.color||"#8b7cff");
+  const general=baseRoomSettings.general,voiceGeneral=baseRoomSettings.voiceGeneral,voiceSm64=baseRoomSettings.voiceSm64,accent=getCurrentProfileAccent();
+  $("generalNavIcon").textContent=general.icon||"#";$("generalNavName").textContent=general.name||"geral";$("generalNav").style.setProperty("--room-accent",accent);
+  $("callRoomOneIcon").textContent=voiceGeneral.icon||"🎧";$("callRoomOneName").textContent=voiceGeneral.name||"Geral";$("callRoomOneNav").style.setProperty("--room-accent",accent);
+  $("callRoomTwoIcon").textContent=voiceSm64.icon||"🎧";$("callRoomTwoName").textContent=voiceSm64.name||"SM64CoopDX";$("callRoomTwoNav").style.setProperty("--room-accent",accent);
   [["generalNav","generalSettingsBtn","general"],["callRoomOneNav","callRoomOneSettings","voiceGeneral"],["callRoomTwoNav","callRoomTwoSettings","voiceSm64"]].forEach(([n,settings,k])=>{$(n).classList.toggle("hidden",!baseRoomHasAccess(k));$(settings).classList.toggle("hidden",!isModerator(auth.currentUser));$(n).title=baseRoomSettings[k].name});
-  if(currentRoomKey==="general"&&!activeConversationId&&!activeCommunityChannelId){$("roomTitle").textContent=(general.icon||"#")+" "+(general.name||"geral");$("roomSubtitle").textContent=general.description||"CoopResenha · sala de conversa"}
+  $("generalNav").classList.toggle("active",currentRoomKey==="general"&&!activeConversationId);
+  $("callRoomOneNav").classList.toggle("active",currentRoomKey==="voiceGeneral");
+  $("callRoomTwoNav").classList.toggle("active",currentRoomKey==="voiceSm64");
+  const host=$("extraTextRoomNav");if(host){
+    host.textContent="";
+    Object.entries(baseRoomSettings.textChannels||{}).filter(([id])=>baseRoomHasAccess(id)).sort((a,b)=>a[1].name.localeCompare(b[1].name,"pt-BR")).forEach(([id,room])=>{
+      const row=document.createElement("div");row.className="base-text-room-row";
+      const button=document.createElement("button");button.type="button";button.className="nav-item"+(currentRoomKey===id?" active":"");button.title=room.name;
+      const icon=document.createElement("span");icon.className="text-channel-hash";icon.textContent=room.icon||"#";
+      const label=document.createElement("span");label.textContent=room.name;button.append(icon,label);button.addEventListener("click",()=>openBaseTextRoom(id));row.appendChild(button);
+      if(isModerator(auth.currentUser)){const remove=document.createElement("button");remove.type="button";remove.className="base-text-room-remove";remove.textContent="×";remove.title="Remover chat "+room.name;remove.setAttribute("aria-label",remove.title);remove.addEventListener("click",()=>removeBaseTextRoom(id));row.appendChild(remove)}
+      host.appendChild(row);
+    });
+  }
+  const add=$("addBaseTextRoomBtn");if(add)add.classList.toggle("hidden",!isModerator(auth.currentUser));
+  if(currentRoomKey==="general"&&!activeConversationId){$("roomTitle").textContent=(general.icon||"#")+" "+(general.name||"geral");$("roomSubtitle").textContent=general.description||"CoopResenha · sala de conversa"}
+  else if(baseRoomSettings.textChannels&&baseRoomSettings.textChannels[currentRoomKey]){
+    const room=baseRoomSettings.textChannels[currentRoomKey];$("roomTitle").textContent=(room.icon||"#")+" "+room.name;$("roomSubtitle").textContent=room.description||"CoopResenha · chat principal";
+  }else if(currentRoomKey.startsWith("home-")&&!activeConversationId){openGeneral()}
+}
+async function createBaseTextRoom(){
+  if(!isModerator(auth.currentUser))return;
+  const name=String(prompt("Nome do novo chat:")||"").trim().slice(0,40);if(name.length<2){if(name)alert("O nome precisa ter pelo menos 2 caracteres.");return}
+  const id="home-"+communityInviteCode(),next=normalizeBaseRoomSettings({rooms:baseRoomSettings});
+  if(Object.keys(next.textChannels).length>=30){alert("O grupo principal pode ter no máximo 30 chats adicionais.");return}
+  next.textChannels[id]={name,icon:"#",description:"",color:getCurrentProfileAccent(),allowedUserIds:[]};
+  try{
+    await db.collection("appSettings").doc("rooms").set({rooms:next,updatedBy:auth.currentUser.uid,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+    baseRoomSettings=next;renderBaseRoomNav();openBaseTextRoom(id);
+  }catch(error){console.error("Não foi possível criar o chat principal.",error);alert("Não foi possível criar o chat. Confira as regras do Firestore.");}
+}
+async function removeBaseTextRoom(roomId){
+  if(!isModerator(auth.currentUser)||!baseRoomSettings.textChannels||!baseRoomSettings.textChannels[roomId])return;
+  const room=baseRoomSettings.textChannels[roomId];
+  if(!confirm("Remover o chat #"+room.name+" e apagar seu histórico, enquetes, votos e fixações? Mensagens marcadas como permanentes também serão removidas porque o chat inteiro será excluído."))return;
+  if(currentRoomKey===roomId)openGeneral();
+  try{
+    await clearRoomHistory(roomId,db.collection("groups").doc(roomId).collection("messages"),false,true);
+    const next=normalizeBaseRoomSettings({rooms:baseRoomSettings});delete next.textChannels[roomId];
+    await db.collection("appSettings").doc("rooms").set({rooms:next,updatedBy:auth.currentUser.uid,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+    baseRoomSettings=next;renderBaseRoomNav();refreshUnreadListeners();
+  }catch(error){console.error("Não foi possível remover o chat.",error);alert("A remoção foi interrompida. Confira as permissões do Firestore; o histórico pode ter sido parcialmente apagado.");}
 }
 async function loadBaseRoomSettings(){
   try{const snap=await db.collection("appSettings").doc("rooms").get();baseRoomSettings=normalizeBaseRoomSettings(snap.exists?snap.data():null)}
@@ -4823,7 +4916,7 @@ function openBaseVoiceRoom(roomKey){
 }
 
 function openGeneral(){
-  stopTypingIndicator();activeConversationId=null;activeGroupRoomId=null;showHomeCommunitySidebar();currentRoomKey="general";mentionAllowedUids=null;markMentionNotificationsReadForRoom(currentRoomKey);
+  stopTypingIndicator();stopActivePrivateConversation();activeConversationId=null;activeGroupRoomId=null;showHomeCommunitySidebar();currentRoomKey="general";mentionAllowedUids=null;markMentionNotificationsReadForRoom(currentRoomKey);
   renderBaseRoomNav();resetCommunityComposerPermissions();
   if(!baseRoomHasAccess("general")){stopCurrentMessages();$("roomTitle").textContent="Acesso restrito";$("roomSubtitle").textContent="Você não tem permissão para ver este canal.";$("messages").textContent="O acesso a este canal foi restringido pela configuração da sala.";$("message").disabled=true;$("sendBtn").disabled=true;$("attachBtn").disabled=true;$("gifBtn").disabled=true;$("generalNav").classList.remove("active");return}
   $("roomTitle").textContent=(baseRoomSettings.general.icon||"#")+" "+(baseRoomSettings.general.name||"geral");$("roomSubtitle").textContent=baseRoomSettings.general.description||"CoopResenha · sala de conversa";$("generalNav").classList.add("active");
@@ -4833,7 +4926,7 @@ function openGeneral(){
 }
 function openGroup(roomId){
   const names={mods:"# Mods",smwcoopdx:"# SMWCoopDX"};if(!names[roomId])return;
-  stopTypingIndicator();activeConversationId=null;activeGroupRoomId=roomId;showHomeCommunitySidebar();currentRoomKey=roomId;mentionAllowedUids=null;markMentionNotificationsReadForRoom(currentRoomKey);resetCommunityComposerPermissions();
+  stopTypingIndicator();stopActivePrivateConversation();activeConversationId=null;activeGroupRoomId=roomId;showHomeCommunitySidebar();currentRoomKey=roomId;mentionAllowedUids=null;markMentionNotificationsReadForRoom(currentRoomKey);resetCommunityComposerPermissions();
   $("roomTitle").textContent=names[roomId];$("generalNav").classList.remove("active");
   document.querySelectorAll(".group-link").forEach(x=>x.classList.toggle("active",x.dataset.room===roomId));
   document.querySelectorAll(".private-link").forEach(x=>x.classList.remove("active"));
@@ -4845,7 +4938,7 @@ async function openPrivate(conversationId,otherUid,otherName){
   $("roomTitle").textContent="@"+displayName(otherUid,otherName);$("generalNav").classList.remove("active");document.querySelectorAll(".group-link").forEach(x=>x.classList.remove("active"));
   document.querySelectorAll(".private-link").forEach(x=>x.classList.toggle("active",x.dataset.id===conversationId));
   $("message").placeholder="Mensagem privada para "+displayName(otherUid,otherName)+"...";
-  listenToMessages(db.collection("conversations").doc(conversationId).collection("messages"));listenPins();listenTyping();markRoomRead(conversationId);updateHeaderStatus();
+  listenActivePrivateConversation(conversationId);listenToMessages(db.collection("conversations").doc(conversationId).collection("messages"));listenPins();listenTyping();markRoomRead(conversationId);updateHeaderStatus();
 }
 
 async function startPrivateChat(otherUid){
@@ -4949,8 +5042,7 @@ async function enterChat(user){
   show("chatView");
   ensureFeatureUi();try{await loadUserSettings()}catch(e){console.warn("Configurações pessoais indisponíveis até publicar as novas regras.",e);userSettings={theme:"dark",soundEnabled:false,desktopNotificationsEnabled:false,batterySaverEnabled:false};applyTheme()}
   await loadBaseRoomSettings();listenBaseRoomSettings();
-  listenProfiles();listenPresence();listenToConversations();listenCommunityGroups();startPresence();openGeneral();listenMentionNotifications();refreshUnreadListeners();
-  const pendingInvite=new URLSearchParams(location.search).get("join");if(pendingInvite)acceptCommunityInvite(pendingInvite,true);
+  listenProfiles();listenPresence();listenToConversations();startPresence();openGeneral();listenMentionNotifications();refreshUnreadListeners();
   if(shouldPauseRealtimeForBattery())pauseRealtimeForBattery();
 }
 
@@ -5333,8 +5425,8 @@ $("searchClose").onclick=closeSearch;
 $("searchInput").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();searchMessages()}});
 $("pinMessage").onclick=pinSelectedMessage;
 $("unpinMessage").onclick=unpinSelectedMessage;
-$("editMessage").onclick=editSelectedMessage;$("deleteMessage").onclick=deleteSelectedMessage;
-$("logout").onclick=async()=>{await leaveVoiceCall();try{if(auth.currentUser)await db.collection("presence").doc(auth.currentUser.uid).delete()}catch(err){console.warn("Não foi possível atualizar a presença antes de sair.",err)}await stopTypingIndicator();await auth.signOut()};$("homeRailBtn").onclick=openGeneral;$("createCommunityBtn").onclick=()=>{communityIconDraft=null;communityIconRemoved=false;openCommunityManager(null)};$("exploreCommunitiesBtn").onclick=openExploreCommunities;$("communitySidebarHeader").onclick=()=>openCommunityManager(activeCommunityGroupId);$("communityManageBtn").onclick=()=>openCommunityManager(activeCommunityGroupId);$("communityInviteBtn").onclick=()=>openCommunityInviteDialog(activeCommunityGroupId);$("communityLeaveBtn").onclick=()=>leaveCommunityGroup(activeCommunityGroupId);$("generalNav").onclick=openGeneral;$("generalSettingsBtn").onclick=()=>openBaseRoomSettings("general");$("callRoomOneNav").onclick=()=>openBaseVoiceRoom("voiceGeneral");$("callRoomTwoNav").onclick=()=>openBaseVoiceRoom("voiceSm64");$("callRoomOneSettings").onclick=()=>openBaseRoomSettings("voiceGeneral");$("callRoomTwoSettings").onclick=()=>openBaseRoomSettings("voiceSm64");$("addPrivate").onclick=()=>{const uid=pendingPrivateUid;$("messageMenu").classList.add("hidden");if(uid)startPrivateChat(uid).catch(err=>{console.error(err);alert("Não foi possível criar o chat privado. Verifique as regras do Firestore.")})};document.addEventListener("click",ev=>{if(!ev.target.closest("#messageMenu")&&!ev.target.closest(".msg"))$("messageMenu").classList.add("hidden")});
+$("editMessage").onclick=editSelectedMessage;$("deleteMessage").onclick=deleteSelectedMessage;$("togglePermanentMessage").onclick=togglePermanentSelectedMessage;
+$("logout").onclick=async()=>{await leaveVoiceCall();try{if(auth.currentUser)await db.collection("presence").doc(auth.currentUser.uid).delete()}catch(err){console.warn("Não foi possível atualizar a presença antes de sair.",err)}await stopTypingIndicator();stopActivePrivateConversation();await auth.signOut()};$("homeRailBtn").onclick=openGeneral;$("addBaseTextRoomBtn").onclick=createBaseTextRoom;$("createCommunityBtn").onclick=()=>{communityIconDraft=null;communityIconRemoved=false;openCommunityManager(null)};$("exploreCommunitiesBtn").onclick=openExploreCommunities;$("communitySidebarHeader").onclick=()=>openCommunityManager(activeCommunityGroupId);$("communityManageBtn").onclick=()=>openCommunityManager(activeCommunityGroupId);$("communityInviteBtn").onclick=()=>openCommunityInviteDialog(activeCommunityGroupId);$("communityLeaveBtn").onclick=()=>leaveCommunityGroup(activeCommunityGroupId);$("generalNav").onclick=openGeneral;$("generalSettingsBtn").onclick=()=>openBaseRoomSettings("general");$("callRoomOneNav").onclick=()=>openBaseVoiceRoom("voiceGeneral");$("callRoomTwoNav").onclick=()=>openBaseVoiceRoom("voiceSm64");$("callRoomOneSettings").onclick=()=>openBaseRoomSettings("voiceGeneral");$("callRoomTwoSettings").onclick=()=>openBaseRoomSettings("voiceSm64");$("addPrivate").onclick=()=>{const uid=pendingPrivateUid;$("messageMenu").classList.add("hidden");if(uid)startPrivateChat(uid).catch(err=>{console.error(err);alert("Não foi possível criar o chat privado. Verifique as regras do Firestore.")})};document.addEventListener("click",ev=>{if(!ev.target.closest("#messageMenu")&&!ev.target.closest(".msg"))$("messageMenu").classList.add("hidden")});
 })().catch(err=>{console.error(err);document.body.insertAdjacentHTML("afterbegin",'<p style="padding:16px;color:#ff9eaa">Não foi possível iniciar o CoopResenha. Verifique a conexão e recarregue a página.</p>')});
 </script>
 </body></html>
