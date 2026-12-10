@@ -1003,7 +1003,7 @@ body.light .voice-call-close{background:#e4ece5;color:#263c2b}
       <div class="sidebar-section-divider" role="separator" aria-label="Separação entre chats e chamadas"></div>
       <div class="nav-section-label voice-section-label">CHAMADAS DE VOZ</div>
       <div class="home-room-row"><button id="callRoomOneNav" class="nav-item voice-channel-link" type="button" title="Geral"><span id="callRoomOneIcon" class="voice-channel-icon" aria-hidden="true">🎧</span><span id="callRoomOneName">Geral</span></button><button id="callRoomOneSettings" class="home-room-settings hidden" type="button" title="Configurar chamada Geral" aria-label="Configurar chamada Geral">⚙</button></div>
-      <div class="home-room-row"><button id="callRoomTwoNav" class="nav-item voice-channel-link" type="button" title="SM64CoopDX"><span id="callRoomTwoIcon" class="voice-channel-icon" aria-hidden="true">🎧</span><span id="callRoomTwoName">SM64CoopDX</span></button><button id="callRoomTwoSettings" class="home-room-settings hidden" type="button" title="Configurar chamada SM64CoopDX" aria-label="Configurar chamada SM64CoopDX">⚙</button></div>
+      <div class="home-room-row"><button id="callRoomTwoNav" class="nav-item voice-channel-link" type="button" title="SM64CoopDX"><span id="callRoomTwoIcon" class="voice-channel-icon" aria-hidden="true">🎧</span><span id="callRoomTwoName">SM64CoopDX</span></button><button id="callRoomTwoSettings" class="home-room-settings hidden" type="button" title="Configurar chamada SM64CoopDX" aria-label="Configurar chamada SM64CoopDX">⚙</button></div><div id="extraVoiceRoomNav"></div><div class="nav-section-heading voice-add-heading"><span></span><button id="addBaseVoiceRoomBtn" class="base-text-room-add hidden" type="button" title="Adicionar chamada" aria-label="Adicionar chamada">＋</button></div>
     </div>
   </div>
   <div id="communitySidebar" class="hidden">
@@ -4285,7 +4285,7 @@ function showHomeCommunitySidebar(){
 }
 function defaultBaseRoomSettings(){
   const accent="#8b7cff";
-  return {general:{name:"geral",icon:"#",description:"Chat principal do CoopResenha.",color:accent,allowedUserIds:[]},voiceGeneral:{name:"Geral",icon:"🎧",description:"Sala de voz Geral.",color:accent,allowedUserIds:[]},voiceSm64:{name:"SM64CoopDX",icon:"🎧",description:"Sala de voz SM64CoopDX.",color:accent,allowedUserIds:[]},textChannels:{}};
+  return {general:{name:"geral",icon:"#",description:"Chat principal do CoopResenha.",color:accent,allowedUserIds:[]},voiceGeneral:{name:"Geral",icon:"🎧",description:"Sala de voz Geral.",color:accent,allowedUserIds:[]},voiceSm64:{name:"SM64CoopDX",icon:"🎧",description:"Sala de voz SM64CoopDX.",color:accent,allowedUserIds:[]},textChannels:{},voiceChannels:{}};
 }
 function normalizeBaseRoomSettings(data){
   const defaults=defaultBaseRoomSettings(),source=data&&data.rooms&&typeof data.rooms==="object"?data.rooms:{};
@@ -4299,10 +4299,16 @@ function normalizeBaseRoomSettings(data){
     if(!/^home-[a-f0-9-]{12,80}$/i.test(id)||!room||typeof room!=="object")return;
     defaults.textChannels[id]={name:String(room.name||"novo-chat").slice(0,40),icon:String(room.icon||"#").slice(0,8),description:String(room.description||"").slice(0,180),color:/^#[0-9a-f]{6}$/i.test(room.color||"")?room.color:defaults.general.color,allowedUserIds:Array.isArray(room.allowedUserIds)?room.allowedUserIds.filter(uid=>typeof uid==="string").slice(0,100):[]};
   });
+  const voices=source.voiceChannels&&typeof source.voiceChannels==="object"&&!Array.isArray(source.voiceChannels)?source.voiceChannels:{};
+  defaults.voiceChannels={};
+  Object.entries(voices).slice(0,30).forEach(([id,room])=>{
+    if(!/^voice-home-[a-f0-9]{24}$/i.test(id)||!room||typeof room!=="object")return;
+    defaults.voiceChannels[id]={name:String(room.name||"nova-chamada").slice(0,40),icon:String(room.icon||"🎧").slice(0,8),description:String(room.description||"").slice(0,180),color:defaults.general.color,allowedUserIds:Array.isArray(room.allowedUserIds)?room.allowedUserIds.filter(uid=>typeof uid==="string").slice(0,100):[]};
+  });
   return defaults;
 }
 function baseRoomHasAccess(roomKey){
-  const room=baseRoomSettings[roomKey]||baseRoomSettings.textChannels&&baseRoomSettings.textChannels[roomKey]||null,uid=auth.currentUser&&auth.currentUser.uid;
+  const room=baseRoomSettings[roomKey]||baseRoomSettings.textChannels&&baseRoomSettings.textChannels[roomKey]||baseRoomSettings.voiceChannels&&baseRoomSettings.voiceChannels[roomKey]||null,uid=auth.currentUser&&auth.currentUser.uid;
   return !!uid&&!!room&&(isModerator(auth.currentUser)||!room.allowedUserIds.length||room.allowedUserIds.includes(uid));
 }
 function renderBaseRoomNav(){
@@ -4314,6 +4320,18 @@ function renderBaseRoomNav(){
   $("generalNav").classList.toggle("active",currentRoomKey==="general"&&!activeConversationId);
   $("callRoomOneNav").classList.toggle("active",currentRoomKey==="voiceGeneral");
   $("callRoomTwoNav").classList.toggle("active",currentRoomKey==="voiceSm64");
+  const voiceHost=$("extraVoiceRoomNav");if(voiceHost){
+    voiceHost.textContent="";
+    Object.entries(baseRoomSettings.voiceChannels||{}).filter(([id])=>baseRoomHasAccess(id)).sort((a,b)=>a[1].name.localeCompare(b[1].name,"pt-BR")).forEach(([id,room])=>{
+      const row=document.createElement("div");row.className="home-room-row";
+      const button=document.createElement("button");button.type="button";button.className="nav-item voice-channel-link"+(currentRoomKey===id?" active":"");button.title=room.name;button.style.setProperty("--room-accent",accent);
+      const icon=document.createElement("span");icon.className="voice-channel-icon";icon.textContent=room.icon||"🎧";
+      const label=document.createElement("span");label.textContent=room.name;button.append(icon,label);button.addEventListener("click",()=>openBaseVoiceRoom(id));row.appendChild(button);
+      if(isModerator(auth.currentUser)){const remove=document.createElement("button");remove.type="button";remove.className="home-room-settings";remove.textContent="×";remove.title="Remover chamada "+room.name;remove.setAttribute("aria-label",remove.title);remove.addEventListener("click",()=>removeBaseVoiceRoom(id));row.appendChild(remove)}
+      voiceHost.appendChild(row);
+    });
+  }
+  const addVoice=$("addBaseVoiceRoomBtn");if(addVoice)addVoice.classList.toggle("hidden",!isModerator(auth.currentUser));
   const host=$("extraTextRoomNav");if(host){
     host.textContent="";
     Object.entries(baseRoomSettings.textChannels||{}).filter(([id])=>baseRoomHasAccess(id)).sort((a,b)=>a[1].name.localeCompare(b[1].name,"pt-BR")).forEach(([id,room])=>{
@@ -4350,7 +4368,7 @@ async function createBaseTextRoom(){
   try{
     await db.collection("appSettings").doc("rooms").set({rooms:next,updatedBy:auth.currentUser.uid,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
     baseRoomSettings=next;renderBaseRoomNav();openBaseTextRoom(id);
-  }catch(error){console.error("Não foi possível criar o chat principal.",error);alert("Não foi possível criar o chat. Confira as regras do Firestore.");}
+  }catch(error){console.error("Não foi possível criar o chat principal.",error);alert("Não foi possível criar o chat: "+(error&&error.code||"erro do Firestore")+". Confira se as regras atualizadas foram publicadas.");}
 }
 async function removeBaseTextRoom(roomId){
   if(!isModerator(auth.currentUser)||!baseRoomSettings.textChannels||!baseRoomSettings.textChannels[roomId])return;
@@ -5002,8 +5020,32 @@ async function startVoiceCall(roomId,roomName,description,permissionCanSpeak,per
 }
 function openBaseVoiceRoom(roomKey){
   if(!baseRoomHasAccess(roomKey)){alert("Você não tem permissão para acessar esta chamada.");return}
-  const room=baseRoomSettings[roomKey];
+  const room=baseRoomSettings[roomKey]||baseRoomSettings.voiceChannels&&baseRoomSettings.voiceChannels[roomKey];
+  if(!room)return;
   startVoiceCall(roomKey,room.name,room.description,true,true,true);
+}
+async function createBaseVoiceRoom(){
+  if(!isModerator(auth.currentUser))return;
+  const name=String(prompt("Nome da nova chamada:")||"").trim().slice(0,40);
+  if(name.length<2){if(name)alert("O nome precisa ter pelo menos 2 caracteres.");return}
+  const id="voice-home-"+communityInviteCode(),next=normalizeBaseRoomSettings({rooms:baseRoomSettings});
+  if(Object.keys(next.voiceChannels||{}).length>=30){alert("O grupo principal pode ter no máximo 30 chamadas adicionais.");return}
+  next.voiceChannels[id]={name,icon:"🎧",description:"",color:next.general.color,allowedUserIds:[]};
+  try{
+    await db.collection("appSettings").doc("rooms").set({rooms:next,updatedBy:auth.currentUser.uid,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+    baseRoomSettings=next;renderBaseRoomNav();
+  }catch(error){console.error("Não foi possível criar a chamada.",error);alert("Não foi possível criar a chamada: "+(error&&error.code||"erro do Firestore")+". Confira se as regras atualizadas foram publicadas.");}
+}
+async function removeBaseVoiceRoom(roomId){
+  if(!isModerator(auth.currentUser)||!baseRoomSettings.voiceChannels||!baseRoomSettings.voiceChannels[roomId])return;
+  const room=baseRoomSettings.voiceChannels[roomId];
+  if(!confirm("Remover a chamada "+room.name+"? As pessoas não poderão mais entrar nela."))return;
+  if(activeVoiceCall&&activeVoiceCall.roomId===roomId)await leaveVoiceCall();
+  const next=normalizeBaseRoomSettings({rooms:baseRoomSettings});delete next.voiceChannels[roomId];
+  try{
+    await db.collection("appSettings").doc("rooms").set({rooms:next,updatedBy:auth.currentUser.uid,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+    baseRoomSettings=next;renderBaseRoomNav();
+  }catch(error){console.error("Não foi possível remover a chamada.",error);alert("Não foi possível remover a chamada: "+(error&&error.code||"erro do Firestore")+".");}
 }
 
 function openGeneral(){
@@ -5638,7 +5680,7 @@ $("searchInput").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDef
 $("pinMessage").onclick=pinSelectedMessage;
 $("unpinMessage").onclick=unpinSelectedMessage;
 $("editMessage").onclick=editSelectedMessage;$("deleteMessage").onclick=deleteSelectedMessage;$("togglePermanentMessage").onclick=togglePermanentSelectedMessage;
-$("logout").onclick=async()=>{await leaveVoiceCall();try{if(auth.currentUser)await db.collection("presence").doc(auth.currentUser.uid).delete()}catch(err){console.warn("Não foi possível atualizar a presença antes de sair.",err)}await stopTypingIndicator();stopActivePrivateConversation();await auth.signOut()};$("homeRailBtn").onclick=openGeneral;$("addBaseTextRoomBtn").onclick=createBaseTextRoom;$("createCommunityBtn").onclick=()=>{communityIconDraft=null;communityIconRemoved=false;openCommunityManager(null)};$("exploreCommunitiesBtn").onclick=openExploreCommunities;$("communitySidebarHeader").onclick=()=>openCommunityManager(activeCommunityGroupId);$("communityManageBtn").onclick=()=>openCommunityManager(activeCommunityGroupId);$("communityInviteBtn").onclick=()=>openCommunityInviteDialog(activeCommunityGroupId);$("communityLeaveBtn").onclick=()=>leaveCommunityGroup(activeCommunityGroupId);$("generalNav").onclick=openGeneral;$("generalSettingsBtn").onclick=()=>openBaseRoomSettings("general");$("callRoomOneNav").onclick=()=>openBaseVoiceRoom("voiceGeneral");$("callRoomTwoNav").onclick=()=>openBaseVoiceRoom("voiceSm64");$("callRoomOneSettings").onclick=()=>openBaseRoomSettings("voiceGeneral");$("callRoomTwoSettings").onclick=()=>openBaseRoomSettings("voiceSm64");$("addPrivate").onclick=()=>{const uid=pendingPrivateUid;$("messageMenu").classList.add("hidden");if(uid)startPrivateChat(uid).catch(err=>{console.error(err);alert("Não foi possível criar o chat privado. Verifique as regras do Firestore.")})};document.addEventListener("click",ev=>{if(!ev.target.closest("#messageMenu")&&!ev.target.closest(".msg"))$("messageMenu").classList.add("hidden")});
+$("logout").onclick=async()=>{await leaveVoiceCall();try{if(auth.currentUser)await db.collection("presence").doc(auth.currentUser.uid).delete()}catch(err){console.warn("Não foi possível atualizar a presença antes de sair.",err)}await stopTypingIndicator();stopActivePrivateConversation();await auth.signOut()};$("homeRailBtn").onclick=openGeneral;$("addBaseTextRoomBtn").onclick=createBaseTextRoom;$("addBaseVoiceRoomBtn").onclick=createBaseVoiceRoom;$("createCommunityBtn").onclick=()=>{communityIconDraft=null;communityIconRemoved=false;openCommunityManager(null)};$("exploreCommunitiesBtn").onclick=openExploreCommunities;$("communitySidebarHeader").onclick=()=>openCommunityManager(activeCommunityGroupId);$("communityManageBtn").onclick=()=>openCommunityManager(activeCommunityGroupId);$("communityInviteBtn").onclick=()=>openCommunityInviteDialog(activeCommunityGroupId);$("communityLeaveBtn").onclick=()=>leaveCommunityGroup(activeCommunityGroupId);$("generalNav").onclick=openGeneral;$("generalSettingsBtn").onclick=()=>openBaseRoomSettings("general");$("callRoomOneNav").onclick=()=>openBaseVoiceRoom("voiceGeneral");$("callRoomTwoNav").onclick=()=>openBaseVoiceRoom("voiceSm64");$("callRoomOneSettings").onclick=()=>openBaseRoomSettings("voiceGeneral");$("callRoomTwoSettings").onclick=()=>openBaseRoomSettings("voiceSm64");$("addPrivate").onclick=()=>{const uid=pendingPrivateUid;$("messageMenu").classList.add("hidden");if(uid)startPrivateChat(uid).catch(err=>{console.error(err);alert("Não foi possível criar o chat privado. Verifique as regras do Firestore.")})};document.addEventListener("click",ev=>{if(!ev.target.closest("#messageMenu")&&!ev.target.closest(".msg"))$("messageMenu").classList.add("hidden")});
 })().catch(err=>{console.error(err);document.body.insertAdjacentHTML("afterbegin",'<p style="padding:16px;color:#ff9eaa">Não foi possível iniciar o CoopResenha. Verifique a conexão e recarregue a página.</p>')});
 </script>
 </body></html>
