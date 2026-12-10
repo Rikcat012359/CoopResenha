@@ -5096,7 +5096,7 @@ function openGroup(roomId){
 function stopActivePrivateConversation(){
   if(stopActiveConversation){stopActiveConversation();stopActiveConversation=null}
   activeConversationData=null;
-  const banner=$("privateClearRequestBanner");if(banner){banner.classList.add("hidden");banner.textContent=""}
+  const banner=$("privateClearRequestBanner");if(banner){if(banner._privateClearDismissTimer)clearTimeout(banner._privateClearDismissTimer);banner._privateClearDismissTimer=null;banner._privateClearDismissRequestId="";banner.classList.add("hidden");banner.textContent=""}
 }
 function listenActivePrivateConversation(conversationId){
   stopActivePrivateConversation();
@@ -5157,12 +5157,23 @@ function renderPrivateClearRequestBanner(){
       :"Você recusou a solicitação de limpeza de "+requester+".";
   }else{banner.classList.add("hidden");return}
   copy.append(title,body);banner.append(copy);if(actions.children.length)banner.append(actions);
-  if(["completed","rejected"].includes(request.status)){
-    const dismiss=document.createElement("button");dismiss.type="button";dismiss.className="secondary";dismiss.textContent="Fechar aviso";
-    dismiss.addEventListener("click",async()=>{dismiss.disabled=true;try{await dismissPrivateClearNotice(request.id)}catch(error){console.error("Não foi possível marcar o aviso como visto.",error);alert("Não foi possível fechar o aviso. Tente novamente.")}finally{dismiss.disabled=false}});
-    banner.append(dismiss);
-  }
   banner.classList.remove("hidden");
+  if(["completed","rejected"].includes(request.status)&&!(request.dismissedBy||[]).includes(uid)){
+    if(banner._privateClearDismissRequestId!==request.id){
+      if(banner._privateClearDismissTimer)clearTimeout(banner._privateClearDismissTimer);
+      banner._privateClearDismissRequestId=request.id;
+      const conversationId=activeConversationId;
+      banner._privateClearDismissTimer=setTimeout(async()=>{
+        banner._privateClearDismissTimer=null;
+        if(activeConversationId!==conversationId||banner.classList.contains("hidden"))return;
+        try{await dismissPrivateClearNotice(request.id)}
+        catch(error){console.error("Não foi possível marcar o aviso de limpeza como visto.",error);banner._privateClearDismissRequestId="";}
+      },1800);
+    }
+  }else if(!["completed","rejected"].includes(request.status)){
+    if(banner._privateClearDismissTimer)clearTimeout(banner._privateClearDismissTimer);
+    banner._privateClearDismissTimer=null;banner._privateClearDismissRequestId="";
+  }
 }
 async function dismissPrivateClearNotice(requestId){
   const conversationId=activeConversationId,uid=auth.currentUser&&auth.currentUser.uid;
