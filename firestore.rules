@@ -180,7 +180,8 @@ service cloud.firestore {
         && room.color.matches('^#[0-9a-fA-F]{6}$')
         && room.allowedUserIds is list
         && room.allowedUserIds.size() <= 100
-        && room.allowedUserIds.toSet().size() == room.allowedUserIds.size();
+        && room.allowedUserIds.toSet().size() == room.allowedUserIds.size()
+        && (!('createdBy' in room) || (room.createdBy is string && room.createdBy.size() <= 128));
     }
 
     function validBaseRoomSettings() {
@@ -197,6 +198,46 @@ service cloud.firestore {
         && (!('voiceChannels' in rooms) || (rooms.voiceChannels is map && rooms.voiceChannels.size() <= 30))
         && request.resource.data.updatedBy == request.auth.uid
         && request.resource.data.updatedAt == request.time;
+    }
+
+    function validOwnedRoomMapChange(oldRooms, newRooms, field) {
+      let oldMap = oldRooms.get(field, {});
+      let newMap = newRooms.get(field, {});
+      let changes = newMap.diff(oldMap);
+      return changes.affectedKeys().size() == 1
+        && (
+          (
+            changes.addedKeys().size() == 1
+            && changes.removedKeys().size() == 0
+            && validBaseRoomEntry(newMap.get(changes.addedKeys()[0], {}))
+            && newMap.get(changes.addedKeys()[0], {}).get('createdBy', '') == request.auth.uid
+          )
+          || (
+            changes.removedKeys().size() == 1
+            && changes.addedKeys().size() == 0
+            && oldMap.get(changes.removedKeys()[0], {}).get('createdBy', '') == request.auth.uid
+          )
+        );
+    }
+
+    function canManageOwnedBaseRooms() {
+      let oldRooms = resource.data.get('rooms', {});
+      let newRooms = request.resource.data.rooms;
+      return activeUser()
+        && validBaseRoomSettings()
+        && newRooms.general == oldRooms.get('general', {})
+        && newRooms.voiceGeneral == oldRooms.get('voiceGeneral', {})
+        && newRooms.voiceSm64 == oldRooms.get('voiceSm64', {})
+        && (
+          (
+            validOwnedRoomMapChange(oldRooms, newRooms, 'textChannels')
+            && newRooms.get('voiceChannels', {}) == oldRooms.get('voiceChannels', {})
+          )
+          || (
+            validOwnedRoomMapChange(oldRooms, newRooms, 'voiceChannels')
+            && newRooms.get('textChannels', {}) == oldRooms.get('textChannels', {})
+          )
+        );
     }
 
     function baseRoomAccess(roomId) {
@@ -219,17 +260,19 @@ service cloud.firestore {
     match /appSettings/{settingId} {
       allow get: if activeUser() && settingId in ['gifProviders', 'rooms'];
       allow list: if false;
-      allow create, update: if isModerator() && (
-        (
-          settingId == 'gifProviders'
-          && request.resource.data.keys().hasOnly(['giphyKey', 'updatedBy', 'updatedAt'])
-          && request.resource.data.keys().hasAll(['updatedBy', 'updatedAt'])
-          && (!('giphyKey' in request.resource.data) || (request.resource.data.giphyKey is string && request.resource.data.giphyKey.size() <= 250))
-          && request.resource.data.updatedBy == request.auth.uid
-          && request.resource.data.updatedAt == request.time
+      allow create, update: if (
+        isModerator() && (
+          (
+            settingId == 'gifProviders'
+            && request.resource.data.keys().hasOnly(['giphyKey', 'updatedBy', 'updatedAt'])
+            && request.resource.data.keys().hasAll(['updatedBy', 'updatedAt'])
+            && (!('giphyKey' in request.resource.data) || (request.resource.data.giphyKey is string && request.resource.data.giphyKey.size() <= 250))
+            && request.resource.data.updatedBy == request.auth.uid
+            && request.resource.data.updatedAt == request.time
+          )
+          || (settingId == 'rooms' && validBaseRoomSettings())
         )
-        || (settingId == 'rooms' && validBaseRoomSettings())
-      );
+      ) || (settingId == 'rooms' && canManageOwnedBaseRooms());
       allow delete: if false;
     }
 
