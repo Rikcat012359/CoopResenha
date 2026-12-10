@@ -5047,7 +5047,10 @@ function renderPrivateClearRequestBanner(){
   if(cleanupBlocked){
     $("message").disabled=true;$("sendBtn").disabled=true;$("attachBtn").disabled=true;$("gifBtn").disabled=true;
     $("message").placeholder=request.status==="pending"?"Aguardando a resposta para a limpeza...":"Limpeza aprovada · histórico temporariamente bloqueado";
-  }else resetCommunityComposerPermissions();
+  }else{
+    resetCommunityComposerPermissions();
+    if(activeConversationId)$("message").placeholder="Mensagem privada para "+String($("roomTitle").textContent||"").replace(/^@/,"")+"...";
+  }
   if(!request){banner.classList.add("hidden");return}
   const requester=displayName(request.requesterUid,request.requesterName||"Participante");
   const copy=document.createElement("div");copy.className="private-clear-request-copy";
