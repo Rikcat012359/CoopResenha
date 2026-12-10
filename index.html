@@ -4363,15 +4363,25 @@ function openBaseTextRoom(roomId){
   renderBaseRoomNav();listenToMessages(getRoomMessagesCollection(roomId));listenPins();listenTyping();markRoomRead(roomId);updateHeaderStatus();
 }
 async function createBaseTextRoom(){
-  if(!auth.currentUser)return;
+  const user=auth.currentUser;if(!user)return;
   const name=String(prompt("Nome do novo chat:")||"").trim().slice(0,40);if(name.length<2){if(name)alert("O nome precisa ter pelo menos 2 caracteres.");return}
-  const id="home-"+communityInviteCode(),next=normalizeBaseRoomSettings({rooms:baseRoomSettings});
-  if(Object.keys(next.textChannels).length>=30){alert("O grupo principal pode ter no máximo 30 chats adicionais.");return}
-  next.textChannels[id]={name,icon:"#",description:"",color:getCurrentProfileAccent(),allowedUserIds:[],createdBy:auth.currentUser.uid};
+  const id="home-"+communityInviteCode(),roomRef=db.collection("appSettings").doc("rooms");
+  let next=null;
   try{
-    await db.collection("appSettings").doc("rooms").set({rooms:next,roomChange:{type:"addText",roomId:id,uid:auth.currentUser.uid},updatedBy:auth.currentUser.uid,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+    await db.runTransaction(async transaction=>{
+      const snapshot=await transaction.get(roomRef);
+      const current=normalizeBaseRoomSettings(snapshot.exists?snapshot.data():null);
+      if(Object.keys(current.textChannels).length>=30)throw new Error("O grupo principal pode ter no máximo 30 chats adicionais.");
+      current.textChannels[id]={name,icon:"#",description:"",color:getCurrentProfileAccent(),allowedUserIds:[],createdBy:user.uid};
+      next=current;
+      transaction.set(roomRef,{rooms:current,roomChange:{type:"addText",roomId:id,uid:user.uid},updatedBy:user.uid,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+    });
     baseRoomSettings=next;renderBaseRoomNav();openBaseTextRoom(id);
-  }catch(error){console.error("Não foi possível criar o chat principal.",error);alert("Não foi possível criar o chat: "+(error&&error.code||"erro do Firestore")+". Confira se as regras atualizadas foram publicadas.");}
+  }catch(error){
+    console.error("Não foi possível criar o chat principal.",error);
+    const detail=[error&&error.code,error&&error.message].filter(Boolean).join(" · ");
+    alert("Não foi possível criar o chat"+(detail?": "+detail:".")+". Confira se as regras atuais do Firestore foram publicadas.");
+  }
 }
 async function removeBaseTextRoom(roomId){
   const room=baseRoomSettings.textChannels&&baseRoomSettings.textChannels[roomId];
@@ -5031,16 +5041,26 @@ function openBaseVoiceRoom(roomKey){
   startVoiceCall(roomKey,room.name,room.description,true,true,true);
 }
 async function createBaseVoiceRoom(){
-  if(!auth.currentUser)return;
+  const user=auth.currentUser;if(!user)return;
   const name=String(prompt("Nome da nova chamada:")||"").trim().slice(0,40);
   if(name.length<2){if(name)alert("O nome precisa ter pelo menos 2 caracteres.");return}
-  const id="voice-home-"+communityInviteCode(),next=normalizeBaseRoomSettings({rooms:baseRoomSettings});
-  if(Object.keys(next.voiceChannels||{}).length>=30){alert("O grupo principal pode ter no máximo 30 chamadas adicionais.");return}
-  next.voiceChannels[id]={name,icon:"🎧",description:"",color:getCurrentProfileAccent(),allowedUserIds:[],createdBy:auth.currentUser.uid};
+  const id="voice-home-"+communityInviteCode(),roomRef=db.collection("appSettings").doc("rooms");
+  let next=null;
   try{
-    await db.collection("appSettings").doc("rooms").set({rooms:next,roomChange:{type:"addVoice",roomId:id,uid:auth.currentUser.uid},updatedBy:auth.currentUser.uid,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+    await db.runTransaction(async transaction=>{
+      const snapshot=await transaction.get(roomRef);
+      const current=normalizeBaseRoomSettings(snapshot.exists?snapshot.data():null);
+      if(Object.keys(current.voiceChannels||{}).length>=30)throw new Error("O grupo principal pode ter no máximo 30 chamadas adicionais.");
+      current.voiceChannels[id]={name,icon:"🎧",description:"",color:getCurrentProfileAccent(),allowedUserIds:[],createdBy:user.uid};
+      next=current;
+      transaction.set(roomRef,{rooms:current,roomChange:{type:"addVoice",roomId:id,uid:user.uid},updatedBy:user.uid,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+    });
     baseRoomSettings=next;renderBaseRoomNav();
-  }catch(error){console.error("Não foi possível criar a chamada.",error);alert("Não foi possível criar a chamada: "+(error&&error.code||"erro do Firestore")+". Confira se as regras atualizadas foram publicadas.");}
+  }catch(error){
+    console.error("Não foi possível criar a chamada.",error);
+    const detail=[error&&error.code,error&&error.message].filter(Boolean).join(" · ");
+    alert("Não foi possível criar a chamada"+(detail?": "+detail:".")+". Confira se as regras atuais do Firestore foram publicadas.");
+  }
 }
 async function removeBaseVoiceRoom(roomId){
   const room=baseRoomSettings.voiceChannels&&baseRoomSettings.voiceChannels[roomId];
