@@ -344,7 +344,7 @@ service cloud.firestore {
       let data = exists(path) ? get(path).data : {};
       let clearRequest = data.get('clearRequest', {});
       return isConversationParticipant(conversationId)
-        && clearRequest.get('status', '') in ['accepted', 'completed'];
+        && clearRequest.get('status', '') == 'accepted';
     }
 
     function conversationClearBlocked(conversationId) {
