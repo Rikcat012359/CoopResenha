@@ -1570,7 +1570,7 @@ function openCommunityRoomSettings(groupId,channelId){
   const voice=channel.type==="voice";
   openFeatureModal("Configurações · "+(channel.name||(voice?"chamada":"canal")));
   const host=featureModalContent;const intro=document.createElement("p");intro.className="muted";intro.style.fontSize="12px";
-  intro.textContent=voice?"Personalize a sala de voz e configure quem pode vê-la, entrar e falar. A conexão de áudio ainda está em desenvolvimento.":"Personalize o canal de texto e escolha quem pode ver, escrever, anexar e usar os recursos.";
+  intro.textContent=voice?"Personalize a sala de voz e configure quem pode vê-la, entrar e falar. A cor acompanha seu perfil. A conexão de áudio ainda está em desenvolvimento.":"Personalize o canal de texto e escolha quem pode ver, escrever, anexar e usar os recursos. A cor acompanha seu perfil.";
   host.appendChild(intro);
   const name=communityField(host,"Nome",communityInput("text",channel.name||"",40));
   const icon=communityField(host,"Ícone (emoji ou símbolo)",communityInput("text",channel.icon||(voice?"🎧":"#"),8));
