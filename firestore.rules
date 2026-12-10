@@ -231,6 +231,7 @@ service cloud.firestore {
     function canManageOwnedBaseRooms() {
       let oldRooms = resource.data.get('rooms', {});
       let newRooms = request.resource.data.rooms;
+      let roomChanges = newRooms.diff(oldRooms);
       let change = request.resource.data.get('roomChange', {});
       let roomId = change.get('roomId', '');
       let operation = change.get('type', '');
@@ -240,29 +241,18 @@ service cloud.firestore {
         && change.keys().hasOnly(['type', 'roomId', 'uid'])
         && change.keys().hasAll(['type', 'roomId', 'uid'])
         && change.uid == request.auth.uid
-        && newRooms.general == oldRooms.get('general', {})
-        && newRooms.voiceGeneral == oldRooms.get('voiceGeneral', {})
-        && newRooms.voiceSm64 == oldRooms.get('voiceSm64', {})
         && (
           (
-            operation == 'addText'
-            && validOwnedRoomMapChange(oldRooms, newRooms, 'textChannels', roomId, 'add')
-            && newRooms.get('voiceChannels', {}) == oldRooms.get('voiceChannels', {})
+            operation in ['addText', 'removeText']
+            && roomChanges.affectedKeys().hasOnly(['textChannels'])
+            && roomChanges.affectedKeys().hasAny(['textChannels'])
+            && validOwnedRoomMapChange(oldRooms, newRooms, 'textChannels', roomId, operation == 'addText' ? 'add' : 'remove')
           )
           || (
-            operation == 'removeText'
-            && validOwnedRoomMapChange(oldRooms, newRooms, 'textChannels', roomId, 'remove')
-            && newRooms.get('voiceChannels', {}) == oldRooms.get('voiceChannels', {})
-          )
-          || (
-            operation == 'addVoice'
-            && validOwnedRoomMapChange(oldRooms, newRooms, 'voiceChannels', roomId, 'add')
-            && newRooms.get('textChannels', {}) == oldRooms.get('textChannels', {})
-          )
-          || (
-            operation == 'removeVoice'
-            && validOwnedRoomMapChange(oldRooms, newRooms, 'voiceChannels', roomId, 'remove')
-            && newRooms.get('textChannels', {}) == oldRooms.get('textChannels', {})
+            operation in ['addVoice', 'removeVoice']
+            && roomChanges.affectedKeys().hasOnly(['voiceChannels'])
+            && roomChanges.affectedKeys().hasAny(['voiceChannels'])
+            && validOwnedRoomMapChange(oldRooms, newRooms, 'voiceChannels', roomId, operation == 'addVoice' ? 'add' : 'remove')
           )
         );
     }
