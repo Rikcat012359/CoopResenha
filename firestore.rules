@@ -324,7 +324,10 @@ service cloud.firestore {
         && baseRoomAccess(groupId)
         && resource.data.uid == request.auth.uid
         && validEditedChatMessage();
-      allow update: if canTogglePermanentMessage();
+      allow update: if activeUser()
+        && (groupId in ['mods', 'smwcoopdx'] || isConfiguredBaseTextRoom(groupId))
+        && baseRoomAccess(groupId)
+        && canTogglePermanentMessage();
       allow delete: if activeUser()
         && (groupId in ['mods', 'smwcoopdx'] || isConfiguredBaseTextRoom(groupId))
         && baseRoomAccess(groupId)
@@ -342,6 +345,14 @@ service cloud.firestore {
       let clearRequest = data.get('clearRequest', {});
       return isConversationParticipant(conversationId)
         && clearRequest.get('status', '') in ['accepted', 'completed'];
+    }
+
+    function conversationClearBlocked(conversationId) {
+      let path = /databases/$(database)/documents/conversations/$(conversationId);
+      let data = exists(path) ? get(path).data : {};
+      let clearRequest = data.get('clearRequest', {});
+      return isConversationParticipant(conversationId)
+        && clearRequest.get('status', '') in ['pending', 'accepted'];
     }
 
     function isPermanentConversationMessage(conversationId, messageId) {
@@ -996,7 +1007,7 @@ service cloud.firestore {
           && resource.data.uid == request.auth.uid
           && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['attachment']) || communityChannelPermission(channelId, 'attachFiles'))
           && validEditedChatMessage();
-        allow update: if canTogglePermanentMessage();
+        allow update: if isGroupChannelMember(channelId) && canTogglePermanentMessage();
         allow delete: if isTextGroupChannel(channelId)
           && (
             isCommunityOwnerForRoom(channelId)
@@ -1466,12 +1477,16 @@ service cloud.firestore {
           && next.decidedBy == request.auth.uid
           && next.decidedAt == request.time;
       }
-      function canCompleteClear() {
+      function canClaimClear() {
         let previous = resource.data.get('clearRequest', {});
         let next = request.resource.data.get('clearRequest', {});
+        let expired = !('processingBy' in previous)
+          || !('processingAt' in previous)
+          || previous.processingAt < request.time - duration.value(30, 'm');
         return activeUser()
           && request.auth.uid in resource.data.participants
           && previous.get('status', '') == 'accepted'
+          && (expired || previous.get('processingBy', '') == request.auth.uid)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['clearRequest'])
           && request.resource.data.participants == resource.data.participants
           && request.resource.data.hiddenFor == resource.data.hiddenFor
@@ -1480,20 +1495,45 @@ service cloud.firestore {
           && next.requesterUid == previous.requesterUid
           && next.decidedBy == previous.decidedBy
           && next.decidedAt == previous.decidedAt
+          && next.diff(previous).affectedKeys().hasOnly(['processingBy', 'processingAt'])
+          && next.processingBy == request.auth.uid
+          && next.processingAt == request.time;
+      }
+      function canCompleteClear() {
+        let previous = resource.data.get('clearRequest', {});
+        let next = request.resource.data.get('clearRequest', {});
+        return activeUser()
+          && request.auth.uid in resource.data.participants
+          && previous.get('status', '') == 'accepted'
+          && previous.get('processingBy', '') == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['clearRequest'])
+          && request.resource.data.participants == resource.data.participants
+          && request.resource.data.hiddenFor == resource.data.hiddenFor
+          && next is map
+          && next.id == previous.id
+          && next.requesterUid == previous.requesterUid
+          && next.decidedBy == previous.decidedBy
+          && next.decidedAt == previous.decidedAt
+          && next.processingBy == previous.processingBy
+          && next.processingAt == previous.processingAt
           && next.diff(previous).affectedKeys().hasOnly(['status', 'completedAt'])
           && next.status == 'completed'
           && next.completedAt == request.time;
       }
-      allow update: if canUpdateHiddenFor() || canRequestClear() || canDecideClear() || canCompleteClear();
+      allow update: if canUpdateHiddenFor() || canRequestClear() || canDecideClear() || canClaimClear() || canCompleteClear();
       allow delete: if false;
 
       match /messages/{messageId} {
         allow read: if isConversationParticipant(conversationId);
-        allow create: if isConversationParticipant(conversationId) && validChatMessage() && validPollReference(conversationId, messageId);
-        allow update: if activeUser()
-        && resource.data.uid == request.auth.uid
-        && validEditedChatMessage();
-        allow update: if canTogglePermanentMessage();
+        allow create: if isConversationParticipant(conversationId)
+          && !conversationClearBlocked(conversationId)
+          && validChatMessage()
+          && validPollReference(conversationId, messageId);
+        allow update: if isConversationParticipant(conversationId)
+          && !conversationClearBlocked(conversationId)
+          && resource.data.uid == request.auth.uid
+          && validEditedChatMessage();
+        allow update: if isConversationParticipant(conversationId) && canTogglePermanentMessage();
         allow delete: if activeUser()
           && (isModerator()
             || (!resource.data.get('isPermanent', false)
