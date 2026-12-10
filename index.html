@@ -1958,8 +1958,13 @@ async function deleteCommunityGroup(groupId,button,progress,typedName){
       const channelName=channelDoc.data().name||"sala";
       updateProgress("Limpando sala "+index+" de "+channelSnapshot.size+": "+channelName+"...");
       const roomId=channelDoc.id;
-      await deleteCommunityPollsForRoom(roomId);
-      await deleteCommunityQueryDocuments(channelDoc.ref.collection("messages"));
+      const channelData=channelDoc.data()||{};
+      // Canais de voz não possuem mensagens/enquetes; as regras negam leitura
+      // de groupChannels/{id}/messages quando type == "voice".
+      if(channelData.type!=="voice"){
+        await deleteCommunityPollsForRoom(roomId);
+        await deleteCommunityQueryDocuments(channelDoc.ref.collection("messages"));
+      }
       await deleteCommunityQueryDocuments(db.collection("pins").where("roomId","==",roomId));
       await deleteCommunityQueryDocuments(db.collection("typing").where("roomId","==",roomId));
       await deleteCommunityQueryDocuments(db.collection("readStates").where("roomId","==",roomId));
