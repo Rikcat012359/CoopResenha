@@ -248,6 +248,15 @@ service cloud.firestore {
         && validBaseRoomEntry(newRooms.general)
         && validBaseRoomEntry(newRooms.voiceGeneral)
         && validBaseRoomEntry(newRooms.voiceSm64)
+        && newRooms.general.name == 'geral'
+        && newRooms.general.icon == '#'
+        && newRooms.voiceGeneral.name == 'Geral'
+        && newRooms.voiceGeneral.icon == '🎧'
+        && newRooms.voiceSm64.name == 'SM64CoopDX'
+        && newRooms.voiceSm64.icon == '🎧'
+        && newRooms.general.allowedUserIds.size() == 0
+        && newRooms.voiceGeneral.allowedUserIds.size() == 0
+        && newRooms.voiceSm64.allowedUserIds.size() == 0
         && (
           (
             validOwnedRoomMapChange(emptyRooms, newRooms, 'textChannels')
