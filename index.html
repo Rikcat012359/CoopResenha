@@ -5041,85 +5041,13 @@ function renderPrivateClearRequestBanner(){
   const banner=$("privateClearRequestBanner");if(!banner)return;
   banner.textContent="";
   const conversation=activeConversationData,request=conversation&&conversation.clearRequest,uid=auth.currentUser&&auth.currentUser.uid;
-  if(!activeConversationId||!request||!uid){banner.classList.add("hidden");return}
-  const requester=displayName(request.requesterUid,request.requesterName||"Participante");
-  const copy=document.createElement("div");copy.className="private-clear-request-copy";
-  const title=document.createElement("strong");title.className="private-clear-request-title";
-  const body=document.createElement("span");body.className="private-clear-request-text";
-  const actions=document.createElement("div");actions.className="private-clear-request-actions";
-  if(request.status==="pending"){
-    title.textContent="VOTAÇÃO · LIMPAR HISTÓRICO PRIVADO";
-    body.textContent=request.requesterUid===uid?"Você solicitou a limpeza de todo o histórico. A outra pessoa precisa aceitar para apagar as mensagens.":requester+" solicitou a limpeza de todo o histórico desta conversa. As mensagens só serão apagadas se você aceitar.";
-    if(request.requesterUid!==uid){
-      const accept=document.createElement("button");accept.type="button";accept.textContent="Aceitar e limpar";accept.addEventListener("click",()=>decidePrivateConversationClear("accepted",request.id));actions.appendChild(accept);
-      const refuse=document.createElement("button");refuse.type="button";refuse.className="private-clear-refuse";refuse.textContent="Recusar";refuse.addEventListener("click",()=>decidePrivateConversationClear("rejected",request.id));actions.appendChild(refuse);
-    }
-  }else if(request.status==="accepted"){
-    title.textContent="LIMPEZA AUTORIZADA";body.textContent="As duas pessoas concordaram. O histórico está sendo limpo; mensagens marcadas como permanentes serão mantidas.";
-    const resume=document.createElement("button");resume.type="button";resume.textContent="Continuar limpeza";resume.addEventListener("click",()=>runPrivateConversationClear(request.id));actions.appendChild(resume);
-  }else if(request.status==="completed"){
-    title.textContent="HISTÓRICO LIMPO POR ACORDO";body.textContent="A solicitação foi aceita e o histórico compartilhado foi apagado. Mensagens permanentes foram preservadas.";
-  }else if(request.status==="rejected"){
-    title.textContent="SOLICITAÇÃO RECUSADA";body.textContent=request.requesterUid===uid?"A outra pessoa recusou a limpeza desta conversa. Você pode solicitar novamente.":"Você recusou a solicitação de limpeza de "+requester+".";
-  }else{banner.classList.add("hidden");return}
-  copy.append(title,body);banner.append(copy);if(actions.children.length)banner.append(actions);banner.classList.remove("hidden");
-}
-async function requestPrivateConversationClear(){
-  const conversation=activeConversationData,uid=auth.currentUser&&auth.currentUser.uid;
-  if(!activeConversationId||!conversation||!uid||!(conversation.participants||[]).includes(uid))return;
-  const current=conversation.clearRequest;
-  if(current&&current.status==="pending"){alert("Já existe uma solicitação aguardando resposta.");return}
-  if(current&&current.status==="accepted"){await runPrivateConversationClear(current.id);return}
-  if(!confirm("Solicitar que todo o histórico deste chat privado seja apagado para as duas pessoas? A outra pessoa precisará aceitar. Mensagens permanentes serão preservadas."))return;
-  const clearRequest={id:"clear-"+Date.now().toString(36)+"-"+communityInviteCode(),requesterUid:uid,requesterName:displayName(uid,currentName),status:"pending",requestedAt:firebase.firestore.FieldValue.serverTimestamp()};
-  try{await db.collection("conversations").doc(activeConversationId).update({clearRequest})}
-  catch(error){console.error("Não foi possível solicitar a limpeza privada.",error);alert("Não foi possível criar a votação de limpeza. Confira as regras do Firestore.")}
-}
-async function decidePrivateConversationClear(decision,requestId){
-  if(!activeConversationId||!activeConversationData||!["accepted","rejected"].includes(decision))return;
-  const request=activeConversationData.clearRequest,uid=auth.currentUser&&auth.currentUser.uid;
-  if(!request||request.status!=="pending"||request.id!==requestId||request.requesterUid===uid)return;
-  try{
-    await db.collection("conversations").doc(activeConversationId).update({clearRequest:{...request,status:decision,decidedBy:uid,decidedAt:firebase.firestore.FieldValue.serverTimestamp()}});
-    if(decision==="accepted")await runPrivateConversationClear(requestId);
-  }catch(error){console.error("Não foi possível registrar a decisão sobre a limpeza.",error);alert("Não foi possível registrar sua decisão. Atualize a conversa e tente novamente.")}
-}
-async function runPrivateConversationClear(requestId){
-  const conversationId=activeConversationId;if(!conversationId||!auth.currentUser)return;
-  const ref=db.collection("conversations").doc(conversationId);
-  try{
-    const latest=await ref.get(),request=latest.exists?latest.data().clearRequest:null;
-    if(!request||request.id!==requestId||request.status!=="accepted"||!latest.data().participants.includes(auth.currentUser.uid))return;
-    const result=await clearRoomHistory(conversationId,ref.collection("messages"),true,true);
-    const current=await ref.get(),currentRequest=current.exists?current.data().clearRequest:null;
-    if(currentRequest&&currentRequest.id===requestId&&currentRequest.status==="accepted"){
-      await ref.update({clearRequest:{...currentRequest,status:"completed",completedAt:firebase.firestore.FieldValue.serverTimestamp()}});
-    }
-    console.info("Chat privado limpo após aprovação:",result);
-  }catch(error){
-    console.error("A limpeza aprovada do chat privado foi interrompida.",error);
-    alert("A limpeza foi autorizada, mas não terminou. A solicitação continuará visível; use “Continuar limpeza” para tentar novamente.");
-  }
-}
-function stopActivePrivateConversation(){
-  if(stopActiveConversation){stopActiveConversation();stopActiveConversation=null}
-  activeConversationData=null;
-  const banner=$("privateClearRequestBanner");if(banner){banner.classList.add("hidden");banner.textContent=""}
-}
-function listenActivePrivateConversation(conversationId){
-  stopActivePrivateConversation();
-  const ref=db.collection("conversations").doc(conversationId);
-  stopActiveConversation=ref.onSnapshot(snapshot=>{
-    if(activeConversationId!==conversationId)return;
-    activeConversationData=snapshot.exists?{id:conversationId,...snapshot.data()}:null;
-    renderPrivateClearRequestBanner();updateHeaderStatus();
-  },error=>console.warn("Não foi possível acompanhar a solicitação de limpeza desta conversa.",error));
-}
-function renderPrivateClearRequestBanner(){
-  const banner=$("privateClearRequestBanner");if(!banner)return;
-  banner.textContent="";
-  const conversation=activeConversationData,request=conversation&&conversation.clearRequest,uid=auth.currentUser&&auth.currentUser.uid;
-  if(!activeConversationId||!request||!uid){banner.classList.add("hidden");return}
+  if(!activeConversationId||!uid){banner.classList.add("hidden");return}
+  const cleanupBlocked=!!request&&["pending","accepted"].includes(request.status);
+  if(cleanupBlocked){
+    $("message").disabled=true;$("sendBtn").disabled=true;$("attachBtn").disabled=true;$("gifBtn").disabled=true;
+    $("message").placeholder=request.status==="pending"?"Aguardando a resposta para a limpeza...":"Limpeza aprovada · histórico temporariamente bloqueado";
+  }else resetCommunityComposerPermissions();
+  if(!request){banner.classList.add("hidden");return}
   const requester=displayName(request.requesterUid,request.requesterName||"Participante");
   const copy=document.createElement("div");copy.className="private-clear-request-copy";
   const title=document.createElement("strong");title.className="private-clear-request-title";
@@ -5136,16 +5064,23 @@ function renderPrivateClearRequestBanner(){
     }
   }else if(request.status==="accepted"){
     title.textContent="LIMPEZA AUTORIZADA";
-    body.textContent="As duas pessoas concordaram. O histórico está sendo limpo; mensagens marcadas como permanentes serão mantidas.";
-    if(!request.completedAt){
-      const resume=document.createElement("button");resume.type="button";resume.textContent="Continuar limpeza";resume.addEventListener("click",()=>runPrivateConversationClear(request.id));actions.appendChild(resume);
+    const lockFresh=request.processingBy&&request.processingAt&&request.processingAt.toMillis&&request.processingAt.toMillis()>Date.now()-30*60*1000&&request.processingBy!==uid;
+    body.textContent=lockFresh
+      ?"A outra pessoa está executando a limpeza. Novas mensagens estão temporariamente bloqueadas."
+      :"As duas pessoas concordaram. O histórico está sendo limpo; mensagens marcadas como permanentes serão mantidas.";
+    if(!request.completedAt&&!lockFresh){
+      const resume=document.createElement("button");resume.type="button";resume.textContent="Continuar limpeza";
+      resume.addEventListener("click",async()=>{resume.disabled=true;try{await runPrivateConversationClear(request.id)}finally{resume.disabled=false}});
+      actions.appendChild(resume);
     }
   }else if(request.status==="completed"){
     title.textContent="HISTÓRICO LIMPO POR ACORDO";
     body.textContent="A solicitação foi aceita e o histórico compartilhado foi apagado. Mensagens permanentes foram preservadas.";
   }else if(request.status==="rejected"){
     title.textContent="SOLICITAÇÃO RECUSADA";
-    body.textContent=request.requesterUid===uid?"A outra pessoa recusou a limpeza desta conversa. Você pode solicitar novamente.":"Você recusou a solicitação de limpeza de "+requester+".";
+    body.textContent=request.requesterUid===uid
+      ?"A outra pessoa recusou a limpeza desta conversa. Você pode solicitar novamente."
+      :"Você recusou a solicitação de limpeza de "+requester+".";
   }else{banner.classList.add("hidden");return}
   copy.append(title,body);banner.append(copy);if(actions.children.length)banner.append(actions);banner.classList.remove("hidden");
 }
@@ -5170,20 +5105,34 @@ async function decidePrivateConversationClear(decision,requestId){
   }catch(error){console.error("Não foi possível registrar a decisão sobre a limpeza.",error);alert("Não foi possível registrar sua decisão. Atualize a conversa e tente novamente.")}
 }
 async function runPrivateConversationClear(requestId){
-  const conversationId=activeConversationId;if(!conversationId||!auth.currentUser)return;
+  const conversationId=activeConversationId,uid=auth.currentUser&&auth.currentUser.uid;
+  if(!conversationId||!uid)return;
   const ref=db.collection("conversations").doc(conversationId);
   try{
+    let claimed=false;
+    await db.runTransaction(async transaction=>{
+      const latest=await transaction.get(ref),data=latest.exists?latest.data():null,request=data&&data.clearRequest;
+      if(!request||request.id!==requestId||request.status!=="accepted"||!data.participants.includes(uid))return;
+      const lockFresh=request.processingBy&&request.processingAt&&request.processingAt.toMillis&&request.processingAt.toMillis()>Date.now()-30*60*1000;
+      if(lockFresh&&request.processingBy!==uid)return;
+      transaction.update(ref,{clearRequest:{...request,processingBy:uid,processingAt:firebase.firestore.FieldValue.serverTimestamp()}});
+      claimed=true;
+    });
+    if(!claimed){
+      alert("A outra pessoa já está executando a limpeza. Aguarde a conclusão ou tente novamente mais tarde.");
+      return;
+    }
     const latest=await ref.get(),request=latest.exists?latest.data().clearRequest:null;
-    if(!request||request.id!==requestId||request.status!=="accepted"||!latest.data().participants.includes(auth.currentUser.uid))return;
+    if(!request||request.id!==requestId||request.status!=="accepted"||request.processingBy!==uid)return;
     const result=await clearRoomHistory(conversationId,ref.collection("messages"),true,true);
     const current=await ref.get(),currentRequest=current.exists?current.data().clearRequest:null;
-    if(currentRequest&&currentRequest.id===requestId&&currentRequest.status==="accepted"){
+    if(currentRequest&&currentRequest.id===requestId&&currentRequest.status==="accepted"&&currentRequest.processingBy===uid){
       await ref.update({clearRequest:{...currentRequest,status:"completed",completedAt:firebase.firestore.FieldValue.serverTimestamp()}});
     }
     console.info("Chat privado limpo após aprovação:",result);
   }catch(error){
     console.error("A limpeza aprovada do chat privado foi interrompida.",error);
-    alert("A limpeza foi autorizada, mas não terminou. A solicitação continuará visível; use “Continuar limpeza” para tentar novamente.");
+    alert("A limpeza foi autorizada, mas não terminou. O responsável poderá continuar; outra pessoa poderá tentar novamente após 30 minutos.");
   }
 }
 async function openPrivate(conversationId,otherUid,otherName){
