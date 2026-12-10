@@ -186,7 +186,7 @@ service cloud.firestore {
 
     function validBaseRoomSettings() {
       let rooms = request.resource.data.rooms;
-      return request.resource.data.keys().hasOnly(['rooms', 'updatedBy', 'updatedAt'])
+      return request.resource.data.keys().hasOnly(['rooms', 'updatedBy', 'updatedAt', 'roomChange'])
         && request.resource.data.keys().hasAll(['rooms', 'updatedBy', 'updatedAt'])
         && rooms is map
         && rooms.keys().hasOnly(['general', 'voiceGeneral', 'voiceSm64', 'textChannels', 'voiceChannels'])
@@ -200,22 +200,28 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time;
     }
 
-    function validOwnedRoomMapChange(oldRooms, newRooms, field) {
+    function validOwnedRoomMapChange(oldRooms, newRooms, field, roomId, operation) {
       let oldMap = oldRooms.get(field, {});
       let newMap = newRooms.get(field, {});
       let changes = newMap.diff(oldMap);
-      return changes.affectedKeys().size() == 1
+      return roomId is string
+        && roomId.size() >= 1
+        && roomId.size() <= 100
+        && changes.affectedKeys().hasOnly([roomId])
+        && changes.affectedKeys().hasAny([roomId])
         && (
           (
-            changes.addedKeys().size() == 1
+            operation == 'add'
+            && changes.addedKeys().hasOnly([roomId])
             && changes.removedKeys().size() == 0
-            && validBaseRoomEntry(newMap.get(changes.addedKeys()[0], {}))
-            && newMap.get(changes.addedKeys()[0], {}).get('createdBy', '') == request.auth.uid
+            && validBaseRoomEntry(newMap.get(roomId, {}))
+            && newMap.get(roomId, {}).get('createdBy', '') == request.auth.uid
           )
           || (
-            changes.removedKeys().size() == 1
+            operation == 'remove'
+            && changes.removedKeys().hasOnly([roomId])
             && changes.addedKeys().size() == 0
-            && oldMap.get(changes.removedKeys()[0], {}).get('createdBy', '') == request.auth.uid
+            && oldMap.get(roomId, {}).get('createdBy', '') == request.auth.uid
           )
         );
     }
@@ -223,18 +229,37 @@ service cloud.firestore {
     function canManageOwnedBaseRooms() {
       let oldRooms = resource.data.get('rooms', {});
       let newRooms = request.resource.data.rooms;
+      let change = request.resource.data.get('roomChange', {});
+      let roomId = change.get('roomId', '');
+      let operation = change.get('type', '');
       return activeUser()
         && validBaseRoomSettings()
+        && change is map
+        && change.keys().hasOnly(['type', 'roomId', 'uid'])
+        && change.keys().hasAll(['type', 'roomId', 'uid'])
+        && change.uid == request.auth.uid
         && newRooms.general == oldRooms.get('general', {})
         && newRooms.voiceGeneral == oldRooms.get('voiceGeneral', {})
         && newRooms.voiceSm64 == oldRooms.get('voiceSm64', {})
         && (
           (
-            validOwnedRoomMapChange(oldRooms, newRooms, 'textChannels')
+            operation == 'addText'
+            && validOwnedRoomMapChange(oldRooms, newRooms, 'textChannels', roomId, 'add')
             && newRooms.get('voiceChannels', {}) == oldRooms.get('voiceChannels', {})
           )
           || (
-            validOwnedRoomMapChange(oldRooms, newRooms, 'voiceChannels')
+            operation == 'removeText'
+            && validOwnedRoomMapChange(oldRooms, newRooms, 'textChannels', roomId, 'remove')
+            && newRooms.get('voiceChannels', {}) == oldRooms.get('voiceChannels', {})
+          )
+          || (
+            operation == 'addVoice'
+            && validOwnedRoomMapChange(oldRooms, newRooms, 'voiceChannels', roomId, 'add')
+            && newRooms.get('textChannels', {}) == oldRooms.get('textChannels', {})
+          )
+          || (
+            operation == 'removeVoice'
+            && validOwnedRoomMapChange(oldRooms, newRooms, 'voiceChannels', roomId, 'remove')
             && newRooms.get('textChannels', {}) == oldRooms.get('textChannels', {})
           )
         );
@@ -243,8 +268,15 @@ service cloud.firestore {
     function canCreateOwnedBaseRoom() {
       let newRooms = request.resource.data.rooms;
       let emptyRooms = {};
+      let change = request.resource.data.get('roomChange', {});
+      let roomId = change.get('roomId', '');
+      let operation = change.get('type', '');
       return activeUser()
         && validBaseRoomSettings()
+        && change is map
+        && change.keys().hasOnly(['type', 'roomId', 'uid'])
+        && change.keys().hasAll(['type', 'roomId', 'uid'])
+        && change.uid == request.auth.uid
         && validBaseRoomEntry(newRooms.general)
         && validBaseRoomEntry(newRooms.voiceGeneral)
         && validBaseRoomEntry(newRooms.voiceSm64)
@@ -259,11 +291,13 @@ service cloud.firestore {
         && newRooms.voiceSm64.allowedUserIds.size() == 0
         && (
           (
-            validOwnedRoomMapChange(emptyRooms, newRooms, 'textChannels')
+            operation == 'addText'
+            && validOwnedRoomMapChange(emptyRooms, newRooms, 'textChannels', roomId, 'add')
             && newRooms.get('voiceChannels', {}) == {}
           )
           || (
-            validOwnedRoomMapChange(emptyRooms, newRooms, 'voiceChannels')
+            operation == 'addVoice'
+            && validOwnedRoomMapChange(emptyRooms, newRooms, 'voiceChannels', roomId, 'add')
             && newRooms.get('textChannels', {}) == {}
           )
         );
