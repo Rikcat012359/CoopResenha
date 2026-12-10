@@ -4576,13 +4576,13 @@ function voiceCallShowVideoTile(session,key,label,kind,stream,muted){
   let entry=session.videoTiles.get(key);
   if(!entry){
     const tile=document.createElement("div");tile.className="voice-call-video-tile";
-    const video=document.createElement("video");video.autoplay=true;video.playsInline=true;video.setAttribute("playsinline","");video.muted=!!muted;
+    const video=document.createElement("video");video.autoplay=true;video.playsInline=true;video.setAttribute("playsinline","");video.muted=true;
     const caption=document.createElement("span");caption.className="voice-call-video-label";
     tile.append(video,caption);session.videoStageNode.appendChild(tile);entry={tile,video,caption};session.videoTiles.set(key,entry);
   }
   entry.caption.textContent=label+" · "+(kind==="camera"?"câmera":"tela");
   if(entry.video.srcObject!==stream)entry.video.srcObject=stream;
-  entry.video.play().catch(()=>{});
+  entry.video.play().catch(error=>{console.warn("O navegador bloqueou a reprodução do vídeo recebido.",error);if(activeVoiceCall===session)voiceCallSetStatus("Vídeo recebido, mas o navegador bloqueou a reprodução. Verifique as permissões de reprodução de mídia.");});
   session.videoStageNode.classList.remove("hidden");
 }
 async function voiceCallSetPeerVideoTrack(peer,kind,track){
@@ -4783,11 +4783,11 @@ async function voiceCallEnsurePeer(remote){
     if(event.track.kind==="video"){
       const kind=event.transceiver===peer.cameraTransceiver?"camera":"screen";
       const tileKey=peer.remote.sessionId+":"+kind;
-      const showRemoteVideo=()=>{if(activeVoiceCall===session&&event.track.readyState!=="ended"&&!event.track.muted)voiceCallShowVideoTile(session,tileKey,peer.remote.displayName||"Participante",kind,stream,false)};
-      const hideRemoteVideo=()=>voiceCallRemoveVideoTile(session,tileKey);
+      const showRemoteVideo=()=>{if(activeVoiceCall===session&&event.track.readyState!=="ended")voiceCallShowVideoTile(session,tileKey,peer.remote.displayName||"Participante",kind,stream,true)};
+      const hideRemoteVideo=()=>{if(activeVoiceCall===session&&event.track.readyState!=="ended")voiceCallSetStatus("Aguardando vídeo de "+(peer.remote.displayName||"participante")+"...")};
       event.track.onmute=hideRemoteVideo;
       event.track.onunmute=showRemoteVideo;
-      event.track.onended=hideRemoteVideo;
+      event.track.onended=()=>voiceCallRemoveVideoTile(session,tileKey);
       showRemoteVideo();
       return;
     }
