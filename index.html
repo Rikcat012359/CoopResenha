@@ -5120,8 +5120,8 @@ function renderPrivateClearRequestBanner(){
     resetCommunityComposerPermissions();
     if(activeConversationId)$("message").placeholder="Mensagem privada para "+String($("roomTitle").textContent||"").replace(/^@/,"")+"...";
   }
-  if(!request){banner.classList.add("hidden");return}
-  if(["completed","rejected"].includes(request.status)&&(request.dismissedBy||[]).includes(uid)){banner.classList.add("hidden");return}
+  if(!request){if(banner._privateClearDismissTimer)clearTimeout(banner._privateClearDismissTimer);banner._privateClearDismissTimer=null;banner._privateClearDismissRequestId="";banner.classList.add("hidden");return}
+  if(["completed","rejected"].includes(request.status)&&(request.dismissedBy||[]).includes(uid)){if(banner._privateClearDismissTimer)clearTimeout(banner._privateClearDismissTimer);banner._privateClearDismissTimer=null;banner.classList.add("hidden");return}
   const requester=displayName(request.requesterUid,request.requesterName||"Participante");
   const copy=document.createElement("div");copy.className="private-clear-request-copy";
   const title=document.createElement("strong");title.className="private-clear-request-title";
