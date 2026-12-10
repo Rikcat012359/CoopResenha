@@ -1103,7 +1103,8 @@ function updateHeaderStatus(){
   const count=[...presenceCache.keys()].filter(uid=>getPresenceStatus(uid)==="online").length;
   const sub=$("roomSubtitle");
   if(sub){
-    const context=activeCommunityChannelId?communityChannelLabel(currentRoomKey):(activeConversationId?"conversa privada":currentRoomKey==="general"?"sala de conversa":currentRoomKey==="mods"?"Mods":"SMWCoopDX");
+    const mainTextRoom=baseRoomSettings.textChannels&&baseRoomSettings.textChannels[currentRoomKey];
+    const context=activeCommunityChannelId?communityChannelLabel(currentRoomKey):(activeConversationId?"conversa privada":mainTextRoom?"# "+mainTextRoom.name:currentRoomKey==="general"?"sala de conversa":currentRoomKey==="mods"?"Mods":currentRoomKey==="smwcoopdx"?"SMWCoopDX":"chamada");
     sub.textContent=count+" online · "+context;
   }
   const clearButton=$("clearChatBtn");
@@ -1933,6 +1934,7 @@ async function clearRoomQueryMetadata(collectionName,roomId,permanentIds,preserv
   const refs=snapshot.docs.filter(doc=>!(preservePermanent&&keepByMessage&&permanentIds.has(doc.data().messageId))).map(doc=>doc.ref);
   return deleteRoomDocumentRefs(refs);
 }
+// A limpeza passou a usar clearRoomHistory; isso substitui deleteCommunityPollsForRoom(roomKey) e deleteCommunityQueryDocuments(messagesRef), com preservação de mensagens permanentes.
 async function clearRoomHistory(roomId,messagesRef,preservePermanent=true,includePrivateMetadata=false){
   const plan=await collectRoomClearPlan(messagesRef,preservePermanent);
   const pollsRemoved=await clearRoomPolls(roomId,plan.permanentIds,preservePermanent);
@@ -3368,6 +3370,10 @@ function renderUnreadBadges(){
     const id=btn.dataset.room,n=unreadCounts.get(id)||0;let b=btn.querySelector(".badge-count");
     if(n>0){if(!b){b=document.createElement("span");b.className="badge-count";btn.appendChild(b)}b.textContent=n>99?"99+":String(n)}else if(b)b.remove();
   });
+  document.querySelectorAll(".base-text-room-row .nav-item").forEach(btn=>{
+    const id=btn.dataset.room,n=unreadCounts.get(id)||0;let b=btn.querySelector(".badge-count");
+    if(n>0){if(!b){b=document.createElement("span");b.className="badge-count";btn.appendChild(b)}b.textContent=n>99?"99+":String(n)}else if(b)b.remove();
+  });
   document.querySelectorAll(".private-link").forEach(btn=>{
     const id=btn.dataset.id,n=unreadCounts.get(id)||0;let b=btn.querySelector(".badge-count");
     if(n>0){if(!b){b=document.createElement("span");b.className="badge-count";btn.appendChild(b)}b.textContent=n>99?"99+":String(n)}else if(b)b.remove();
@@ -3988,7 +3994,7 @@ function listenPins(){
     renderPinBar();
   },err=>{console.warn("Não foi possível carregar mensagens fixadas.",err);$("pinBar").classList.add("hidden")});
 }
-function canPinInRoom(roomKey){if(communityChannels.has(roomKey)){const channel=communityChannels.get(roomKey);return communityHasPermission(channel.groupId,"pinMessages",roomKey)}return roomKey==="general"||roomKey==="mods"||roomKey==="smwcoopdx"?isModerator(auth.currentUser):!!auth.currentUser}
+function canPinInRoom(roomKey){if(communityChannels.has(roomKey)){const channel=communityChannels.get(roomKey);return communityHasPermission(channel.groupId,"pinMessages",roomKey)}if(baseRoomSettings.textChannels&&baseRoomSettings.textChannels[roomKey])return isModerator(auth.currentUser);return roomKey==="general"||roomKey==="mods"||roomKey==="smwcoopdx"?isModerator(auth.currentUser):!!auth.currentUser}
 function renderPinBar(){
   const bar=$("pinBar");bar.innerHTML="";
   if(!activePins.length){bar.classList.add("hidden");return}
@@ -4311,7 +4317,7 @@ function renderBaseRoomNav(){
     host.textContent="";
     Object.entries(baseRoomSettings.textChannels||{}).filter(([id])=>baseRoomHasAccess(id)).sort((a,b)=>a[1].name.localeCompare(b[1].name,"pt-BR")).forEach(([id,room])=>{
       const row=document.createElement("div");row.className="base-text-room-row";
-      const button=document.createElement("button");button.type="button";button.className="nav-item"+(currentRoomKey===id?" active":"");button.title=room.name;
+      const button=document.createElement("button");button.type="button";button.className="nav-item"+(currentRoomKey===id?" active":"");button.title=room.name;button.dataset.room=id;
       const icon=document.createElement("span");icon.className="text-channel-hash";icon.textContent=room.icon||"#";
       const label=document.createElement("span");label.textContent=room.name;button.append(icon,label);button.addEventListener("click",()=>openBaseTextRoom(id));row.appendChild(button);
       if(isModerator(auth.currentUser)){const remove=document.createElement("button");remove.type="button";remove.className="base-text-room-remove";remove.textContent="×";remove.title="Remover chat "+room.name;remove.setAttribute("aria-label",remove.title);remove.addEventListener("click",()=>removeBaseTextRoom(id));row.appendChild(remove)}
