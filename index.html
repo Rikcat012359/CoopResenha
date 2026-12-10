@@ -1941,42 +1941,62 @@ function openClearCurrentChatDialog(){
   actions.append(cancel,clear);featureModalContent.append(note,scope,input,status,actions);input.focus();
 }
 async function deleteCommunityGroup(groupId,button,progress,typedName){
-  const updateProgress=message=>{if(progress)progress.textContent=message};
+  let currentStage="validação inicial";
+  const updateProgress=(message,stage)=>{
+    if(stage)currentStage=stage;
+    if(progress)progress.textContent=message;
+  };
   const group=communityGroups.get(groupId),uid=auth.currentUser&&auth.currentUser.uid;
   if(!group||!uid||group.ownerId!==uid){updateProgress("Somente o dono deste grupo pode excluí-lo.");return}
   const expectedName=String(group.name||"").trim();
   if(String(typedName||"").trim()!==expectedName){updateProgress("O nome digitado não corresponde. O grupo continua intacto.");return}
   if(button)button.disabled=true;
   try{
-    updateProgress("Preparando a exclusão...");
+    updateProgress("Preparando a exclusão...","preparação da exclusão");
     if(activeCommunityGroupId===groupId)openGeneral();
     const groupRef=db.collection("groups").doc(groupId);
+    updateProgress("Localizando as salas do grupo...","consulta dos canais do grupo (groupChannels)");
     const channelSnapshot=await db.collection("groupChannels").where("groupId","==",groupId).get();
     let index=0;
     for(const channelDoc of channelSnapshot.docs){
       index++;
       const channelName=channelDoc.data().name||"sala";
-      updateProgress("Limpando sala "+index+" de "+channelSnapshot.size+": "+channelName+"...");
       const roomId=channelDoc.id;
+      const roomLabel="sala "+index+" de "+channelSnapshot.size+" (“"+channelName+"”)";
+      const showRoomStage=operation=>updateProgress(
+        "Limpando sala "+index+" de "+channelSnapshot.size+": "+channelName+" — "+operation+"...",
+        roomLabel+" / "+operation
+      );
+      showRoomStage("preparando");
       const channelData=channelDoc.data()||{};
       // Canais de voz não possuem mensagens/enquetes; as regras negam leitura
       // de groupChannels/{id}/messages quando type == "voice".
       if(channelData.type!=="voice"){
+        showRoomStage("enquetes e votos (polls/*/votes)");
         await deleteCommunityPollsForRoom(roomId);
+        showRoomStage("mensagens (groupChannels/*/messages)");
         await deleteCommunityQueryDocuments(channelDoc.ref.collection("messages"));
       }
+      showRoomStage("mensagens fixadas (pins)");
       await deleteCommunityQueryDocuments(db.collection("pins").where("roomId","==",roomId));
+      showRoomStage("indicadores de digitação (typing)");
       await deleteCommunityQueryDocuments(db.collection("typing").where("roomId","==",roomId));
+      showRoomStage("estados de leitura (readStates)");
       await deleteCommunityQueryDocuments(db.collection("readStates").where("roomId","==",roomId));
+      showRoomStage("notificações (notifications)");
       await deleteCommunityQueryDocuments(db.collection("notifications").where("roomId","==",roomId));
     }
-    updateProgress("Removendo convites, cargos e participantes...");
+    updateProgress("Removendo convites...","convites do grupo (groupInvites)");
     await deleteCommunityQueryDocuments(db.collection("groupInvites").where("groupId","==",groupId));
+    updateProgress("Removendo cargos...","cargos do grupo (groups/*/roles)");
     await deleteCommunityQueryDocuments(groupRef.collection("roles"));
+    updateProgress("Removendo participantes...","participantes do grupo (groups/*/members)");
     await deleteCommunityQueryDocuments(groupRef.collection("members"));
+    updateProgress("Removendo categorias...","categorias do grupo (groups/*/categories)");
     await deleteCommunityQueryDocuments(groupRef.collection("categories"));
-    updateProgress("Removendo as salas e finalizando...");
+    updateProgress("Removendo as salas...","documentos dos canais (groupChannels)");
     await deleteCommunityQueryDocuments(db.collection("groupChannels").where("groupId","==",groupId));
+    updateProgress("Excluindo o grupo...","documento principal do grupo (groups)");
     await groupRef.delete();
     communityGroups.delete(groupId);
     communityRoleDefinitions.delete(groupId);
@@ -1986,10 +2006,13 @@ async function deleteCommunityGroup(groupId,button,progress,typedName){
     closeFeatureModal();renderCommunityNav();refreshUnreadListeners();
     console.info("Comunidade excluída com sucesso:",groupId);
   }catch(error){
-    console.error("Falha ao excluir a comunidade:",error);
     const code=error&&error.code?String(error.code):"erro desconhecido";
     const detail=error&&error.message?String(error.message):"sem detalhes fornecidos pelo Firestore";
-    updateProgress("Falha ("+code+"): "+detail+". Verifique as regras do Firestore; depois tente novamente.");
+    console.error("Falha ao excluir a comunidade na etapa:",currentStage,error);
+    updateProgress(
+      "Falha em "+currentStage+" ("+code+"): "+detail+". A exclusão foi interrompida; itens das etapas anteriores podem já ter sido removidos.",
+      currentStage
+    );
     if(button)button.disabled=false;
   }
 }
