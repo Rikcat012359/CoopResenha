@@ -4779,7 +4779,7 @@ async function voiceCallEnsurePeer(remote){
   };
   pc.ontrack=event=>{
     if(activeVoiceCall!==session)return;
-    const stream=event.streams&&event.streams[0]?event.streams[0]:new MediaStream([event.track]);
+    const stream=new MediaStream([event.track]);
     if(event.track.kind==="video"){
       const kind=event.transceiver===peer.cameraTransceiver?"camera":"screen";
       const tileKey=peer.remote.sessionId+":"+kind;
