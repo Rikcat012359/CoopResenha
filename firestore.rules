@@ -17,6 +17,12 @@ service cloud.firestore {
       ];
     }
 
+    function canTogglePermanentMessage() {
+      return isModerator()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isPermanent'])
+        && request.resource.data.isPermanent is bool;
+    }
+
 
     match /bans/{userId} {
       allow get: if (request.auth != null && request.auth.uid == userId) || isModerator();
@@ -182,11 +188,12 @@ service cloud.firestore {
       return request.resource.data.keys().hasOnly(['rooms', 'updatedBy', 'updatedAt'])
         && request.resource.data.keys().hasAll(['rooms', 'updatedBy', 'updatedAt'])
         && rooms is map
-        && rooms.keys().hasOnly(['general', 'voiceGeneral', 'voiceSm64'])
+        && rooms.keys().hasOnly(['general', 'voiceGeneral', 'voiceSm64', 'textChannels'])
         && rooms.keys().hasAll(['general', 'voiceGeneral', 'voiceSm64'])
         && validBaseRoomEntry(rooms.general)
         && validBaseRoomEntry(rooms.voiceGeneral)
         && validBaseRoomEntry(rooms.voiceSm64)
+        && (!('textChannels' in rooms) || (rooms.textChannels is map && rooms.textChannels.size() <= 30))
         && request.resource.data.updatedBy == request.auth.uid
         && request.resource.data.updatedAt == request.time;
     }
@@ -194,9 +201,17 @@ service cloud.firestore {
     function baseRoomAccess(roomId) {
       let path = /databases/$(database)/documents/appSettings/rooms;
       let settings = exists(path) ? get(path).data.get('rooms', {}) : {};
-      let room = settings.get(roomId, {});
+      let textChannels = settings.get('textChannels', {});
+      let room = settings.get(roomId, textChannels.get(roomId, {}));
       let allowed = room.get('allowedUserIds', []);
       return activeUser() && (allowed.size() == 0 || request.auth.uid in allowed || isModerator());
+    }
+
+    function isConfiguredBaseTextRoom(roomId) {
+      let path = /databases/$(database)/documents/appSettings/rooms;
+      let settings = exists(path) ? get(path).data.get('rooms', {}) : {};
+      let textChannels = settings.get('textChannels', {});
+      return activeUser() && textChannels is map && roomId in textChannels;
     }
 
     match /appSettings/{settingId} {
@@ -290,24 +305,48 @@ service cloud.firestore {
       allow update: if baseRoomAccess('general')
         && resource.data.uid == request.auth.uid
         && validEditedChatMessage();
+      allow update: if canTogglePermanentMessage();
       allow delete: if baseRoomAccess('general')
-        && (resource.data.uid == request.auth.uid || isModerator());
+        && (isModerator() || (resource.data.uid == request.auth.uid && !resource.data.get('isPermanent', false)));
     }
 
     match /groups/{groupId}/messages/{messageId} {
-      allow read: if activeUser() && groupId in ['mods', 'smwcoopdx'];
-      allow create: if activeUser() && groupId in ['mods', 'smwcoopdx'] && validChatMessage() && validPollReference(groupId, messageId);
+      allow read: if activeUser()
+        && (groupId in ['mods', 'smwcoopdx'] || isConfiguredBaseTextRoom(groupId))
+        && baseRoomAccess(groupId);
+      allow create: if activeUser()
+        && (groupId in ['mods', 'smwcoopdx'] || isConfiguredBaseTextRoom(groupId))
+        && baseRoomAccess(groupId)
+        && validChatMessage()
+        && validPollReference(groupId, messageId);
       allow update: if activeUser()
+        && (groupId in ['mods', 'smwcoopdx'] || isConfiguredBaseTextRoom(groupId))
+        && baseRoomAccess(groupId)
         && resource.data.uid == request.auth.uid
         && validEditedChatMessage();
-      allow delete: if activeUser() && groupId in ['mods', 'smwcoopdx']
-        && (resource.data.uid == request.auth.uid || isModerator());
+      allow update: if canTogglePermanentMessage();
+      allow delete: if activeUser()
+        && (groupId in ['mods', 'smwcoopdx'] || isConfiguredBaseTextRoom(groupId))
+        && baseRoomAccess(groupId)
+        && (isModerator() || (resource.data.uid == request.auth.uid && !resource.data.get('isPermanent', false)));
     }
 
     function isConversationParticipant(conversationId) {
       return activeUser()
         && exists(/databases/$(database)/documents/conversations/$(conversationId))
         && request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.participants;
+    }
+    function conversationClearApproved(conversationId) {
+      let path = /databases/$(database)/documents/conversations/$(conversationId);
+      let data = exists(path) ? get(path).data : {};
+      let clearRequest = data.get('clearRequest', {});
+      return isConversationParticipant(conversationId)
+        && clearRequest.get('status', '') in ['accepted', 'completed'];
+    }
+
+    function isPermanentConversationMessage(conversationId, messageId) {
+      let path = /databases/$(database)/documents/conversations/$(conversationId)/messages/$(messageId);
+      return exists(path) && get(path).data.get('isPermanent', false) == true;
     }
 
 
@@ -688,11 +727,13 @@ service cloud.firestore {
     }
 
     function isPublicGroup(roomId) {
-      return roomId in ['general', 'mods', 'smwcoopdx'];
+      return roomId in ['general', 'mods', 'smwcoopdx'] || isConfiguredBaseTextRoom(roomId);
     }
 
     function canAccessRoom(roomId) {
-      return (roomId == 'general' ? baseRoomAccess('general') : isPublicGroup(roomId))
+      return (roomId == 'general'
+          ? baseRoomAccess('general')
+          : (isConfiguredBaseTextRoom(roomId) ? baseRoomAccess(roomId) : isPublicGroup(roomId)))
         || isCommunityOwnerForRoom(roomId)
         || (isGroupChannelMember(roomId) && communityChannelPermission(roomId, 'viewChannels'))
         || isConversationParticipant(roomId);
@@ -725,6 +766,12 @@ service cloud.firestore {
         && getAfter(/databases/$(database)/documents/messages/$(messageId)).data.uid == userId
       ) || (
         roomId in ['mods', 'smwcoopdx']
+        && existsAfter(/databases/$(database)/documents/groups/$(roomId)/messages/$(messageId))
+        && getAfter(/databases/$(database)/documents/groups/$(roomId)/messages/$(messageId)).data.pollId == pollId
+        && getAfter(/databases/$(database)/documents/groups/$(roomId)/messages/$(messageId)).data.uid == userId
+      ) || (
+        isConfiguredBaseTextRoom(roomId)
+        && baseRoomAccess(roomId)
         && existsAfter(/databases/$(database)/documents/groups/$(roomId)/messages/$(messageId))
         && getAfter(/databases/$(database)/documents/groups/$(roomId)/messages/$(messageId)).data.pollId == pollId
         && getAfter(/databases/$(database)/documents/groups/$(roomId)/messages/$(messageId)).data.uid == userId
@@ -949,12 +996,14 @@ service cloud.firestore {
           && resource.data.uid == request.auth.uid
           && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['attachment']) || communityChannelPermission(channelId, 'attachFiles'))
           && validEditedChatMessage();
+        allow update: if canTogglePermanentMessage();
         allow delete: if isTextGroupChannel(channelId)
           && (
             isCommunityOwnerForRoom(channelId)
             || (isGroupChannelMember(channelId)
-              && (resource.data.uid == request.auth.uid
-                || communityChannelPermission(channelId, 'manageMessages')))
+              && (isModerator()
+                || (!resource.data.get('isPermanent', false)
+                  && (resource.data.uid == request.auth.uid || communityChannelPermission(channelId, 'manageMessages')))))
           );
       }
     }
@@ -1134,9 +1183,13 @@ service cloud.firestore {
           )
         );
       allow delete: if activeUser()
-        && (isCommunityOwnerForRoom(resource.data.roomId)
+        && (
+          (conversationClearApproved(resource.data.roomId)
+            && !isPermanentConversationMessage(resource.data.roomId, resource.data.messageId))
+          || isCommunityOwnerForRoom(resource.data.roomId)
           || (canAccessRoom(resource.data.roomId)
-            && (resource.data.uid == request.auth.uid || canManageCommunityPoll(resource.data.roomId))));
+            && (resource.data.uid == request.auth.uid || canManageCommunityPoll(resource.data.roomId)))
+        );
 
       match /votes/{userId} {
         allow read: if activeUser()
@@ -1150,14 +1203,22 @@ service cloud.firestore {
           && resource.data.uid == request.auth.uid
           && validPollVote(pollId);
         allow delete: if activeUser()
-          && (isCommunityOwnerForRoom(get(/databases/$(database)/documents/polls/$(pollId)).data.roomId)
+          && (
+            (conversationClearApproved(get(/databases/$(database)/documents/polls/$(pollId)).data.roomId)
+              && !isPermanentConversationMessage(get(/databases/$(database)/documents/polls/$(pollId)).data.roomId,get(/databases/$(database)/documents/polls/$(pollId)).data.messageId))
+            || isCommunityOwnerForRoom(get(/databases/$(database)/documents/polls/$(pollId)).data.roomId)
             || get(/databases/$(database)/documents/polls/$(pollId)).data.uid == request.auth.uid
-            || canManageCommunityPoll(get(/databases/$(database)/documents/polls/$(pollId)).data.roomId));
+            || canManageCommunityPoll(get(/databases/$(database)/documents/polls/$(pollId)).data.roomId)
+          );
       }
     }
 
     match /notifications/{notificationId} {
-      allow get, list: if activeUser() && (resource.data.toUid == request.auth.uid || isCommunityOwnerForRoom(resource.data.roomId));
+      allow get, list: if activeUser()
+        && (resource.data.toUid == request.auth.uid
+          || isCommunityOwnerForRoom(resource.data.roomId)
+          || isConversationParticipant(resource.data.roomId)
+          || (isModerator() && isPublicGroup(resource.data.roomId)));
       allow create: if activeUser()
         && request.resource.data.keys().hasOnly(['toUid', 'fromUid', 'fromUsername', 'roomId', 'messageId', 'preview', 'read', 'createdAt'])
         && request.resource.data.keys().hasAll(['toUid', 'fromUid', 'fromUsername', 'roomId', 'messageId', 'preview', 'read', 'createdAt'])
@@ -1187,6 +1248,11 @@ service cloud.firestore {
           || (
             isGroupChannelMember(request.resource.data.roomId)
             && isCommunityMemberUid(get(/databases/$(database)/documents/groupChannels/$(request.resource.data.roomId)).data.groupId, request.resource.data.toUid)
+          || (
+            isConfiguredBaseTextRoom(request.resource.data.roomId)
+            && baseRoomAccess(request.resource.data.roomId)
+            && getAfter(/databases/$(database)/documents/groups/$(request.resource.data.roomId)/messages/$(request.resource.data.messageId)).data.uid == request.auth.uid
+          )
             && getAfter(/databases/$(database)/documents/groupChannels/$(request.resource.data.roomId)/messages/$(request.resource.data.messageId)).data.uid == request.auth.uid
           )
           || (
@@ -1203,7 +1269,13 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read', 'readAt'])
         && request.resource.data.read == true
         && request.resource.data.readAt == request.time;
-      allow delete: if activeUser() && (resource.data.toUid == request.auth.uid || isCommunityOwnerForRoom(resource.data.roomId));
+      allow delete: if activeUser()
+        && (
+          resource.data.toUid == request.auth.uid
+          || isCommunityOwnerForRoom(resource.data.roomId)
+          || (isModerator() && isPublicGroup(resource.data.roomId))
+          || conversationClearApproved(resource.data.roomId)
+        );
     }
 
     match /userSettings/{userId} {
@@ -1221,8 +1293,8 @@ service cloud.firestore {
     }
 
     match /readStates/{stateId} {
-      allow get: if activeUser() && (!exists(/databases/$(database)/documents/readStates/$(stateId)) || resource.data.uid == request.auth.uid || isCommunityOwnerForRoom(resource.data.roomId));
-      allow list: if activeUser() && (resource.data.uid == request.auth.uid || isCommunityOwnerForRoom(resource.data.roomId));
+      allow get: if activeUser() && (!exists(/databases/$(database)/documents/readStates/$(stateId)) || resource.data.uid == request.auth.uid || isCommunityOwnerForRoom(resource.data.roomId) || conversationClearApproved(resource.data.roomId) || (isModerator() && isPublicGroup(resource.data.roomId)));
+      allow list: if activeUser() && (resource.data.uid == request.auth.uid || isCommunityOwnerForRoom(resource.data.roomId) || conversationClearApproved(resource.data.roomId) || (isModerator() && isPublicGroup(resource.data.roomId)));
       allow create, update: if activeUser()
         && request.resource.data.keys().hasOnly(['uid', 'roomId', 'lastReadAt'])
         && request.resource.data.keys().hasAll(['uid', 'roomId', 'lastReadAt'])
@@ -1232,7 +1304,7 @@ service cloud.firestore {
         && stateId == request.auth.uid + '_' + request.resource.data.roomId
         && request.resource.data.lastReadAt == request.time
         && canAccessRoom(request.resource.data.roomId);
-      allow delete: if activeUser() && isCommunityOwnerForRoom(resource.data.roomId);
+      allow delete: if activeUser() && (isCommunityOwnerForRoom(resource.data.roomId) || conversationClearApproved(resource.data.roomId) || (isModerator() && isPublicGroup(resource.data.roomId)));
     }
 
     match /presence/{userId} {
@@ -1257,7 +1329,7 @@ service cloud.firestore {
         && request.resource.data.isTyping is bool
         && request.resource.data.updatedAt == request.time
         && canAccessRoom(request.resource.data.roomId);
-      allow delete: if activeUser() && (resource.data.uid == request.auth.uid || isCommunityOwnerForRoom(resource.data.roomId));
+      allow delete: if activeUser() && (resource.data.uid == request.auth.uid || isCommunityOwnerForRoom(resource.data.roomId) || conversationClearApproved(resource.data.roomId) || (isModerator() && isPublicGroup(resource.data.roomId)));
     }
 
     match /pins/{pinId} {
@@ -1302,7 +1374,11 @@ service cloud.firestore {
           )
         );
       allow update: if false;
-      allow delete: if activeUser() && (canPinRoom(resource.data.roomId) || isCommunityOwnerForRoom(resource.data.roomId));
+      allow delete: if activeUser() && (
+        canPinRoom(resource.data.roomId)
+        || isCommunityOwnerForRoom(resource.data.roomId)
+        || (conversationClearApproved(resource.data.roomId) && !isPermanentConversationMessage(resource.data.roomId,resource.data.messageId))
+      );
     }
 
     match /conversations/{conversationId} {
@@ -1340,7 +1416,66 @@ service cloud.firestore {
             )
           );
       }
-      allow update: if canUpdateHiddenFor();
+      function canRequestClear() {
+        let previous = resource.data.get('clearRequest', {});
+        let next = request.resource.data.get('clearRequest', {});
+        return activeUser()
+          && request.auth.uid in resource.data.participants
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['clearRequest'])
+          && request.resource.data.participants == resource.data.participants
+          && request.resource.data.hiddenFor == resource.data.hiddenFor
+          && previous.get('status', '') != 'pending'
+          && next is map
+          && next.keys().hasOnly(['id', 'requesterUid', 'requesterName', 'status', 'requestedAt'])
+          && next.keys().hasAll(['id', 'requesterUid', 'requesterName', 'status', 'requestedAt'])
+          && next.id is string
+          && next.id.size() >= 8
+          && next.id.size() <= 100
+          && next.requesterUid == request.auth.uid
+          && next.requesterName is string
+          && next.requesterName.size() <= 80
+          && next.status == 'pending'
+          && next.requestedAt == request.time;
+      }
+      function canDecideClear() {
+        let previous = resource.data.get('clearRequest', {});
+        let next = request.resource.data.get('clearRequest', {});
+        return activeUser()
+          && request.auth.uid in resource.data.participants
+          && previous.get('status', '') == 'pending'
+          && previous.get('requesterUid', '') != request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['clearRequest'])
+          && request.resource.data.participants == resource.data.participants
+          && request.resource.data.hiddenFor == resource.data.hiddenFor
+          && next is map
+          && next.id == previous.id
+          && next.requesterUid == previous.requesterUid
+          && next.requesterName == previous.requesterName
+          && next.requestedAt == previous.requestedAt
+          && next.diff(previous).affectedKeys().hasOnly(['status', 'decidedBy', 'decidedAt'])
+          && next.status in ['accepted', 'rejected']
+          && next.decidedBy == request.auth.uid
+          && next.decidedAt == request.time;
+      }
+      function canCompleteClear() {
+        let previous = resource.data.get('clearRequest', {});
+        let next = request.resource.data.get('clearRequest', {});
+        return activeUser()
+          && request.auth.uid in resource.data.participants
+          && previous.get('status', '') == 'accepted'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['clearRequest'])
+          && request.resource.data.participants == resource.data.participants
+          && request.resource.data.hiddenFor == resource.data.hiddenFor
+          && next is map
+          && next.id == previous.id
+          && next.requesterUid == previous.requesterUid
+          && next.decidedBy == previous.decidedBy
+          && next.decidedAt == previous.decidedAt
+          && next.diff(previous).affectedKeys().hasOnly(['status', 'completedAt'])
+          && next.status == 'completed'
+          && next.completedAt == request.time;
+      }
+      allow update: if canUpdateHiddenFor() || canRequestClear() || canDecideClear() || canCompleteClear();
       allow delete: if false;
 
       match /messages/{messageId} {
@@ -1349,8 +1484,11 @@ service cloud.firestore {
         allow update: if activeUser()
         && resource.data.uid == request.auth.uid
         && validEditedChatMessage();
+        allow update: if canTogglePermanentMessage();
         allow delete: if activeUser()
-          && (resource.data.uid == request.auth.uid || isModerator());
+          && (isModerator()
+            || (!resource.data.get('isPermanent', false)
+              && (resource.data.uid == request.auth.uid || conversationClearApproved(conversationId))));
       }
     }
   }
