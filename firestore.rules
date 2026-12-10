@@ -208,7 +208,10 @@ service cloud.firestore {
         && roomId.size() >= 1
         && roomId.size() <= 100
         && (
-          (field == 'textChannels' && roomId.matches('^home-[a-f0-9-]{12,80}
+          (field == 'textChannels' && roomId.matches('^home-[a-f0-9-]+$') && roomId.size() >= 17 && roomId.size() <= 85)
+          || (field == 'voiceChannels' && roomId.matches('^voice-home-[a-f0-9]+$') && roomId.size() == 35)
+        )
+        && changes.affectedKeys().hasOnly([roomId])
         && changes.affectedKeys().hasAny([roomId])
         && (
           (
