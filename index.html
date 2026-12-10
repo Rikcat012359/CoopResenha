@@ -1182,8 +1182,7 @@ function isCommunityAdmin(groupId,uid){return communityHasPermission(groupId,"ma
 function isCommunityModerator(groupId,uid){return communityHasPermission(groupId,"manageMessages",null,uid)}
 function communityCanManageRoles(groupId,uid){return communityIsOwner(groupId,uid)}
 function communityAccent(group){
-  if(!group||group.colorMode==="individual")return getCurrentProfileAccent();
-  return /^#[0-9a-f]{6}$/i.test(group.color||"")?group.color:getCurrentProfileAccent();
+  return getCurrentProfileAccent();
 }
 function applyCommunityAccent(){
   const group=activeCommunityGroupId&&communityGroups.get(activeCommunityGroupId);
@@ -1268,7 +1267,7 @@ function renderCommunityNav(){
       const button=document.createElement("button");button.type="button";button.className=(type==="voice"?"community-voice-link":"community-channel-link")+(activeCommunityChannelId===channel.id?" active":"");button.dataset.room=channel.id;
       const symbol=document.createElement("span");symbol.className=type==="voice"?"community-voice-icon":"community-channel-hash";symbol.textContent=channel.icon||(type==="voice"?"🎧":"#");
       const label=document.createElement("span");label.className="community-channel-name";label.textContent=channel.name||(type==="voice"?"Chamada":"canal");
-      button.append(symbol,label);button.style.setProperty("--room-accent",/^#[0-9a-f]{6}$/i.test(channel.color||"")?channel.color:communityAccent(group));button.addEventListener("click",()=>type==="voice"?openCommunityVoiceRoom(channel.id):openCommunityChannel(channel.id));row.appendChild(button);
+      button.append(symbol,label);button.style.setProperty("--room-accent",getCurrentProfileAccent());button.addEventListener("click",()=>type==="voice"?openCommunityVoiceRoom(channel.id):openCommunityChannel(channel.id));row.appendChild(button);
       if(canManageChannels){const settings=document.createElement("button");settings.type="button";settings.className="community-channel-settings";settings.textContent="⚙";settings.title="Configurações de "+(type==="voice"?"chamada":"canal");settings.addEventListener("click",()=>openCommunityRoomSettings(group.id,channel.id));row.appendChild(settings)}
       host.appendChild(row);
     });
@@ -1416,14 +1415,14 @@ function communityButton(label,handler,secondary){
 async function createCommunityGroup(values){
   const name=values.name.trim().slice(0,40),description=values.description.trim().slice(0,180),icon=values.icon.trim().slice(0,4)||"🧩";
   if(name.length<2){alert("O nome do grupo precisa ter pelo menos 2 caracteres.");return}
-  const colorMode=values.colorMode==="group"?"group":"individual",color=/^#[0-9a-f]{6}$/i.test(values.color)?values.color:"#5865f2",privacy=values.privacy==="private"?"private":"public";
+  const colorMode="individual",color=getCurrentProfileAccent(),privacy=values.privacy==="private"?"private":"public";
   const groupRef=db.collection("groups").doc(),channelRef=db.collection("groupChannels").doc(),voiceRef=db.collection("groupChannels").doc(),inviteCode=communityInviteCode();
   const data={name,description,icon,colorMode,color,privacy,ownerId:auth.currentUser.uid,members:[auth.currentUser.uid],roles:{[auth.currentUser.uid]:"owner"},createdAt:firebase.firestore.FieldValue.serverTimestamp()};
   if(values.iconData){data.iconData=values.iconData;data.iconType="image/jpeg"}
   await groupRef.set(data);
   const batch=db.batch();
-  batch.set(channelRef,{groupId:groupRef.id,name:"geral",type:"text",icon:"#",description:"Canal geral da comunidade.",color:"#8b7cff",position:0,permissionOverrides:{},createdBy:auth.currentUser.uid,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
-  batch.set(voiceRef,{groupId:groupRef.id,name:"Geral",type:"voice",icon:"🎧",description:"Sala de voz da comunidade.",color:"#8b7cff",position:1,permissionOverrides:{},createdBy:auth.currentUser.uid,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+  batch.set(channelRef,{groupId:groupRef.id,name:"geral",type:"text",icon:"#",description:"Canal geral da comunidade.",color:getCurrentProfileAccent(),position:0,permissionOverrides:{},createdBy:auth.currentUser.uid,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+  batch.set(voiceRef,{groupId:groupRef.id,name:"Geral",type:"voice",icon:"🎧",description:"Sala de voz da comunidade.",color:getCurrentProfileAccent(),position:1,permissionOverrides:{},createdBy:auth.currentUser.uid,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
   batch.set(db.collection("groupInvites").doc(inviteCode),{groupId:groupRef.id,createdBy:auth.currentUser.uid,createdAt:firebase.firestore.FieldValue.serverTimestamp(),active:true});
   await batch.commit();
   await loadCommunityGroupData(groupRef.id);
@@ -1576,7 +1575,6 @@ function openCommunityRoomSettings(groupId,channelId){
   const name=communityField(host,"Nome",communityInput("text",channel.name||"",40));
   const icon=communityField(host,"Ícone (emoji ou símbolo)",communityInput("text",channel.icon||(voice?"🎧":"#"),8));
   const description=communityField(host,"Descrição / tópico",communityInput("text",channel.description||"",180));
-  const color=communityField(host,"Cor de destaque",communityInput("color",/^#[0-9a-f]{6}$/i.test(channel.color||"")?channel.color:"#8b7cff"));
   const status=document.createElement("p");status.className="hint";host.appendChild(status);
   const actions=document.createElement("div");actions.className="modal-actions";
   const permissions=communityButton("Configurar permissões",()=>openCommunityPermissionEditor(groupId,channelId),true);
@@ -1584,7 +1582,7 @@ function openCommunityRoomSettings(groupId,channelId){
     const nextName=communitySlug(name.value);if(!nextName){status.textContent="Digite um nome válido.";return}
     save.disabled=true;status.textContent="Salvando...";
     try{
-      const update={name:nextName,type:voice?"voice":"text",icon:icon.value.trim().slice(0,8)||(voice?"🎧":"#"),description:description.value.trim().slice(0,180),color:/^#[0-9a-f]{6}$/i.test(color.value)?color.value:"#8b7cff",updatedAt:firebase.firestore.FieldValue.serverTimestamp()};
+      const update={name:nextName,type:voice?"voice":"text",icon:icon.value.trim().slice(0,8)||(voice?"🎧":"#"),description:description.value.trim().slice(0,180),color:getCurrentProfileAccent(),updatedAt:firebase.firestore.FieldValue.serverTimestamp()};
       await db.collection("groupChannels").doc(channelId).update(update);Object.assign(channel,update);renderCommunityNav();closeFeatureModal();
     }catch(error){console.error(error);status.textContent="Não foi possível salvar. Confira se as novas regras do Firestore foram publicadas."}
     finally{save.disabled=false}
@@ -1731,17 +1729,13 @@ function openCommunityManager(groupId){
   });
   iconControls.append(chooseIcon,removeIcon,iconFile);iconArea.appendChild(iconControls);host.appendChild(iconArea);
   const privacy=communityField(host,"Visibilidade",communitySelect([["Público · aparece em Explorar","public"],["Privado · somente por convite","private"]],group&&group.privacy||"public"));
-  const colorMode=communityField(host,"Cor do grupo",communitySelect([["Cor escolhida para o grupo","group"],["Usar minha cor pessoal (individual)","individual"]],group&&group.colorMode||"group"));
-  const color=communityField(host,"Cor personalizada",communityInput("color",group&&group.color||"#5865f2"));
-  colorMode.addEventListener("change",()=>{color.disabled=colorMode.value!=="group"});
-  color.disabled=colorMode.value!=="group";
   const status=document.createElement("p");status.className="hint";host.appendChild(status);
   const save=communityButton(group?"Salvar configurações":"Criar grupo",async()=>{
     save.disabled=true;status.textContent=group?"Salvando...":"Criando grupo...";
-    const values={name:name.value,description:description.value,icon:icon.value,iconData:communityIconDraft,privacy:privacy.value,colorMode:colorMode.value,color:color.value};
+    const values={name:name.value,description:description.value,icon:icon.value,iconData:communityIconDraft,privacy:privacy.value};
     try{
       if(!group){await createCommunityGroup(values);return}
-      const update={name:values.name.trim().slice(0,40),description:values.description.trim().slice(0,180),icon:values.icon.trim().slice(0,4)||"🧩",privacy:values.privacy==="private"?"private":"public",colorMode:values.colorMode==="group"?"group":"individual",color:/^#[0-9a-f]{6}$/i.test(values.color)?values.color:"#5865f2",updatedAt:firebase.firestore.FieldValue.serverTimestamp()};
+      const update={name:values.name.trim().slice(0,40),description:values.description.trim().slice(0,180),icon:values.icon.trim().slice(0,4)||"🧩",privacy:values.privacy==="private"?"private":"public",colorMode:"individual",color:getCurrentProfileAccent(),updatedAt:firebase.firestore.FieldValue.serverTimestamp()};
       if(communityIconDraft){update.iconData=communityIconDraft;update.iconType="image/jpeg"}else if(communityIconRemoved){update.iconData=firebase.firestore.FieldValue.delete();update.iconType=firebase.firestore.FieldValue.delete()}
       await db.collection("groups").doc(groupId).update(update);
       communityIconDraft=null;communityIconRemoved=false;
