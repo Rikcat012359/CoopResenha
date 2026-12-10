@@ -42,6 +42,9 @@ jobs:
             'communityButton("Excluir grupo"',
             'confirmPanel.className="community-delete-confirm hidden"',
             'deleteCommunityGroup(groupId,confirmRemove,progress,confirmInput.value)',
+            'const channelData=channelDoc.data()||{};',
+            'if(channelData.type!=="voice"){',
+            'deleteCommunityQueryDocuments(channelDoc.ref.collection("messages"))',
             'String(typedName||"").trim()!==expectedName',
             'collection("groupInvites").where("groupId","==",groupId)'
           ];
