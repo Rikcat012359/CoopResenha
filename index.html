@@ -4303,7 +4303,7 @@ function normalizeBaseRoomSettings(data){
   defaults.voiceChannels={};
   Object.entries(voices).slice(0,30).forEach(([id,room])=>{
     if(!/^voice-home-[a-f0-9]{24}$/i.test(id)||!room||typeof room!=="object")return;
-    defaults.voiceChannels[id]={name:String(room.name||"nova-chamada").slice(0,40),icon:String(room.icon||"🎧").slice(0,8),description:String(room.description||"").slice(0,180),color:defaults.general.color,allowedUserIds:Array.isArray(room.allowedUserIds)?room.allowedUserIds.filter(uid=>typeof uid==="string").slice(0,100):[],...(typeof room.createdBy==="string"&&room.createdBy?{createdBy:room.createdBy}:{})};
+    defaults.voiceChannels[id]={name:String(room.name||"nova-chamada").slice(0,40),icon:String(room.icon||"🎧").slice(0,8),description:String(room.description||"").slice(0,180),color:/^#[0-9a-f]{6}$/i.test(room.color||"")?room.color:defaults.general.color,allowedUserIds:Array.isArray(room.allowedUserIds)?room.allowedUserIds.filter(uid=>typeof uid==="string").slice(0,100):[],...(typeof room.createdBy==="string"&&room.createdBy?{createdBy:room.createdBy}:{})};
   });
   return defaults;
 }
