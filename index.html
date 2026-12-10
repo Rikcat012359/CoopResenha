@@ -4396,11 +4396,10 @@ function openBaseRoomSettings(roomKey){
   const current=baseRoomSettings[roomKey];if(!current)return;
   const labels={general:"canal de texto",voiceGeneral:"chamada Geral",voiceSm64:"chamada SM64CoopDX"};
   openFeatureModal("Configurações · "+labels[roomKey]);const host=featureModalContent;
-  const intro=document.createElement("p");intro.className="muted";intro.style.fontSize="12px";intro.textContent="Altere nome, ícone, descrição e quem pode acessar esta sala.";host.appendChild(intro);
+  const intro=document.createElement("p");intro.className="muted";intro.style.fontSize="12px";intro.textContent="Altere nome, ícone e descrição. A aparência acompanha automaticamente a cor do perfil de cada pessoa.";host.appendChild(intro);
   const name=communityField(host,"Nome",communityInput("text",current.name,40));
   const icon=communityField(host,"Ícone (emoji ou símbolo)",communityInput("text",current.icon,8));
   const description=communityField(host,"Descrição / tópico",communityInput("text",current.description,180));
-  const color=communityField(host,"Cor da sala",communityInput("color",current.color||"#8b7cff"));
   const access=communityField(host,"Quem pode acessar",communitySelect([["Todos os usuários ativos","all"],["Somente usuários selecionados","selected"]],current.allowedUserIds.length?"selected":"all"));
   const userHost=document.createElement("div");userHost.className="base-room-access-list";host.appendChild(userHost);const selected=new Set(current.allowedUserIds||[]);
   function renderUserChoices(){
@@ -4416,7 +4415,7 @@ function openBaseRoomSettings(roomKey){
     const nextName=name.value.trim().slice(0,40);if(!nextName){hint.textContent="O nome não pode ficar vazio.";return}
     if(access.value==="selected"&&!selected.size){hint.textContent="Selecione ao menos uma pessoa ou escolha Todos os usuários ativos.";return}
     save.disabled=true;hint.textContent="Salvando...";
-    try{const next=normalizeBaseRoomSettings({rooms:baseRoomSettings});next[roomKey]={name:nextName,icon:icon.value.trim().slice(0,8)||current.icon,description:description.value.trim().slice(0,180),color:/^#[0-9a-f]{6}$/i.test(color.value)?color.value:"#8b7cff",allowedUserIds:access.value==="selected"?Array.from(selected):[]};await db.collection("appSettings").doc("rooms").set({rooms:next,updatedBy:auth.currentUser.uid,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});baseRoomSettings=next;renderBaseRoomNav();closeFeatureModal();if(roomKey==="general"&&currentRoomKey==="general")openGeneral()}
+    try{const next=normalizeBaseRoomSettings({rooms:baseRoomSettings});next[roomKey]={name:nextName,icon:icon.value.trim().slice(0,8)||current.icon,description:description.value.trim().slice(0,180),color:getCurrentProfileAccent(),allowedUserIds:access.value==="selected"?Array.from(selected):[]};await db.collection("appSettings").doc("rooms").set({rooms:next,updatedBy:auth.currentUser.uid,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});baseRoomSettings=next;renderBaseRoomNav();closeFeatureModal();if(roomKey==="general"&&currentRoomKey==="general")openGeneral()}
     catch(error){console.error(error);hint.textContent="Não foi possível salvar. Publique as novas regras do Firestore e tente novamente."}
     finally{save.disabled=false}
   });
