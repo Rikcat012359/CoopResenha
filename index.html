@@ -934,6 +934,7 @@ body.light .nav-item.active,body.light .nav-item:hover{
 .base-text-room-remove:hover{background:rgba(220,70,70,.14);color:#e36b6b}
 .private-clear-request-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:8px 12px 0;padding:11px 13px;border:1px solid var(--navigation-accent,#8b7cff);border-left:4px solid var(--navigation-accent,#8b7cff);border-radius:10px;background:var(--navigation-soft-bg,rgba(139,124,255,.12));color:inherit}
 .private-clear-request-copy{display:grid;gap:3px;min-width:0;flex:1}
+.private-clear-indicator{display:inline-grid;place-items:center;width:18px;height:18px;flex:none;border-radius:6px;background:var(--navigation-soft-bg,rgba(139,124,255,.14));color:var(--navigation-accent,#8b7cff);font-size:11px;font-weight:900}
 .private-clear-request-title{font-size:12px;font-weight:850;color:var(--navigation-accent,#8b7cff)}
 .private-clear-request-text{font-size:12px;line-height:1.45;overflow-wrap:anywhere}
 .private-clear-request-actions{display:flex;gap:7px;flex-wrap:wrap}
@@ -5185,6 +5186,7 @@ function createPrivateNavRow(row){
   const name=document.createElement("span");name.className="private-name";btn.append(avatar,name);
   btn.onclick=()=>openPrivate(wrap.dataset.id,wrap.dataset.uid,wrap.dataset.name);
   const side=document.createElement("div");side.className="private-side-actions";
+  const clearIndicator=document.createElement("span");clearIndicator.className="private-clear-indicator hidden";clearIndicator.setAttribute("aria-label","Solicitação de limpeza pendente");side.appendChild(clearIndicator);
   const dot=document.createElement("span");dot.className="status-dot";side.appendChild(dot);
   const remove=document.createElement("button");remove.className="private-remove";remove.type="button";remove.textContent="×";remove.title="Remover chat da minha lista";remove.onclick=()=>removePrivateChat(wrap.dataset.id);
   side.appendChild(remove);wrap.append(btn,side);return wrap;
@@ -5212,6 +5214,11 @@ function renderPrivateNav(){
     else{const fallback=document.createElement("span");fallback.className="private-avatar-fallback";fallback.textContent=(displayName(row.uid,row.name).trim().slice(0,1)||"?").toUpperCase();avatarHost.appendChild(fallback)}
     wrap.querySelector(".private-name").textContent=displayName(row.uid,row.name);
     const state=getPresenceStatus(row.uid),dot=wrap.querySelector(".status-dot");dot.className="status-dot "+state;dot.title=statusLabel(state);dot.setAttribute("aria-label",statusLabel(state));
+    const clearRequest=row.clearRequest,clearIndicator=wrap.querySelector(".private-clear-indicator");
+    const needsClearAction=!!clearRequest&&["pending","accepted"].includes(clearRequest.status);
+    clearIndicator.classList.toggle("hidden",!needsClearAction);
+    clearIndicator.textContent=clearRequest&&clearRequest.status==="accepted"?"↻":"!";
+    clearIndicator.title=clearRequest&&clearRequest.status==="accepted"?"Limpeza aprovada · abrir para acompanhar":"Solicitação de limpeza · abrir conversa para responder";
     const remove=wrap.querySelector(".private-remove");remove.setAttribute("aria-label","Remover chat com "+displayName(row.uid,row.name));
     const currentAtPosition=host.children[index];if(currentAtPosition!==wrap)host.insertBefore(wrap,currentAtPosition||null);
   });
@@ -5224,7 +5231,7 @@ function listenToConversations(){
       const hiddenFor=doc.data().hiddenFor;
       return !Array.isArray(hiddenFor)||!hiddenFor.includes(auth.currentUser.uid);
     });
-    const rows=await Promise.all(visibleDocs.map(async doc=>{const data=doc.data(),other=(data.participants||[]).find(uid=>uid!==auth.currentUser.uid);if(!other)return null;const p=profileCache.get(other);if(p)return{id:doc.id,uid:other,name:p.username||"Usuário",hiddenFor:data.hiddenFor||[]};const profile=await db.collection("profiles").doc(other).get();return{id:doc.id,uid:other,name:profile.exists?profile.data().username:"Usuário",hiddenFor:data.hiddenFor||[]}}));
+    const rows=await Promise.all(visibleDocs.map(async doc=>{const data=doc.data(),other=(data.participants||[]).find(uid=>uid!==auth.currentUser.uid);if(!other)return null;const p=profileCache.get(other);if(p)return{id:doc.id,uid:other,name:p.username||"Usuário",hiddenFor:data.hiddenFor||[],clearRequest:data.clearRequest||null};const profile=await db.collection("profiles").doc(other).get();return{id:doc.id,uid:other,name:profile.exists?profile.data().username:"Usuário",hiddenFor:data.hiddenFor||[],clearRequest:data.clearRequest||null}}));
     allPrivateListRows=rows.filter(Boolean);privateListRows=allPrivateListRows.filter(row=>!(row.hiddenFor||[]).includes(auth.currentUser.uid));renderPrivateNav();refreshUnreadListeners();
   },err=>$("privateNav").textContent="Não foi possível carregar chats.");
 }
