@@ -4327,7 +4327,7 @@ function renderBaseRoomNav(){
     voiceHost.textContent="";
     Object.entries(baseRoomSettings.voiceChannels||{}).filter(([id])=>baseRoomHasAccess(id)).sort((a,b)=>a[1].name.localeCompare(b[1].name,"pt-BR")).forEach(([id,room])=>{
       const row=document.createElement("div");row.className="home-room-row";
-      const button=document.createElement("button");button.type="button";button.className="nav-item voice-channel-link"+(currentRoomKey===id?" active":"");button.title=room.name;button.style.setProperty("--room-accent",accent);
+      const button=document.createElement("button");button.type="button";button.className="nav-item voice-channel-link"+(currentRoomKey===id?" active":"");button.title=room.name;button.dataset.room=id;button.style.setProperty("--room-accent",accent);
       const icon=document.createElement("span");icon.className="voice-channel-icon";icon.textContent=room.icon||"🎧";
       const label=document.createElement("span");label.textContent=room.name;button.append(icon,label);button.addEventListener("click",()=>openBaseVoiceRoom(id));row.appendChild(button);
       if(canManageBaseRoom(room)){const remove=document.createElement("button");remove.type="button";remove.className="home-room-settings";remove.textContent="×";remove.title="Remover chamada "+room.name;remove.setAttribute("aria-label",remove.title);remove.addEventListener("click",()=>removeBaseVoiceRoom(id));row.appendChild(remove)}
@@ -5028,6 +5028,10 @@ function openBaseVoiceRoom(roomKey){
   if(!baseRoomHasAccess(roomKey)){alert("Você não tem permissão para acessar esta chamada.");return}
   const room=baseRoomSettings[roomKey]||baseRoomSettings.voiceChannels&&baseRoomSettings.voiceChannels[roomKey];
   if(!room)return;
+  document.querySelectorAll("#callRoomOneNav,#callRoomTwoNav,#extraVoiceRoomNav .voice-channel-link").forEach(button=>{
+    const buttonRoom=button.dataset.room||(button.id==="callRoomOneNav"?"voiceGeneral":button.id==="callRoomTwoNav"?"voiceSm64":"");
+    button.classList.toggle("active",buttonRoom===roomKey);
+  });
   startVoiceCall(roomKey,room.name,room.description,true,true,true);
 }
 async function createBaseVoiceRoom(){
@@ -5047,6 +5051,7 @@ async function removeBaseVoiceRoom(roomId){
   if(!auth.currentUser||!canManageBaseRoom(room))return;
   if(!confirm("Remover a chamada "+room.name+"? As pessoas não poderão mais entrar nela."))return;
   if(activeVoiceCall&&activeVoiceCall.roomId===roomId)await leaveVoiceCall();
+  if(currentRoomKey===roomId)openGeneral();
   const next=normalizeBaseRoomSettings({rooms:baseRoomSettings});delete next.voiceChannels[roomId];
   try{
     await db.collection("appSettings").doc("rooms").set({rooms:next,updatedBy:auth.currentUser.uid,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
