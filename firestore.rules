@@ -188,12 +188,13 @@ service cloud.firestore {
       return request.resource.data.keys().hasOnly(['rooms', 'updatedBy', 'updatedAt'])
         && request.resource.data.keys().hasAll(['rooms', 'updatedBy', 'updatedAt'])
         && rooms is map
-        && rooms.keys().hasOnly(['general', 'voiceGeneral', 'voiceSm64', 'textChannels'])
+        && rooms.keys().hasOnly(['general', 'voiceGeneral', 'voiceSm64', 'textChannels', 'voiceChannels'])
         && rooms.keys().hasAll(['general', 'voiceGeneral', 'voiceSm64'])
         && validBaseRoomEntry(rooms.general)
         && validBaseRoomEntry(rooms.voiceGeneral)
         && validBaseRoomEntry(rooms.voiceSm64)
         && (!('textChannels' in rooms) || (rooms.textChannels is map && rooms.textChannels.size() <= 30))
+        && (!('voiceChannels' in rooms) || (rooms.voiceChannels is map && rooms.voiceChannels.size() <= 30))
         && request.resource.data.updatedBy == request.auth.uid
         && request.resource.data.updatedAt == request.time;
     }
@@ -202,7 +203,8 @@ service cloud.firestore {
       let path = /databases/$(database)/documents/appSettings/rooms;
       let settings = exists(path) ? get(path).data.get('rooms', {}) : {};
       let textChannels = settings.get('textChannels', {});
-      let room = settings.get(roomId, textChannels.get(roomId, {}));
+      let voiceChannels = settings.get('voiceChannels', {});
+      let room = settings.get(roomId, textChannels.get(roomId, voiceChannels.get(roomId, {})));
       let allowed = room.get('allowedUserIds', []);
       return activeUser() && (allowed.size() == 0 || request.auth.uid in allowed || isModerator());
     }
@@ -456,7 +458,7 @@ service cloud.firestore {
     function canJoinVoiceRoom(roomId) {
       let channelPath = /databases/$(database)/documents/groupChannels/$(roomId);
       return activeUser() && (
-        (roomId in ['voiceGeneral', 'voiceSm64'] && baseRoomAccess(roomId))
+        ((roomId in ['voiceGeneral', 'voiceSm64'] || (exists(/databases/$(database)/documents/appSettings/rooms) && roomId in get(/databases/$(database)/documents/appSettings/rooms).data.get('rooms', {}).get('voiceChannels', {}))) && baseRoomAccess(roomId))
         || (
           exists(channelPath)
           && get(channelPath).data.type == 'voice'
