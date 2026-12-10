@@ -240,6 +240,26 @@ service cloud.firestore {
         );
     }
 
+    function canCreateOwnedBaseRoom() {
+      let newRooms = request.resource.data.rooms;
+      let emptyRooms = {};
+      return activeUser()
+        && validBaseRoomSettings()
+        && validBaseRoomEntry(newRooms.general)
+        && validBaseRoomEntry(newRooms.voiceGeneral)
+        && validBaseRoomEntry(newRooms.voiceSm64)
+        && (
+          (
+            validOwnedRoomMapChange(emptyRooms, newRooms, 'textChannels')
+            && newRooms.get('voiceChannels', {}) == {}
+          )
+          || (
+            validOwnedRoomMapChange(emptyRooms, newRooms, 'voiceChannels')
+            && newRooms.get('textChannels', {}) == {}
+          )
+        );
+    }
+
     function baseRoomAccess(roomId) {
       let path = /databases/$(database)/documents/appSettings/rooms;
       let settings = exists(path) ? get(path).data.get('rooms', {}) : {};
@@ -260,7 +280,20 @@ service cloud.firestore {
     match /appSettings/{settingId} {
       allow get: if activeUser() && settingId in ['gifProviders', 'rooms'];
       allow list: if false;
-      allow create, update: if (
+      allow create: if (
+        isModerator() && (
+          (
+            settingId == 'gifProviders'
+            && request.resource.data.keys().hasOnly(['giphyKey', 'updatedBy', 'updatedAt'])
+            && request.resource.data.keys().hasAll(['updatedBy', 'updatedAt'])
+            && (!('giphyKey' in request.resource.data) || (request.resource.data.giphyKey is string && request.resource.data.giphyKey.size() <= 250))
+            && request.resource.data.updatedBy == request.auth.uid
+            && request.resource.data.updatedAt == request.time
+          )
+          || (settingId == 'rooms' && validBaseRoomSettings())
+        )
+      ) || (settingId == 'rooms' && canCreateOwnedBaseRoom());
+      allow update: if (
         isModerator() && (
           (
             settingId == 'gifProviders'
