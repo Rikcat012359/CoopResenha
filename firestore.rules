@@ -1650,7 +1650,29 @@ service cloud.firestore {
           && next.status == 'completed'
           && next.completedAt == request.time;
       }
-      allow update: if canUpdateHiddenFor() || canRequestClear() || canDecideClear() || canClaimClear() || canCompleteClear();
+      function canDismissClearNotice() {
+        let previous = resource.data.get('clearRequest', {});
+        let next = request.resource.data.get('clearRequest', {});
+        let oldDismissed = previous.get('dismissedBy', []);
+        let newDismissed = next.get('dismissedBy', []);
+        return activeUser()
+          && request.auth.uid in resource.data.participants
+          && previous.get('status', '') in ['completed', 'rejected']
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['clearRequest'])
+          && request.resource.data.participants == resource.data.participants
+          && request.resource.data.hiddenFor == resource.data.hiddenFor
+          && next is map
+          && next.id == previous.id
+          && next.diff(previous).affectedKeys().hasOnly(['dismissedBy'])
+          && oldDismissed is list
+          && newDismissed is list
+          && newDismissed.size() <= 2
+          && newDismissed.hasOnly(resource.data.participants)
+          && newDismissed.toSet().size() == newDismissed.size()
+          && oldDismissed.toSet().difference(newDismissed.toSet()).size() == 0
+          && newDismissed.toSet().difference(oldDismissed.toSet()).hasOnly([request.auth.uid]);
+      }
+      allow update: if canUpdateHiddenFor() || canRequestClear() || canDecideClear() || canClaimClear() || canCompleteClear() || canDismissClearNotice();
       allow delete: if false;
 
       match /messages/{messageId} {
