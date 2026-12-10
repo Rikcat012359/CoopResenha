@@ -4369,7 +4369,7 @@ async function createBaseTextRoom(){
   if(Object.keys(next.textChannels).length>=30){alert("O grupo principal pode ter no máximo 30 chats adicionais.");return}
   next.textChannels[id]={name,icon:"#",description:"",color:getCurrentProfileAccent(),allowedUserIds:[],createdBy:auth.currentUser.uid};
   try{
-    await db.collection("appSettings").doc("rooms").set({rooms:next,updatedBy:auth.currentUser.uid,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+    await db.collection("appSettings").doc("rooms").set({rooms:next,roomChange:{type:"addText",roomId:id,uid:auth.currentUser.uid},updatedBy:auth.currentUser.uid,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
     baseRoomSettings=next;renderBaseRoomNav();openBaseTextRoom(id);
   }catch(error){console.error("Não foi possível criar o chat principal.",error);alert("Não foi possível criar o chat: "+(error&&error.code||"erro do Firestore")+". Confira se as regras atualizadas foram publicadas.");}
 }
@@ -4385,7 +4385,7 @@ async function removeBaseTextRoom(roomId){
   try{
     if(moderator)await clearRoomHistory(roomId,db.collection("groups").doc(roomId).collection("messages"),false,true);
     const next=normalizeBaseRoomSettings({rooms:baseRoomSettings});delete next.textChannels[roomId];
-    await db.collection("appSettings").doc("rooms").set({rooms:next,updatedBy:auth.currentUser.uid,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+    await db.collection("appSettings").doc("rooms").set({rooms:next,roomChange:{type:"removeText",roomId,uid:auth.currentUser.uid},updatedBy:auth.currentUser.uid,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
     baseRoomSettings=next;renderBaseRoomNav();refreshUnreadListeners();
   }catch(error){console.error("Não foi possível remover o chat.",error);alert("Não foi possível remover o chat: "+(error&&error.code||"erro do Firestore")+". Confira se as regras atualizadas já foram publicadas.");}
 }
@@ -5042,7 +5042,7 @@ async function createBaseVoiceRoom(){
   if(Object.keys(next.voiceChannels||{}).length>=30){alert("O grupo principal pode ter no máximo 30 chamadas adicionais.");return}
   next.voiceChannels[id]={name,icon:"🎧",description:"",color:getCurrentProfileAccent(),allowedUserIds:[],createdBy:auth.currentUser.uid};
   try{
-    await db.collection("appSettings").doc("rooms").set({rooms:next,updatedBy:auth.currentUser.uid,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+    await db.collection("appSettings").doc("rooms").set({rooms:next,roomChange:{type:"addVoice",roomId:id,uid:auth.currentUser.uid},updatedBy:auth.currentUser.uid,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
     baseRoomSettings=next;renderBaseRoomNav();
   }catch(error){console.error("Não foi possível criar a chamada.",error);alert("Não foi possível criar a chamada: "+(error&&error.code||"erro do Firestore")+". Confira se as regras atualizadas foram publicadas.");}
 }
@@ -5054,7 +5054,7 @@ async function removeBaseVoiceRoom(roomId){
   if(currentRoomKey===roomId)openGeneral();
   const next=normalizeBaseRoomSettings({rooms:baseRoomSettings});delete next.voiceChannels[roomId];
   try{
-    await db.collection("appSettings").doc("rooms").set({rooms:next,updatedBy:auth.currentUser.uid,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+    await db.collection("appSettings").doc("rooms").set({rooms:next,roomChange:{type:"removeVoice",roomId,uid:auth.currentUser.uid},updatedBy:auth.currentUser.uid,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
     baseRoomSettings=next;renderBaseRoomNav();
   }catch(error){console.error("Não foi possível remover a chamada.",error);alert("Não foi possível remover a chamada: "+(error&&error.code||"erro do Firestore")+". Confira se as regras atualizadas já foram publicadas.");}
 }
