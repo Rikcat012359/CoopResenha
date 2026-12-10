@@ -5121,6 +5121,7 @@ function renderPrivateClearRequestBanner(){
     if(activeConversationId)$("message").placeholder="Mensagem privada para "+String($("roomTitle").textContent||"").replace(/^@/,"")+"...";
   }
   if(!request){banner.classList.add("hidden");return}
+  if(["completed","rejected"].includes(request.status)&&(request.dismissedBy||[]).includes(uid)){banner.classList.add("hidden");return}
   const requester=displayName(request.requesterUid,request.requesterName||"Participante");
   const copy=document.createElement("div");copy.className="private-clear-request-copy";
   const title=document.createElement("strong");title.className="private-clear-request-title";
@@ -5155,7 +5156,24 @@ function renderPrivateClearRequestBanner(){
       ?"A outra pessoa recusou a limpeza desta conversa. Você pode solicitar novamente."
       :"Você recusou a solicitação de limpeza de "+requester+".";
   }else{banner.classList.add("hidden");return}
-  copy.append(title,body);banner.append(copy);if(actions.children.length)banner.append(actions);banner.classList.remove("hidden");
+  copy.append(title,body);banner.append(copy);if(actions.children.length)banner.append(actions);
+  if(["completed","rejected"].includes(request.status)){
+    const dismiss=document.createElement("button");dismiss.type="button";dismiss.className="secondary";dismiss.textContent="Fechar aviso";
+    dismiss.addEventListener("click",async()=>{dismiss.disabled=true;try{await dismissPrivateClearNotice(request.id)}catch(error){console.error("Não foi possível marcar o aviso como visto.",error);alert("Não foi possível fechar o aviso. Tente novamente.")}finally{dismiss.disabled=false}});
+    banner.append(dismiss);
+  }
+  banner.classList.remove("hidden");
+}
+async function dismissPrivateClearNotice(requestId){
+  const conversationId=activeConversationId,uid=auth.currentUser&&auth.currentUser.uid;
+  if(!conversationId||!uid||!requestId)return;
+  const ref=db.collection("conversations").doc(conversationId),snapshot=await ref.get();
+  if(!snapshot.exists)return;
+  const current=snapshot.data().clearRequest;
+  if(!current||current.id!==requestId||!["completed","rejected"].includes(current.status))return;
+  const dismissedBy=Array.isArray(current.dismissedBy)?current.dismissedBy.slice():[];
+  if(!dismissedBy.includes(uid))dismissedBy.push(uid);
+  await ref.update({clearRequest:{...current,dismissedBy}});
 }
 async function requestPrivateConversationClear(){
   const conversation=activeConversationData,uid=auth.currentUser&&auth.currentUser.uid;
