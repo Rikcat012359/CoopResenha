@@ -1904,65 +1904,95 @@ async function deleteCommunityPollsForRoom(roomId){
   }
   return removed;
 }
+async function deleteRoomDocumentRefs(refs,batchSize=400){
+  let removed=0;
+  for(let start=0;start<refs.length;start+=batchSize){
+    const batch=db.batch();refs.slice(start,start+batchSize).forEach(ref=>batch.delete(ref));await batch.commit();removed+=Math.min(batchSize,refs.length-start);
+  }
+  return removed;
+}
+async function collectRoomClearPlan(messagesRef,preservePermanent){
+  const permanentIds=new Set(),deleteRefs=[];let cursor=null;
+  while(true){
+    let query=messagesRef.orderBy(firebase.firestore.FieldPath.documentId()).limit(200);
+    if(cursor)query=query.startAfter(cursor);
+    const snapshot=await query.get();if(snapshot.empty)break;
+    snapshot.docs.forEach(doc=>{if(preservePermanent&&doc.data().isPermanent===true)permanentIds.add(doc.id);else deleteRefs.push(doc.ref)});
+    cursor=snapshot.docs[snapshot.docs.length-1];if(snapshot.size<200)break;
+  }
+  return {permanentIds,deleteRefs};
+}
+async function clearRoomPolls(roomId,permanentIds,preservePermanent){
+  const snapshot=await db.collection("polls").where("roomId","==",roomId).get();
+  const removable=snapshot.docs.filter(doc=>!preservePermanent||!permanentIds.has(doc.data().messageId));
+  for(const poll of removable)await deleteCommunityQueryDocuments(poll.ref.collection("votes"),400);
+  return deleteRoomDocumentRefs(removable.map(doc=>doc.ref));
+}
+async function clearRoomQueryMetadata(collectionName,roomId,permanentIds,preservePermanent,keepByMessage){
+  const snapshot=await db.collection(collectionName).where("roomId","==",roomId).get();
+  const refs=snapshot.docs.filter(doc=>!(preservePermanent&&keepByMessage&&permanentIds.has(doc.data().messageId))).map(doc=>doc.ref);
+  return deleteRoomDocumentRefs(refs);
+}
+async function clearRoomHistory(roomId,messagesRef,preservePermanent=true,includePrivateMetadata=false){
+  const plan=await collectRoomClearPlan(messagesRef,preservePermanent);
+  const pollsRemoved=await clearRoomPolls(roomId,plan.permanentIds,preservePermanent);
+  const pinsRemoved=await clearRoomQueryMetadata("pins",roomId,plan.permanentIds,preservePermanent,true);
+  let notificationsRemoved=0,typingRemoved=0,readStatesRemoved=0;
+  if(includePrivateMetadata){
+    notificationsRemoved=await clearRoomQueryMetadata("notifications",roomId,plan.permanentIds,preservePermanent,true);
+    typingRemoved=await clearRoomQueryMetadata("typing",roomId,plan.permanentIds,false,false);
+    readStatesRemoved=await clearRoomQueryMetadata("readStates",roomId,plan.permanentIds,false,false);
+  }
+  const messagesRemoved=await deleteRoomDocumentRefs(plan.deleteRefs);
+  return {messagesRemoved,pollsRemoved,pinsRemoved,notificationsRemoved,typingRemoved,readStatesRemoved,permanentMessagesKept:plan.permanentIds.size};
+}
 function canClearCurrentChat(){
-  if(!auth.currentUser||!currentMessagesCollection||activeConversationId||searchModeActive||activeVoiceCall)return false;
+  if(!auth.currentUser||!currentMessagesCollection||searchModeActive||activeVoiceCall)return false;
+  if(activeConversationId){
+    if(!activeConversationData||!(activeConversationData.participants||[]).includes(auth.currentUser.uid))return false;
+    const request=activeConversationData.clearRequest;
+    return !request||request.status!=="pending";
+  }
   const channel=communityChannels.get(currentRoomKey);
   if(channel){
     if(channel.type==="voice")return false;
     if(communityIsOwner(channel.groupId))return true;
-    return ["manageMessages","managePolls","pinMessages"].every(permission=>
-      communityHasPermission(channel.groupId,permission,currentRoomKey)
-    );
+    return ["manageMessages","managePolls","pinMessages"].every(permission=>communityHasPermission(channel.groupId,permission,currentRoomKey));
   }
-  return isModerator(auth.currentUser)&&["general","mods","smwcoopdx"].includes(currentRoomKey);
+  return isModerator(auth.currentUser)&&(["general","mods","smwcoopdx"].includes(currentRoomKey)||!!(baseRoomSettings.textChannels&&baseRoomSettings.textChannels[currentRoomKey]));
 }
 function openClearCurrentChatDialog(){
-  if(!canClearCurrentChat()){
-    alert("Você não tem permissão para limpar todas as mensagens desta conversa.");
-    return;
+  if(!canClearCurrentChat()){alert(activeConversationId?"A solicitação atual ainda precisa ser respondida.":"Você não tem permissão para limpar esta conversa.");return}
+  if(activeConversationId){
+    const request=activeConversationData&&activeConversationData.clearRequest;
+    if(request&&request.status==="accepted"){runPrivateConversationClear(request.id);return}
+    openFeatureModal("Votação para limpar chat privado");
+    const note=document.createElement("p");note.className="muted";note.textContent="Você pode solicitar a limpeza de todo o histórico deste chat privado. A outra pessoa verá a solicitação fixa na conversa e poderá aceitar ou recusar. As mensagens permanentes marcadas por moderadores serão preservadas.";
+    const status=document.createElement("p");status.className="hint";status.textContent="A limpeza só começa depois que a outra pessoa aceitar. Moderadores e participantes comuns têm o mesmo direito de solicitar.";
+    const actions=document.createElement("div");actions.className="modal-actions";
+    const cancel=document.createElement("button");cancel.type="button";cancel.className="secondary";cancel.textContent="Cancelar";cancel.onclick=closeFeatureModal;
+    const send=document.createElement("button");send.type="button";send.textContent="Enviar solicitação";send.onclick=async()=>{send.disabled=true;try{await requestPrivateConversationClear();closeFeatureModal()}finally{send.disabled=false}};
+    actions.append(cancel,send);featureModalContent.append(note,status,actions);return;
   }
-  const roomKey=currentRoomKey,messagesRef=currentMessagesCollection;
-  const roomName=String($("roomTitle").textContent||"esta conversa").trim();
+  const roomKey=currentRoomKey,messagesRef=currentMessagesCollection,roomName=String($("roomTitle").textContent||"esta conversa").trim();
   openFeatureModal("Limpar conversa");
-  const note=document.createElement("p");
-  note.className="muted";note.style.lineHeight="1.55";
-  note.textContent="Isso apagará permanentemente todas as mensagens, enquetes, votos e mensagens fixadas de "+roomName+". A ação afeta esta conversa para todos os participantes e não pode ser desfeita.";
-  const scope=document.createElement("p");
-  scope.className="hint";
-  scope.textContent="Os outros canais, grupos e conversas privadas não serão alterados.";
-  const input=document.createElement("input");
-  input.type="text";input.autocomplete="off";input.placeholder="Digite LIMPAR para confirmar";
-  input.setAttribute("aria-label","Digite LIMPAR para confirmar a exclusão");
-  const status=document.createElement("p");
-  status.className="hint";status.setAttribute("aria-live","polite");
+  const note=document.createElement("p");note.className="muted";note.style.lineHeight="1.55";note.textContent="Isso apagará as mensagens, enquetes, votos e fixações de "+roomName+". A ação afeta todos os participantes e não pode ser desfeita.";
+  const scope=document.createElement("p");scope.className="hint";scope.textContent="Mensagens marcadas como permanentes por moderadores serão preservadas.";
+  const input=document.createElement("input");input.type="text";input.autocomplete="off";input.placeholder="Digite LIMPAR para confirmar";input.setAttribute("aria-label","Digite LIMPAR para confirmar a exclusão");
+  const status=document.createElement("p");status.className="hint";status.setAttribute("aria-live","polite");
   const actions=document.createElement("div");actions.className="modal-actions";
-  const cancel=document.createElement("button");
-  cancel.type="button";cancel.className="secondary";cancel.textContent="Cancelar";cancel.onclick=closeFeatureModal;
-  const clear=document.createElement("button");
-  clear.type="button";clear.className="community-danger-button";clear.textContent="Apagar tudo";clear.disabled=true;
+  const cancel=document.createElement("button");cancel.type="button";cancel.className="secondary";cancel.textContent="Cancelar";cancel.onclick=closeFeatureModal;
+  const clear=document.createElement("button");clear.type="button";clear.className="community-danger-button";clear.textContent="Apagar tudo";clear.disabled=true;
   input.addEventListener("input",()=>{clear.disabled=input.value.trim().toUpperCase()!=="LIMPAR"});
   clear.onclick=async()=>{
     if(input.value.trim().toUpperCase()!=="LIMPAR"||clear.disabled)return;
-    if(currentRoomKey!==roomKey||currentMessagesCollection!==messagesRef||!canClearCurrentChat()){
-      status.textContent="A conversa mudou ou sua permissão foi alterada. Nada mais será apagado.";
-      status.className="error";clear.disabled=true;return;
-    }
-    clear.disabled=true;cancel.disabled=true;input.disabled=true;
-    status.className="hint";status.textContent="Removendo enquetes, votos e mensagens fixadas...";
+    if(currentRoomKey!==roomKey||currentMessagesCollection!==messagesRef||!canClearCurrentChat()){status.textContent="A conversa mudou ou sua permissão foi alterada. Nada mais será apagado.";status.className="error";clear.disabled=true;return}
+    clear.disabled=true;cancel.disabled=true;input.disabled=true;status.textContent="Limpando mensagens e enquetes...";
     try{
-      const pollsRemoved=await deleteCommunityPollsForRoom(roomKey);
-      const pinsRemoved=await deleteCommunityQueryDocuments(db.collection("pins").where("roomId","==",roomKey));
-      status.textContent="Apagando mensagens...";
-      const messagesRemoved=await deleteCommunityQueryDocuments(messagesRef);
-      status.className="hint";
-      status.textContent="Conversa limpa: "+messagesRemoved+" mensagens, "+pollsRemoved+" enquetes e "+pinsRemoved+" fixações removidas.";
+      const result=await clearRoomHistory(roomKey,messagesRef,true,false);
+      status.textContent="Conversa limpa: "+result.messagesRemoved+" mensagens, "+result.pollsRemoved+" enquetes, "+result.pinsRemoved+" fixações removidas. "+result.permanentMessagesKept+" mensagens permanentes preservadas.";
       clear.textContent="Concluído";cancel.textContent="Fechar";cancel.disabled=false;
-    }catch(error){
-      console.error("Não foi possível limpar toda a conversa.",error);
-      status.className="error";
-      status.textContent="A limpeza foi interrompida. Alguns itens podem já ter sido removidos. Confira as permissões do canal e as regras do Firestore antes de tentar novamente.";
-      cancel.disabled=false;input.disabled=false;
-    }
+    }catch(error){console.error("Não foi possível limpar toda a conversa.",error);status.className="error";status.textContent="A limpeza foi interrompida. Alguns itens podem já ter sido removidos. Confira as regras do Firestore.";cancel.disabled=false;input.disabled=false}
   };
   actions.append(cancel,clear);featureModalContent.append(note,scope,input,status,actions);input.focus();
 }
@@ -4250,6 +4280,16 @@ function renderBaseRoomNav(){
     const room=baseRoomSettings.textChannels[currentRoomKey];$("roomTitle").textContent=(room.icon||"#")+" "+room.name;$("roomSubtitle").textContent=room.description||"CoopResenha · chat principal";
   }else if(currentRoomKey.startsWith("home-")&&!activeConversationId){openGeneral()}
 }
+function openBaseTextRoom(roomId){
+  const room=baseRoomSettings.textChannels&&baseRoomSettings.textChannels[roomId];
+  if(!room||!baseRoomHasAccess(roomId)){alert("Este chat não está disponível para sua conta.");return}
+  stopTypingIndicator();stopActivePrivateConversation();activeConversationId=null;activeGroupRoomId=roomId;showHomeCommunitySidebar();currentRoomKey=roomId;mentionAllowedUids=null;markMentionNotificationsReadForRoom(currentRoomKey);resetCommunityComposerPermissions();
+  $("roomTitle").textContent=(room.icon||"#")+" "+room.name;$("roomSubtitle").textContent=room.description||"CoopResenha · chat principal";
+  $("generalNav").classList.remove("active");$("callRoomOneNav").classList.remove("active");$("callRoomTwoNav").classList.remove("active");
+  document.querySelectorAll(".private-link").forEach(button=>button.classList.remove("active"));
+  $("message").placeholder="Mensagem em #"+room.name+"...";
+  renderBaseRoomNav();listenToMessages(getRoomMessagesCollection(roomId));listenPins();listenTyping();markRoomRead(roomId);updateHeaderStatus();
+}
 async function createBaseTextRoom(){
   if(!isModerator(auth.currentUser))return;
   const name=String(prompt("Nome do novo chat:")||"").trim().slice(0,40);if(name.length<2){if(name)alert("O nome precisa ter pelo menos 2 caracteres.");return}
@@ -4932,6 +4972,84 @@ function openGroup(roomId){
   document.querySelectorAll(".private-link").forEach(x=>x.classList.remove("active"));
   $("message").placeholder="Mensagem em "+names[roomId]+"...";
   listenToMessages(db.collection("groups").doc(roomId).collection("messages"));listenPins();listenTyping();markRoomRead(roomId);updateHeaderStatus();
+}
+function stopActivePrivateConversation(){
+  if(stopActiveConversation){stopActiveConversation();stopActiveConversation=null}
+  activeConversationData=null;
+  const banner=$("privateClearRequestBanner");if(banner){banner.classList.add("hidden");banner.textContent=""}
+}
+function listenActivePrivateConversation(conversationId){
+  stopActivePrivateConversation();
+  const ref=db.collection("conversations").doc(conversationId);
+  stopActiveConversation=ref.onSnapshot(snapshot=>{
+    if(activeConversationId!==conversationId)return;
+    activeConversationData=snapshot.exists?{id:conversationId,...snapshot.data()}:null;
+    renderPrivateClearRequestBanner();updateHeaderStatus();
+  },error=>console.warn("Não foi possível acompanhar a solicitação de limpeza desta conversa.",error));
+}
+function renderPrivateClearRequestBanner(){
+  const banner=$("privateClearRequestBanner");if(!banner)return;
+  banner.textContent="";
+  const conversation=activeConversationData,request=conversation&&conversation.clearRequest,uid=auth.currentUser&&auth.currentUser.uid;
+  if(!activeConversationId||!request||!uid){banner.classList.add("hidden");return}
+  const requester=displayName(request.requesterUid,request.requesterName||"Participante");
+  const copy=document.createElement("div");copy.className="private-clear-request-copy";
+  const title=document.createElement("strong");title.className="private-clear-request-title";
+  const body=document.createElement("span");body.className="private-clear-request-text";
+  const actions=document.createElement("div");actions.className="private-clear-request-actions";
+  if(request.status==="pending"){
+    title.textContent="VOTAÇÃO · LIMPAR HISTÓRICO PRIVADO";
+    body.textContent=request.requesterUid===uid?"Você solicitou a limpeza de todo o histórico. A outra pessoa precisa aceitar para apagar as mensagens.":requester+" solicitou a limpeza de todo o histórico desta conversa. As mensagens só serão apagadas se você aceitar.";
+    if(request.requesterUid!==uid){
+      const accept=document.createElement("button");accept.type="button";accept.textContent="Aceitar e limpar";accept.addEventListener("click",()=>decidePrivateConversationClear("accepted",request.id));actions.appendChild(accept);
+      const refuse=document.createElement("button");refuse.type="button";refuse.className="private-clear-refuse";refuse.textContent="Recusar";refuse.addEventListener("click",()=>decidePrivateConversationClear("rejected",request.id));actions.appendChild(refuse);
+    }
+  }else if(request.status==="accepted"){
+    title.textContent="LIMPEZA AUTORIZADA";body.textContent="As duas pessoas concordaram. O histórico está sendo limpo; mensagens marcadas como permanentes serão mantidas.";
+    const resume=document.createElement("button");resume.type="button";resume.textContent="Continuar limpeza";resume.addEventListener("click",()=>runPrivateConversationClear(request.id));actions.appendChild(resume);
+  }else if(request.status==="completed"){
+    title.textContent="HISTÓRICO LIMPO POR ACORDO";body.textContent="A solicitação foi aceita e o histórico compartilhado foi apagado. Mensagens permanentes foram preservadas.";
+  }else if(request.status==="rejected"){
+    title.textContent="SOLICITAÇÃO RECUSADA";body.textContent=request.requesterUid===uid?"A outra pessoa recusou a limpeza desta conversa. Você pode solicitar novamente.":"Você recusou a solicitação de limpeza de "+requester+".";
+  }else{banner.classList.add("hidden");return}
+  copy.append(title,body);banner.append(copy);if(actions.children.length)banner.append(actions);banner.classList.remove("hidden");
+}
+async function requestPrivateConversationClear(){
+  const conversation=activeConversationData,uid=auth.currentUser&&auth.currentUser.uid;
+  if(!activeConversationId||!conversation||!uid||!(conversation.participants||[]).includes(uid))return;
+  const current=conversation.clearRequest;
+  if(current&&current.status==="pending"){alert("Já existe uma solicitação aguardando resposta.");return}
+  if(current&&current.status==="accepted"){await runPrivateConversationClear(current.id);return}
+  if(!confirm("Solicitar que todo o histórico deste chat privado seja apagado para as duas pessoas? A outra pessoa precisará aceitar. Mensagens permanentes serão preservadas."))return;
+  const clearRequest={id:"clear-"+Date.now().toString(36)+"-"+communityInviteCode(),requesterUid:uid,requesterName:displayName(uid,currentName),status:"pending",requestedAt:firebase.firestore.FieldValue.serverTimestamp()};
+  try{await db.collection("conversations").doc(activeConversationId).update({clearRequest})}
+  catch(error){console.error("Não foi possível solicitar a limpeza privada.",error);alert("Não foi possível criar a votação de limpeza. Confira as regras do Firestore.")}
+}
+async function decidePrivateConversationClear(decision,requestId){
+  if(!activeConversationId||!activeConversationData||!["accepted","rejected"].includes(decision))return;
+  const request=activeConversationData.clearRequest,uid=auth.currentUser&&auth.currentUser.uid;
+  if(!request||request.status!=="pending"||request.id!==requestId||request.requesterUid===uid)return;
+  try{
+    await db.collection("conversations").doc(activeConversationId).update({clearRequest:{...request,status:decision,decidedBy:uid,decidedAt:firebase.firestore.FieldValue.serverTimestamp()}});
+    if(decision==="accepted")await runPrivateConversationClear(requestId);
+  }catch(error){console.error("Não foi possível registrar a decisão sobre a limpeza.",error);alert("Não foi possível registrar sua decisão. Atualize a conversa e tente novamente.")}
+}
+async function runPrivateConversationClear(requestId){
+  const conversationId=activeConversationId;if(!conversationId||!auth.currentUser)return;
+  const ref=db.collection("conversations").doc(conversationId);
+  try{
+    const latest=await ref.get(),request=latest.exists?latest.data().clearRequest:null;
+    if(!request||request.id!==requestId||request.status!=="accepted"||!latest.data().participants.includes(auth.currentUser.uid))return;
+    const result=await clearRoomHistory(conversationId,ref.collection("messages"),true,true);
+    const current=await ref.get(),currentRequest=current.exists?current.data().clearRequest:null;
+    if(currentRequest&&currentRequest.id===requestId&&currentRequest.status==="accepted"){
+      await ref.update({clearRequest:{...currentRequest,status:"completed",completedAt:firebase.firestore.FieldValue.serverTimestamp()}});
+    }
+    console.info("Chat privado limpo após aprovação:",result);
+  }catch(error){
+    console.error("A limpeza aprovada do chat privado foi interrompida.",error);
+    alert("A limpeza foi autorizada, mas não terminou. A solicitação continuará visível; use “Continuar limpeza” para tentar novamente.");
+  }
 }
 async function openPrivate(conversationId,otherUid,otherName){
   stopTypingIndicator();activeConversationId=conversationId;activeGroupRoomId=null;showHomeCommunitySidebar();currentRoomKey=conversationId;mentionAllowedUids=new Set([auth.currentUser.uid,otherUid]);markMentionNotificationsReadForRoom(currentRoomKey);resetCommunityComposerPermissions();
