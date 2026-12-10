@@ -355,12 +355,13 @@ service cloud.firestore {
 
     function communityHasPermission(groupId, permission) {
       let groupPath = /databases/$(database)/documents/groups/$(groupId);
-      let groupData = get(groupPath).data;
+      let groupExists = exists(groupPath);
+      let groupData = groupExists ? get(groupPath).data : {};
       let legacyRole = groupData.get('roles', {}).get(request.auth.uid, 'member');
       let memberPath = communityMemberPath(groupId, request.auth.uid);
       let memberPermissions = exists(memberPath) ? get(memberPath).data.get('permissions', {}) : {};
       return activeUser()
-        && exists(groupPath)
+        && groupExists
         && (
           // O dono sempre tem todas as permissões do próprio grupo.
           groupData.ownerId == request.auth.uid
