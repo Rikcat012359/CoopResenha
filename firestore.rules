@@ -311,9 +311,15 @@ service cloud.firestore {
     }
 
 
+    // O ownerId é a fonte de autoridade para o dono do grupo.
+    // Isso evita bloquear o dono por inconsistências em arrays/mapas legados.
     function isCommunityMemberUid(groupId, userId) {
-      return exists(/databases/$(database)/documents/groups/$(groupId))
-        && userId in get(/databases/$(database)/documents/groups/$(groupId)).data.members;
+      let groupPath = /databases/$(database)/documents/groups/$(groupId);
+      return exists(groupPath)
+        && (
+          userId == get(groupPath).data.ownerId
+          || userId in get(groupPath).data.get('members', [])
+        );
     }
 
     function isCommunityMember(groupId) {
@@ -329,9 +335,10 @@ service cloud.firestore {
     }
 
     function isCommunityOwner(groupId) {
-      return isCommunityMember(groupId)
-        && get(/databases/$(database)/documents/groups/$(groupId)).data.ownerId == request.auth.uid
-        && get(/databases/$(database)/documents/groups/$(groupId)).data.roles.get(request.auth.uid, 'member') == 'owner';
+      let groupPath = /databases/$(database)/documents/groups/$(groupId);
+      return activeUser()
+        && exists(groupPath)
+        && get(groupPath).data.ownerId == request.auth.uid;
     }
 
     function communityMemberPath(groupId, userId) {
@@ -342,22 +349,30 @@ service cloud.firestore {
       let groupData = get(/databases/$(database)/documents/groups/$(groupId)).data;
       let memberPath = communityMemberPath(groupId, userId);
       let customRoles = exists(memberPath) ? get(memberPath).data.get('roleIds', []) : [];
-      let baseRole = groupData.roles.get(userId, 'member');
+      let baseRole = groupData.get('roles', {}).get(userId, 'member');
       return customRoles.concat(['@everyone', 'builtin:' + baseRole]);
     }
 
     function communityHasPermission(groupId, permission) {
-      let groupData = get(/databases/$(database)/documents/groups/$(groupId)).data;
-      let legacyRole = groupData.roles.get(request.auth.uid, 'member');
+      let groupPath = /databases/$(database)/documents/groups/$(groupId);
+      let groupData = get(groupPath).data;
+      let legacyRole = groupData.get('roles', {}).get(request.auth.uid, 'member');
       let memberPath = communityMemberPath(groupId, request.auth.uid);
       let memberPermissions = exists(memberPath) ? get(memberPath).data.get('permissions', {}) : {};
       return activeUser()
-        && request.auth.uid in groupData.members
+        && exists(groupPath)
         && (
-          legacyRole in ['owner', 'admin']
-          || memberPermissions.get(permission, false) == true
-          || (legacyRole == 'moderator' && permission in ['manageMessages', 'pinMessages', 'managePolls'])
-          || (legacyRole == 'member' && permission in ['viewChannels', 'sendMessages', 'readHistory', 'attachFiles', 'embedLinks', 'addReactions', 'createPolls', 'viewMembers', 'connectToVoice', 'speak', 'useVideo', 'shareScreen'])
+          // O dono sempre tem todas as permissões do próprio grupo.
+          groupData.ownerId == request.auth.uid
+          || (
+            request.auth.uid in groupData.get('members', [])
+            && (
+              legacyRole in ['owner', 'admin']
+              || memberPermissions.get(permission, false) == true
+              || (legacyRole == 'moderator' && permission in ['manageMessages', 'pinMessages', 'managePolls'])
+              || (legacyRole == 'member' && permission in ['viewChannels', 'sendMessages', 'readHistory', 'attachFiles', 'embedLinks', 'addReactions', 'createPolls', 'viewMembers', 'connectToVoice', 'speak', 'useVideo', 'shareScreen'])
+            )
+          )
         );
     }
 
@@ -382,7 +397,9 @@ service cloud.firestore {
       let channelOverrides = channel.get('permissionOverrides', {}).get(permission, {});
       let baseAllowed = communityHasPermission(groupId, permission);
       let categoryAllowed = communityPermissionOverrideAllows(categoryOverrides, request.auth.uid, roleIds, baseAllowed);
-      return communityPermissionOverrideAllows(channelOverrides, request.auth.uid, roleIds, categoryAllowed);
+      // Sobrescritas de categoria/canal não podem retirar acesso do dono.
+      return isCommunityOwnerForRoom(channelId)
+        || communityPermissionOverrideAllows(channelOverrides, request.auth.uid, roleIds, categoryAllowed);
     }
 
     function canJoinVoiceRoom(roomId) {
@@ -675,16 +692,18 @@ service cloud.firestore {
 
     function canAccessRoom(roomId) {
       return (roomId == 'general' ? baseRoomAccess('general') : isPublicGroup(roomId))
+        || isCommunityOwnerForRoom(roomId)
         || (isGroupChannelMember(roomId) && communityChannelPermission(roomId, 'viewChannels'))
         || isConversationParticipant(roomId);
     }
 
     function canPinRoom(roomId) {
-      return isPublicGroup(roomId)
-        ? isModerator()
-        : (isGroupChannelMember(roomId)
-          ? communityChannelPermission(roomId, 'pinMessages')
-          : isConversationParticipant(roomId));
+      return isCommunityOwnerForRoom(roomId)
+        || (isPublicGroup(roomId)
+          ? isModerator()
+          : (isGroupChannelMember(roomId)
+            ? communityChannelPermission(roomId, 'pinMessages')
+            : isConversationParticipant(roomId)));
     }
 
     function canManageCommunityPoll(roomId) {
@@ -755,7 +774,11 @@ service cloud.firestore {
 
     match /groups/{groupId} {
       allow get, list: if activeUser()
-        && (resource.data.privacy == 'public' || request.auth.uid in resource.data.members);
+        && (
+          resource.data.privacy == 'public'
+          || request.auth.uid in resource.data.get('members', [])
+          || resource.data.ownerId == request.auth.uid
+        );
       allow create: if activeUser()
         && request.resource.data.keys().hasOnly(['name', 'description', 'icon', 'iconData', 'iconType', 'colorMode', 'color', 'privacy', 'ownerId', 'members', 'roles', 'createdAt'])
         && request.resource.data.keys().hasAll(['name', 'description', 'icon', 'colorMode', 'color', 'privacy', 'ownerId', 'members', 'roles', 'createdAt'])
@@ -871,7 +894,8 @@ service cloud.firestore {
     }
 
     match /groupChannels/{channelId} {
-      allow read: if isCommunityMember(resource.data.groupId);
+      allow read: if isCommunityMember(resource.data.groupId)
+        || isCommunityOwner(resource.data.groupId);
       allow create: if communityHasPermission(request.resource.data.groupId, 'manageChannels')
         && request.resource.data.keys().hasOnly(['groupId', 'name', 'categoryId', 'type', 'icon', 'description', 'color', 'position', 'permissionOverrides', 'createdBy', 'createdAt'])
         && request.resource.data.keys().hasAll(['groupId', 'name', 'type', 'icon', 'description', 'color', 'position', 'createdBy', 'createdAt'])
@@ -908,8 +932,10 @@ service cloud.firestore {
 
       match /messages/{messageId} {
         allow read: if isTextGroupChannel(channelId)
-          && isGroupChannelMember(channelId)
-          && (isCommunityOwnerForRoom(channelId) || communityChannelPermission(channelId, 'viewChannels'));
+          && (
+            isCommunityOwnerForRoom(channelId)
+            || (isGroupChannelMember(channelId) && communityChannelPermission(channelId, 'viewChannels'))
+          );
         allow create: if isTextGroupChannel(channelId)
           && isGroupChannelMember(channelId)
           && communityChannelPermission(channelId, 'sendMessages')
@@ -923,10 +949,12 @@ service cloud.firestore {
           && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['attachment']) || communityChannelPermission(channelId, 'attachFiles'))
           && validEditedChatMessage();
         allow delete: if isTextGroupChannel(channelId)
-          && isGroupChannelMember(channelId)
-          && (isCommunityOwnerForRoom(channelId)
-            || resource.data.uid == request.auth.uid
-            || communityChannelPermission(channelId, 'manageMessages'));
+          && (
+            isCommunityOwnerForRoom(channelId)
+            || (isGroupChannelMember(channelId)
+              && (resource.data.uid == request.auth.uid
+                || communityChannelPermission(channelId, 'manageMessages')))
+          );
       }
     }
 
