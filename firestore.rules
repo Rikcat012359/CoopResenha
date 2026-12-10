@@ -1246,17 +1246,18 @@ service cloud.firestore {
             && getAfter(/databases/$(database)/documents/groups/$(request.resource.data.roomId)/messages/$(request.resource.data.messageId)).data.uid == request.auth.uid
           )
           || (
-            isGroupChannelMember(request.resource.data.roomId)
-            && isCommunityMemberUid(get(/databases/$(database)/documents/groupChannels/$(request.resource.data.roomId)).data.groupId, request.resource.data.toUid)
-          || (
             isConfiguredBaseTextRoom(request.resource.data.roomId)
             && baseRoomAccess(request.resource.data.roomId)
             && getAfter(/databases/$(database)/documents/groups/$(request.resource.data.roomId)/messages/$(request.resource.data.messageId)).data.uid == request.auth.uid
           )
+          || (
+            isGroupChannelMember(request.resource.data.roomId)
+            && isCommunityMemberUid(get(/databases/$(database)/documents/groupChannels/$(request.resource.data.roomId)).data.groupId, request.resource.data.toUid)
             && getAfter(/databases/$(database)/documents/groupChannels/$(request.resource.data.roomId)/messages/$(request.resource.data.messageId)).data.uid == request.auth.uid
           )
           || (
             !(request.resource.data.roomId in ['general', 'mods', 'smwcoopdx'])
+            && !isConfiguredBaseTextRoom(request.resource.data.roomId)
             && !isGroupChannelMember(request.resource.data.roomId)
             && isConversationParticipant(request.resource.data.roomId)
             && request.resource.data.toUid in get(/databases/$(database)/documents/conversations/$(request.resource.data.roomId)).data.participants
@@ -1360,6 +1361,13 @@ service cloud.firestore {
             && get(/databases/$(database)/documents/groups/$(request.resource.data.roomId)/messages/$(request.resource.data.messageId)).data.uid == request.resource.data.uid
           )
           || (
+            isConfiguredBaseTextRoom(request.resource.data.roomId)
+            && baseRoomAccess(request.resource.data.roomId)
+            && isModerator()
+            && exists(/databases/$(database)/documents/groups/$(request.resource.data.roomId)/messages/$(request.resource.data.messageId))
+            && get(/databases/$(database)/documents/groups/$(request.resource.data.roomId)/messages/$(request.resource.data.messageId)).data.uid == request.resource.data.uid
+          )
+          || (
             isGroupChannelMember(request.resource.data.roomId)
             && canPinRoom(request.resource.data.roomId)
             && exists(/databases/$(database)/documents/groupChannels/$(request.resource.data.roomId)/messages/$(request.resource.data.messageId))
@@ -1367,6 +1375,7 @@ service cloud.firestore {
           )
           || (
             !(request.resource.data.roomId in ['general', 'mods', 'smwcoopdx'])
+            && !isConfiguredBaseTextRoom(request.resource.data.roomId)
             && !isGroupChannelMember(request.resource.data.roomId)
             && isConversationParticipant(request.resource.data.roomId)
             && exists(/databases/$(database)/documents/conversations/$(request.resource.data.roomId)/messages/$(request.resource.data.messageId))
