@@ -3393,6 +3393,22 @@ function stopUnreadListeners(){
   unreadStarting.clear();
   unreadDesiredRoomIds.clear();
 }
+function notifyEnhancedGameNotification(message,roomId){
+  if(!auth.currentUser||!message||!message.uid||message.uid===auth.currentUser.uid)return;
+  const profile=profileCache.get(message.uid)||{};
+  const sender=displayName(message.uid,message.username||profile.username||"Jogador");
+  const room=mentionRoomLabel(roomId);
+  const preview=getReplyPreviewText(message).replace(/\s+/g," ").trim().slice(0,190);
+  const payload={sender,preview:preview||"Nova mensagem",room};
+  fetch("http://127.0.0.1:47654/coopresenha/notification",{
+    method:"POST",
+    mode:"cors",
+    cache:"no-store",
+    headers:{"Content-Type":"text/plain;charset=UTF-8"},
+    body:JSON.stringify(payload)
+  }).catch(()=>{});
+}
+
 async function refreshUnreadListeners(){
   const uid=auth.currentUser?.uid;
   if(!uid)return;
@@ -3422,6 +3438,7 @@ async function refreshUnreadListeners(){
             if(auth.currentUser&&incoming.uid!==auth.currentUser.uid){
               if(room.id!==currentRoomKey)playMessageSound();
               notifyIncomingDesktopMessage(incoming,room.id);
+              notifyEnhancedGameNotification(incoming,room.id);
             }
           }
         });
